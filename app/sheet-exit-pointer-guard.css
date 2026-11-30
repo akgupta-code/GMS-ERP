@@ -1,0 +1,9 @@
+/*
+ * A sheet keeps its overlay and popup mounted while Base UI plays the exit animation, and leaves
+ * both mounted for good if that animation never reports completion. A closed sheet must not
+ * intercept pointer events meant for the page underneath, whichever of the two happens.
+ */
+[data-slot="sheet-overlay"][data-closed],
+[data-slot="sheet-content"][data-closed] {
+  pointer-events: none;
+}

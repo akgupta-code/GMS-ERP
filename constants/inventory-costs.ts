@@ -1,0 +1,1 @@
+export const INVENTORY_COST_MARKUP_RATE = 0.2;

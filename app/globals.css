@@ -1,0 +1,1088 @@
+/* biome-ignore lint/suspicious/noUnknownAtRules: Tailwind 3 build directive. */
+@tailwind base;
+/* biome-ignore lint/suspicious/noUnknownAtRules: Tailwind 3 build directive. */
+@tailwind components;
+/* biome-ignore lint/suspicious/noUnknownAtRules: Tailwind 3 build directive. */
+@tailwind utilities;
+
+:root {
+  --erp-dvh: 1vh;
+  --background-rgb: 255 255 255;
+  --foreground-rgb: 9 9 11;
+  --card-rgb: 255 255 255;
+  --card-foreground-rgb: 9 9 11;
+  --popover-rgb: 255 255 255;
+  --popover-foreground-rgb: 9 9 11;
+  --primary-rgb: 20 71 230;
+  --primary-foreground-rgb: 239 246 255;
+  --secondary-rgb: 244 244 245;
+  --secondary-foreground-rgb: 24 24 27;
+  --muted-rgb: 244 244 245;
+  --muted-foreground-rgb: 111 111 121;
+  --accent-rgb: 244 244 245;
+  --accent-foreground-rgb: 24 24 27;
+  --destructive-rgb: 231 0 11;
+  --success-rgb: 0 130 54;
+  --border-rgb: 228 228 231;
+  --border-alpha: 1;
+  --input-rgb: 148 148 156;
+  --input-alpha: 1;
+  --ring-rgb: 159 159 169;
+  --chart-1-rgb: 163 179 255;
+  --chart-2-rgb: 97 95 255;
+  --chart-3-rgb: 79 57 246;
+  --chart-4-rgb: 67 45 215;
+  --chart-5-rgb: 55 42 172;
+  --radius: 0;
+  --sidebar-rgb: 250 250 250;
+  --sidebar-foreground-rgb: 9 9 11;
+  --sidebar-primary-rgb: 21 93 252;
+  --sidebar-primary-text-rgb: 20 71 230;
+  --sidebar-primary-foreground-rgb: 239 246 255;
+  --sidebar-accent-rgb: 244 244 245;
+  --sidebar-accent-foreground-rgb: 24 24 27;
+  --sidebar-border-rgb: 228 228 231;
+  --sidebar-border-alpha: 1;
+  --sidebar-ring-rgb: 113 113 123;
+  --erp-hover: rgb(250 250 250);
+  --erp-strip: rgb(251 251 252);
+  --erp-divider: rgb(173 173 176);
+  --erp-secondary-hover: rgb(229 229 231);
+  --erp-selection: rgb(239 243 255);
+  --erp-sidebar-selection-rgb: 221 230 255;
+  color-scheme: light;
+}
+
+@supports (height: 100dvh) {
+  :root {
+    --erp-dvh: 1dvh;
+  }
+}
+
+html {
+  background-color: rgb(var(--background-rgb));
+}
+
+.dark {
+  --background-rgb: 9 9 11;
+  --foreground-rgb: 250 250 250;
+  --card-rgb: 24 24 27;
+  --card-foreground-rgb: 250 250 250;
+  --popover-rgb: 24 24 27;
+  --popover-foreground-rgb: 250 250 250;
+  --primary-rgb: 25 60 184;
+  --primary-foreground-rgb: 239 246 255;
+  --secondary-rgb: 39 39 42;
+  --secondary-foreground-rgb: 250 250 250;
+  --muted-rgb: 39 39 42;
+  --muted-foreground-rgb: 159 159 169;
+  --accent-rgb: 39 39 42;
+  --accent-foreground-rgb: 250 250 250;
+  --destructive-rgb: 255 100 103;
+  --success-rgb: 0 201 80;
+  --border-rgb: 255 255 255;
+  --border-alpha: 0.1;
+  --input-rgb: 255 255 255;
+  --input-alpha: 0.15;
+  --ring-rgb: 113 113 123;
+  --sidebar-rgb: 24 24 27;
+  --sidebar-foreground-rgb: 250 250 250;
+  --sidebar-primary-rgb: 43 127 255;
+  --sidebar-primary-text-rgb: 138 180 255;
+  --sidebar-primary-foreground-rgb: 239 246 255;
+  --sidebar-accent-rgb: 39 39 42;
+  --sidebar-accent-foreground-rgb: 250 250 250;
+  --sidebar-border-rgb: 255 255 255;
+  --sidebar-border-alpha: 0.1;
+  --sidebar-ring-rgb: 113 113 123;
+  --erp-hover: rgb(32 32 35);
+  --erp-strip: rgb(29 29 32);
+  --erp-divider: rgb(251 251 251 / 32.5%);
+  --erp-secondary-hover: rgb(47 47 50);
+  --erp-selection: rgb(24 27 36);
+  --erp-sidebar-selection-rgb: 38 48 66;
+  color-scheme: dark;
+}
+
+:root,
+.dark {
+  --spacing: 0.25rem;
+  --background: rgb(var(--background-rgb));
+  --foreground: rgb(var(--foreground-rgb));
+  --card: rgb(var(--card-rgb));
+  --card-foreground: rgb(var(--card-foreground-rgb));
+  --popover: rgb(var(--popover-rgb));
+  --popover-foreground: rgb(var(--popover-foreground-rgb));
+  --primary: rgb(var(--primary-rgb));
+  --primary-foreground: rgb(var(--primary-foreground-rgb));
+  --secondary: rgb(var(--secondary-rgb));
+  --secondary-foreground: rgb(var(--secondary-foreground-rgb));
+  --muted: rgb(var(--muted-rgb));
+  --muted-foreground: rgb(var(--muted-foreground-rgb));
+  --accent: rgb(var(--accent-rgb));
+  --accent-foreground: rgb(var(--accent-foreground-rgb));
+  --destructive: rgb(var(--destructive-rgb));
+  --success: rgb(var(--success-rgb));
+  --border: rgb(var(--border-rgb) / var(--border-alpha));
+  --input: rgb(var(--input-rgb) / var(--input-alpha));
+  --ring: rgb(var(--ring-rgb));
+  --sidebar: rgb(var(--sidebar-rgb));
+  --sidebar-foreground: rgb(var(--sidebar-foreground-rgb));
+  --sidebar-primary: rgb(var(--sidebar-primary-rgb));
+  --sidebar-primary-text: rgb(var(--sidebar-primary-text-rgb));
+  --sidebar-primary-foreground: rgb(var(--sidebar-primary-foreground-rgb));
+  --sidebar-accent: rgb(var(--sidebar-accent-rgb));
+  --sidebar-accent-foreground: rgb(var(--sidebar-accent-foreground-rgb));
+  --sidebar-border: rgb(
+    var(--sidebar-border-rgb) /
+    var(--sidebar-border-alpha)
+  );
+  --sidebar-ring: rgb(var(--sidebar-ring-rgb));
+  --color-popover: var(--popover);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+  html {
+    @apply font-sans;
+  }
+
+  input[type="number"] {
+    -moz-appearance: textfield;
+    appearance: textfield;
+  }
+
+  input[type="number"]::-webkit-inner-spin-button,
+  input[type="number"]::-webkit-outer-spin-button {
+    margin: 0;
+    -webkit-appearance: none;
+  }
+}
+
+/* Keep the workspace treatment scoped to the shell and the existing theme. */
+.erp-shell {
+  /* Shell layering: sticky table headers < floating record actions < mobile
+     navigation. Portalled overlays (sheets, dialogs, popovers, toasts) sit
+     above all of them at z-index 50 in components/ui. */
+  --erp-z-sticky-header: 20;
+  --erp-z-floating-actions: 30;
+  --erp-z-mobile-navigation: 40;
+  --sidebar: var(--muted);
+  --sidebar-rgb: var(--muted-rgb);
+  --sidebar-accent-rgb: var(--erp-sidebar-selection-rgb);
+  --sidebar-accent: rgb(var(--sidebar-accent-rgb));
+  --sidebar-accent-foreground-rgb: var(--sidebar-primary-text-rgb);
+  --sidebar-accent-foreground: var(--sidebar-primary-text);
+}
+
+.erp-purchase-table,
+.erp-grouped-record-table {
+  --erp-purchase-strip-width: 28px;
+}
+
+/* Embedded record tables scroll independently inside a scrolling workspace. */
+.erp-embedded-records > .erp-records-section {
+  flex: none;
+}
+
+@media (min-width: 768px) {
+  .erp-embedded-records #records,
+  .erp-embedded-table {
+    flex: none;
+    height: min(40rem, 75dvh);
+  }
+}
+
+/* Size empty states to the scroll viewport, not the combined column widths. */
+.erp-shell
+[data-slot="table-container"]:has(
+  [data-slot="table-cell"] > [data-slot="empty"]
+) {
+  container-type: inline-size;
+}
+
+.erp-shell [data-slot="table-cell"]:has(> [data-slot="empty"]) {
+  padding-inline: 0;
+  white-space: normal;
+}
+
+.erp-shell [data-slot="table-cell"] > [data-slot="empty"] {
+  position: sticky;
+  left: 0;
+  width: 100%;
+}
+
+@supports (width: 100cqw) {
+  .erp-shell [data-slot="table-cell"] > [data-slot="empty"] {
+    width: 100cqw;
+  }
+}
+
+.erp-purchase-table [data-pinned="left"],
+.erp-grouped-record-table [data-pinned="left"] {
+  left: var(--erp-purchase-strip-width);
+}
+
+.erp-purchase-table-group[data-purchase-focus="dimmed"],
+.erp-mobile-purchase-group[data-purchase-focus="dimmed"] {
+  opacity: 0.3;
+}
+
+.erp-shell .erp-purchase-table-group + .erp-purchase-table-group,
+.erp-shell .erp-record-table-group + .erp-record-table-group {
+  border-top: 1px solid var(--erp-divider);
+}
+
+/* Keep every sticky table header on the shell's layering scale. */
+.erp-shell [data-slot="table-header"].sticky {
+  z-index: var(--erp-z-sticky-header);
+}
+
+/* Pinned cells need opaque surfaces, including hover and selection states. */
+.erp-shell
+  [data-slot="table-body"]
+  tr:has(> [data-pinned]):is(:hover, :has([aria-expanded="true"])),
+.erp-shell
+  [data-slot="table-body"]
+  tr:has(> [data-pinned]):is(:hover, :has([aria-expanded="true"]))
+  > [data-pinned] {
+  background-color: var(--erp-hover);
+}
+
+.erp-shell
+  [data-slot="table-body"]
+  tr[data-state="selected"]:has(> [data-pinned]),
+.erp-shell
+  [data-slot="table-body"]
+  tr[data-state="selected"]:has(> [data-pinned])
+  > [data-pinned] {
+  background-color: var(--muted);
+}
+
+/* Table type scale: 13px body copy, 12px for headers and meta labels. */
+.erp-shell [data-slot="table"] {
+  font-size: 0.8125rem;
+  line-height: 1.25rem;
+}
+
+.erp-shell [data-slot="table"] thead th,
+.erp-shell [data-slot="table"] thead th span {
+  font-size: 0.75rem;
+}
+
+/* Mobile is an operations list, not a horizontally squeezed desktop table.
+   Match the sidebar's 768px breakpoint; all sizing stays scoped to `.erp-preview-form`. */
+.erp-mobile-only {
+  display: none;
+}
+
+.erp-preview-form [data-slot="textarea"] {
+  min-height: 112px;
+}
+
+.erp-details-content {
+  display: flex;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.erp-record-details {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0;
+  min-width: 0;
+  min-height: 0;
+}
+
+.erp-record-details-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.erp-record-details-footer {
+  display: flex;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 16px 0 0;
+  background: var(--card);
+  border-top: 1px solid var(--border);
+}
+
+.erp-record-details-footer:empty {
+  display: none;
+}
+
+@media (max-width: 767px) {
+  :is(.erp-shell, .erp-mobile-overlay, [data-auth-screen]) {
+    --erp-mobile-gutter: 16px;
+    --erp-mobile-control-height: 44px;
+    --erp-mobile-input-height: 48px;
+  }
+
+  .erp-shell {
+    min-height: 0;
+    font-size: 14px;
+    line-height: 22px;
+  }
+
+  .erp-desktop-only {
+    display: none;
+  }
+
+  .erp-mobile-only {
+    display: block;
+  }
+
+  /* Rendered Base UI triggers replace data-slot, but retain the button class. */
+  :is(.erp-shell, .erp-mobile-overlay, [data-auth-screen])
+  :is([class~="group/button"], [data-slot="toggle-group-item"]) {
+    min-width: var(--erp-mobile-control-height);
+    min-height: var(--erp-mobile-control-height);
+    font-size: 14px;
+  }
+
+  .erp-shell .erp-workspace-header {
+    height: auto;
+    min-height: calc(60px + env(safe-area-inset-top));
+    padding: env(safe-area-inset-top) var(--erp-mobile-gutter) 0;
+  }
+
+  :is(
+      .erp-section-switcher-menu,
+      .erp-profile-menu,
+      .theme-menu,
+      .erp-mobile-menu
+    )
+    :is(
+      [data-slot="dropdown-menu-radio-item"],
+      [data-slot="dropdown-menu-item"]
+    ) {
+    min-height: 44px;
+    font-size: 14px;
+  }
+
+  .erp-mobile-menu {
+    max-width: calc(100vw - 32px);
+  }
+
+  .erp-mobile-menu [data-slot="dropdown-menu-item"] {
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+
+  .erp-shell .erp-user-menu-trigger {
+    width: 44px;
+    height: 44px;
+  }
+
+  .erp-shell .erp-workspace-content {
+    gap: 24px;
+    padding: 24px var(--erp-mobile-gutter);
+  }
+
+  .erp-workspace-content > *,
+  .erp-record-details-body > *,
+  .erp-mobile-records article,
+  .erp-mobile-records :where(dl > div) {
+    min-width: 0;
+  }
+
+  .erp-mobile-records article {
+    overflow-wrap: anywhere;
+  }
+
+  .erp-mobile-navigation {
+    position: relative;
+    z-index: var(--erp-z-mobile-navigation);
+    display: grid;
+    flex-shrink: 0;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    padding: 0;
+    background: var(--card);
+    border-top: 1px solid var(--border);
+  }
+
+  .erp-mobile-navigation [class~="group/button"] {
+    flex-direction: column;
+    gap: 5px;
+    height: calc(68px + env(safe-area-inset-bottom));
+    padding: 8px 0 calc(8px + env(safe-area-inset-bottom));
+    font-size: 12px;
+    color: var(--muted-foreground);
+    border: 0;
+  }
+
+  .erp-mobile-navigation [aria-current="page"] {
+    color: var(--sidebar-primary-text);
+    background: var(--erp-selection);
+    box-shadow: inset 0 2px 0 var(--primary);
+  }
+
+  .erp-mobile-navigation [class~="group/button"] svg {
+    width: 20px;
+    height: 20px;
+  }
+
+  .erp-module-sheet {
+    gap: 0;
+    max-height: 85dvh;
+    padding-bottom: env(safe-area-inset-bottom);
+    overflow: hidden;
+  }
+
+  .erp-module-search {
+    flex-shrink: 0;
+    padding: 16px var(--erp-mobile-gutter);
+  }
+
+  .erp-module-search [data-slot="input-group"] {
+    height: 48px;
+  }
+
+  .erp-module-scroll {
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .erp-module-menu {
+    padding-bottom: 12px;
+  }
+
+  .erp-module-group + .erp-module-group {
+    margin-top: 12px;
+  }
+
+  .erp-module-group-heading {
+    padding: 8px var(--erp-mobile-gutter);
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--muted-foreground);
+  }
+
+  .erp-module-group ul {
+    list-style: none;
+  }
+
+  .erp-module-menu .erp-module-link {
+    display: flex;
+    gap: 12px;
+    width: 100%;
+    height: auto;
+    min-height: 56px;
+    padding: 12px var(--erp-mobile-gutter);
+    text-align: left;
+    white-space: normal;
+    background-clip: border-box;
+    border: 0;
+  }
+
+  .erp-module-link[aria-current="page"] {
+    color: var(--sidebar-primary-text);
+    background: var(--erp-selection);
+    box-shadow: inset 2px 0 0 var(--sidebar-primary);
+  }
+
+  .erp-module-icon,
+  .erp-module-count {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .erp-module-icon {
+    width: 32px;
+  }
+
+  .erp-module-count {
+    width: 32px;
+  }
+
+  .erp-module-copy {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .erp-module-label {
+    font-weight: 500;
+  }
+
+  .erp-records-heading {
+    display: contents;
+  }
+
+  /* The element selector outranks the button's inline-start icon padding
+     utility, which would otherwise push the lone icon off centre. */
+  .erp-shell button.erp-new-record-action {
+    position: fixed;
+    right: max(16px, env(safe-area-inset-right));
+    bottom: calc(84px + env(safe-area-inset-bottom));
+    z-index: var(--erp-z-floating-actions);
+    width: 48px;
+    height: 48px;
+    min-height: 48px;
+    padding: 0;
+    box-shadow: 0 2px 6px rgb(0 0 0 / 16%);
+  }
+
+  .erp-new-record-action .erp-new-record-label {
+    display: none;
+  }
+
+  .erp-shell .erp-record-actions {
+    position: fixed;
+    right: max(16px, env(safe-area-inset-right));
+    bottom: calc(84px + env(safe-area-inset-bottom));
+    z-index: var(--erp-z-floating-actions);
+    display: flex;
+    flex-direction: row-reverse;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    justify-content: flex-start;
+    max-width: calc(100% - 32px);
+  }
+
+  .erp-shell .erp-record-actions .erp-new-record-action {
+    position: static;
+    padding: 0;
+  }
+
+  .erp-shell .erp-record-actions .erp-secondary-record-action {
+    max-width: 100%;
+    height: auto;
+    min-height: 48px;
+    white-space: normal;
+    background-color: rgb(var(--card-rgb));
+  }
+
+  .erp-record-actions .erp-secondary-record-action:hover {
+    background-color: var(--muted);
+  }
+
+  .erp-workspace-content:has(
+    .erp-new-record-action,
+    .erp-secondary-record-action
+  ) {
+    padding-bottom: 88px;
+  }
+
+  .erp-workspace-content:has(.erp-new-record-action):has(
+    .erp-secondary-record-action
+  ) {
+    padding-bottom: 144px;
+  }
+
+  .erp-record-controls {
+    flex-wrap: nowrap;
+  }
+
+  .erp-shell .erp-record-search {
+    flex: 1;
+    width: auto;
+    min-width: 0;
+    height: 48px;
+    background: var(--card);
+  }
+
+  /* The search submit is a 36px square, inset 6px on the top, right and bottom of the 48px box.
+     The generic 44px touch minimum above would otherwise stretch it into the corner. */
+  .erp-record-search [class~="group/button"] {
+    width: 36px;
+    min-width: 0;
+    height: 36px;
+    min-height: 0;
+  }
+
+  .erp-record-search [data-align="inline-end"] {
+    padding-right: 5px;
+    margin-right: 0;
+  }
+
+  .erp-mobile-options input {
+    min-height: 48px;
+    font-size: 16px;
+  }
+
+  :is(.erp-shell, .erp-mobile-overlay, [data-auth-screen])
+    :is(
+      [data-slot="input"],
+      [data-slot="select-trigger"],
+      [data-slot="input-group"]
+    ) {
+    min-width: 0;
+    min-height: var(--erp-mobile-input-height);
+  }
+
+  :is(.erp-shell, .erp-mobile-overlay, [data-auth-screen])
+    :is(input, textarea, [data-slot="select-trigger"]) {
+    font-size: 16px;
+    line-height: 24px;
+  }
+
+  :is(.erp-shell, .erp-mobile-overlay, [data-auth-screen])
+    .erp-date-picker-trigger {
+    min-width: 0;
+    min-height: var(--erp-mobile-input-height);
+    font-size: 16px;
+    line-height: 24px;
+  }
+
+  :is(.erp-shell, .erp-mobile-overlay, [data-auth-screen])
+    [data-slot="input-group"]
+    > input {
+    height: 100%;
+    min-height: 0;
+  }
+
+  :is(.erp-shell, .erp-mobile-overlay, [data-auth-screen])
+    [data-slot="input-group-addon"][data-align^="inline"] {
+    padding-block: 0;
+  }
+
+  /* Six slots stay inside the 400px auth container at 44px each. */
+  :is(.erp-shell, .erp-mobile-overlay, [data-auth-screen])
+  [data-slot="input-otp-slot"] {
+    width: 44px;
+    min-width: 44px;
+    min-height: var(--erp-mobile-input-height);
+    font-size: 16px;
+    line-height: 24px;
+  }
+
+  .erp-factory-flow button {
+    min-height: 44px;
+  }
+
+  .erp-mobile-filter {
+    flex-shrink: 0;
+  }
+
+  .erp-mobile-filter [data-slot="sheet-trigger"] {
+    position: relative;
+    width: 48px;
+    height: 48px;
+  }
+
+  :is(.erp-mobile-filter-options, .erp-mobile-options)
+    :is([data-slot="select-item"], [data-slot="combobox-item"]) {
+    min-height: 44px;
+    font-size: 14px;
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+
+  .erp-mobile-options [data-slot="input-group"] {
+    height: 48px;
+  }
+
+  .erp-filter-count {
+    position: absolute;
+    top: 3px;
+    right: 3px;
+    display: grid;
+    place-items: center;
+    width: 16px;
+    height: 16px;
+    font-size: 12px;
+    color: var(--primary-foreground);
+    background: var(--primary);
+  }
+
+  .erp-mobile-list-summary {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 24px;
+    margin-block: -8px -10px;
+    font-size: 12px;
+    color: var(--muted-foreground);
+  }
+
+  .erp-mobile-list-summary [class~="group/button"] {
+    margin-block: -10px;
+    font-size: 12px;
+  }
+
+  .erp-record-list {
+    overflow: hidden;
+    list-style: none;
+    background: var(--card);
+    border: 1px solid var(--border);
+  }
+
+  .erp-record-list li + li {
+    border-top: 1px solid var(--border);
+  }
+
+  .erp-mobile-purchase-list {
+    background: var(--card);
+    border: 1px solid var(--border);
+  }
+
+  .erp-mobile-purchase-group {
+    display: grid;
+    grid-template-columns: var(--erp-mobile-control-height) minmax(0, 1fr);
+  }
+
+  .erp-mobile-purchase-group + .erp-mobile-purchase-group {
+    border-top: 1px solid var(--erp-divider);
+  }
+
+  .erp-mobile-purchase-group .erp-record-list {
+    border: 0;
+  }
+
+  .erp-mobile-purchase-strip {
+    position: relative;
+    background: var(--erp-strip);
+    border-right: 1px solid var(--border);
+  }
+
+  .erp-record-list .erp-record-row {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    width: 100%;
+    height: auto;
+    padding: 16px var(--erp-mobile-gutter);
+    text-align: left;
+    white-space: normal;
+    background-clip: border-box;
+    border: 0;
+  }
+
+  .erp-record-row[data-state="selected"] {
+    background: var(--sidebar-accent);
+    box-shadow: inset 2px 0 0 var(--primary);
+  }
+
+  .erp-record-line {
+    display: flex;
+    gap: 12px;
+    align-items: baseline;
+    justify-content: space-between;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .erp-record-line:first-child {
+    align-items: flex-start;
+  }
+
+  .erp-record-line > span {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .erp-record-reference {
+    font-size: 13px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .erp-record-row [data-slot="badge"] {
+    flex-shrink: 0;
+    font-size: 12px;
+  }
+
+  .erp-record-material {
+    min-width: 0;
+    font-size: 15px;
+    font-weight: 500;
+    overflow-wrap: anywhere;
+  }
+
+  .erp-record-quantity {
+    flex-shrink: 0;
+    max-width: 55%;
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+  }
+
+  .erp-record-meta {
+    font-size: 12px;
+    font-weight: 400;
+    line-height: 18px;
+    color: var(--muted-foreground);
+  }
+
+  .erp-record-party {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .erp-record-date {
+    flex-shrink: 0;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .erp-record-row-actions {
+    padding-inline: var(--erp-mobile-gutter);
+  }
+
+  .erp-mobile-pagination {
+    margin-top: 20px;
+  }
+
+  .erp-mobile-pagination [data-slot="pagination-content"] {
+    justify-content: space-between;
+    width: 100%;
+    font-size: 12px;
+    color: var(--muted-foreground);
+  }
+
+  body [data-slot="sheet-content"][data-side] {
+    width: 100%;
+    max-width: 100%;
+  }
+
+  .erp-mobile-overlay [data-slot="sheet-header"] {
+    flex-shrink: 0;
+    gap: 6px;
+    padding: 20px 64px 20px var(--erp-mobile-gutter);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .erp-mobile-overlay [data-slot="sheet-title"] {
+    font-size: 20px;
+    line-height: 28px;
+  }
+
+  .erp-mobile-overlay
+    :is([data-slot="sheet-close"], [data-slot="dialog-close"]) {
+    width: var(--erp-mobile-control-height);
+    height: var(--erp-mobile-control-height);
+  }
+
+  .erp-filter-sheet {
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  .erp-details-sheet[data-slot="sheet-content"] {
+    width: 100%;
+    max-width: none;
+    height: 100dvh;
+    padding-top: env(safe-area-inset-top);
+  }
+
+  .erp-details-sheet [data-slot="sheet-close"] {
+    top: calc(12px + env(safe-area-inset-top));
+  }
+
+  .erp-details-sheet > form > .overflow-y-auto {
+    padding-inline: var(--erp-mobile-gutter);
+    overscroll-behavior: contain;
+  }
+
+  .erp-details-content {
+    padding: 0;
+  }
+
+  .erp-record-details-body {
+    padding: 20px var(--erp-mobile-gutter);
+    overscroll-behavior: contain;
+  }
+
+  .erp-record-details-footer {
+    padding: 16px var(--erp-mobile-gutter)
+      calc(16px + env(safe-area-inset-bottom));
+  }
+
+  .erp-record-details-footer > [class~="group/button"],
+  .erp-details-action-row .erp-details-primary-action {
+    flex: 1;
+    min-width: 0;
+    height: auto;
+    white-space: normal;
+  }
+
+  .erp-details-action-row .erp-details-menu-action {
+    flex: 0 0 var(--erp-mobile-control-height);
+    width: var(--erp-mobile-control-height);
+    height: var(--erp-mobile-control-height);
+    padding: 0;
+  }
+
+  .erp-sheet-form-footer {
+    display: grid;
+    flex-shrink: 0;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+    padding: 16px var(--erp-mobile-gutter)
+      calc(16px + env(safe-area-inset-bottom));
+  }
+
+  .erp-form-actions {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+    width: 100%;
+  }
+
+  :is(.erp-form-actions, .erp-sheet-form-footer) > [class~="group/button"] {
+    min-width: 0;
+    height: auto;
+    white-space: normal;
+  }
+
+  :is(.erp-detail-values, .erp-summary-values) > div {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 12px;
+    align-items: baseline;
+  }
+
+  :is(.erp-detail-values, .erp-summary-values) :is(dt, dd) {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .erp-summary-values {
+    font-size: 14px;
+    line-height: 22px;
+  }
+
+  .erp-record-details dl {
+    font-size: 14px;
+    line-height: 22px;
+  }
+
+  .erp-record-details h3 {
+    font-size: 26px;
+  }
+
+  .erp-mobile-overlay[data-slot="dialog-content"] {
+    max-height: calc(
+      100dvh -
+      32px -
+      env(safe-area-inset-top) -
+      env(safe-area-inset-bottom)
+    );
+    overflow-y: auto;
+  }
+
+  .erp-mobile-overlay [data-slot="dialog-header"] {
+    padding-right: 40px;
+  }
+
+  .erp-mobile-overlay [data-slot="dialog-title"] {
+    font-size: 20px;
+    line-height: 28px;
+  }
+
+  .erp-modal-form-actions {
+    flex-wrap: wrap;
+  }
+
+  .erp-modal-form-actions > [class~="group/button"] {
+    flex: 1;
+    min-width: 0;
+    height: auto;
+    white-space: normal;
+  }
+
+  .erp-workspace-scroll:has(.erp-preview-form) {
+    scroll-padding-bottom: calc(112px + env(safe-area-inset-bottom));
+    background: var(--card);
+  }
+
+  .erp-workspace-content:has(.erp-preview-form) {
+    padding-bottom: calc(112px + env(safe-area-inset-bottom));
+  }
+
+  .erp-preview-form {
+    gap: 24px;
+  }
+
+  .erp-preview-form [data-slot="field-group"].grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .erp-preview-form [data-slot="field"] {
+    grid-column: auto;
+    min-width: 0;
+  }
+
+  .erp-preview-form [data-slot="field-label"],
+  .erp-mobile-overlay [data-slot="field-label"] {
+    font-size: 14px;
+  }
+
+  .erp-preview-form .erp-form-footer {
+    position: fixed;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 20;
+    gap: 12px;
+    padding: 16px 16px calc(16px + env(safe-area-inset-bottom));
+    margin: 0;
+    background: var(--card);
+    border-top: 1px solid var(--border);
+  }
+
+  /* The receiving block row is the tap target: the label stretches over the
+     44px row and reaches back across the 16px checkbox and the 8px row gap. */
+  .erp-shell .erp-block-option {
+    min-height: var(--erp-mobile-control-height);
+  }
+
+  .erp-shell .erp-block-option-label {
+    position: relative;
+    align-content: center;
+    align-items: center;
+    align-self: stretch;
+    cursor: pointer;
+  }
+
+  .erp-shell .erp-block-option-label::before {
+    position: absolute;
+    inset: 0 0 0 -24px;
+    content: "";
+  }
+
+  .erp-shell [data-slot="tabs"] [data-slot="tabs-list"].erp-settings-tabs {
+    height: auto;
+    min-height: var(--erp-mobile-control-height);
+  }
+
+  .erp-shell
+    [data-slot="tabs"]
+    [data-slot="tabs-list"].erp-settings-tabs
+    [data-slot="tabs-trigger"] {
+    height: auto;
+    min-height: var(--erp-mobile-control-height);
+    padding-inline: 8px;
+    font-size: 14px;
+  }
+
+  .erp-shell .erp-settings-breadcrumb {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--erp-mobile-control-height);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .erp-shell *,
+  .erp-mobile-overlay,
+  .erp-mobile-overlay *,
+  [data-auth-screen] *,
+  [data-auth-screen] *::before,
+  [data-auth-screen] *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+}

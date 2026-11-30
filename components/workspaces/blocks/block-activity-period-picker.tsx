@@ -1,0 +1,48 @@
+"use client";
+
+import { CalendarDaysIcon } from "lucide-react";
+import { useCallback, useState } from "react";
+import { BlockActivityPeriodForm } from "@/components/forms/main/block-activity-period-form";
+import { Button } from "@/components/ui/button";
+import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from "@/components/ui/popover";
+import type { BlockActivityPeriod } from "@/types/production-reports";
+import { formatActivityRange, formatBlockActivityPeriod } from "@/utils/block-activity-period";
+
+interface BlockActivityPeriodPickerProps {
+  onChange: (period: BlockActivityPeriod) => void;
+  value: BlockActivityPeriod;
+}
+
+export function BlockActivityPeriodPicker({ onChange, value }: BlockActivityPeriodPickerProps) {
+  const [open, setOpen] = useState(false);
+  const label = formatBlockActivityPeriod(value);
+  const dateLabel = value.range ? formatActivityRange(value.range) : label;
+  const apply = useCallback(
+    (period: BlockActivityPeriod) => {
+      onChange(period);
+      setOpen(false);
+    },
+    [onChange]
+  );
+  const cancel = useCallback(() => setOpen(false), []);
+  const accessibleLabel = label === dateLabel ? label : `${label}, ${dateLabel}`;
+
+  return (
+    <Popover onOpenChange={setOpen} open={open}>
+      <PopoverTrigger
+        aria-label={`Activity date range: ${accessibleLabel}`}
+        render={<Button type="button" variant="outline" />}
+      >
+        <CalendarDaysIcon aria-hidden="true" data-icon="inline-start" />
+        {label}
+      </PopoverTrigger>
+      <PopoverContent
+        align="end"
+        className="max-h-(--available-height) w-auto min-w-64 max-w-[calc(100vw-2rem)] overflow-y-auto"
+      >
+        <PopoverTitle className="sr-only">Activity date range</PopoverTitle>
+        {open ? <BlockActivityPeriodForm onApply={apply} onCancel={cancel} value={value} /> : null}
+      </PopoverContent>
+    </Popover>
+  );
+}

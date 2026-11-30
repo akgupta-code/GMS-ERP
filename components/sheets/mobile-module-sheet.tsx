@@ -1,0 +1,76 @@
+"use client";
+
+import { SearchIcon } from "lucide-react";
+import type { ChangeEvent, MouseEvent, RefObject } from "react";
+import { BackDismissibleSheet } from "@/components/sheets/shared/back-dismissible-sheet";
+import { MobileModuleMenu } from "@/components/shell/mobile-module-menu";
+import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
+import { SheetContent, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import type { WorkspaceSection } from "@/lib/shell/workspace";
+import type { ErpNavigationGroup, ErpNavigationItem } from "@/types/erp-navigation";
+
+interface MobileModuleSheetProps {
+  counts?: Record<WorkspaceSection, number>;
+  groups?: readonly ErpNavigationGroup[];
+  items?: readonly ErpNavigationItem[];
+  onOpenChange: (open: boolean) => void;
+  onSearch: (event: ChangeEvent<HTMLInputElement>) => void;
+  onSelect: (event: MouseEvent<HTMLElement>) => void;
+  open: boolean;
+  search: string;
+  section: WorkspaceSection;
+  titleRef: RefObject<HTMLHeadingElement | null>;
+}
+
+export function MobileModuleSheet({
+  counts,
+  groups,
+  items,
+  onOpenChange,
+  onSearch,
+  onSelect,
+  open,
+  search,
+  section,
+  titleRef,
+}: MobileModuleSheetProps) {
+  return (
+    <BackDismissibleSheet onOpenChange={onOpenChange} open={open}>
+      <SheetContent
+        className="erp-mobile-overlay erp-module-sheet"
+        initialFocus={titleRef}
+        side="bottom"
+      >
+        <SheetHeader className="shrink-0">
+          <SheetTitle ref={titleRef} tabIndex={-1}>
+            All sections
+          </SheetTitle>
+        </SheetHeader>
+        <div className="erp-module-scroll">
+          <MobileModuleMenu
+            counts={counts}
+            groups={groups}
+            items={items}
+            onSelect={onSelect}
+            scope="all"
+            search={search}
+            section={section}
+          />
+        </div>
+        <SheetFooter className="erp-module-search border-t">
+          <InputGroup>
+            <InputGroupInput
+              aria-label="Search sections"
+              onChange={onSearch}
+              placeholder="Find a section…"
+              value={search}
+            />
+            <InputGroupAddon>
+              <SearchIcon />
+            </InputGroupAddon>
+          </InputGroup>
+        </SheetFooter>
+      </SheetContent>
+    </BackDismissibleSheet>
+  );
+}

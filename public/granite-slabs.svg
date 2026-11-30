@@ -1,0 +1,85 @@
+<svg fill="none" height="600" viewBox="0 0 640 600" width="640" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient gradientUnits="userSpaceOnUse" id="dark" x1="175" x2="430" y1="135" y2="465">
+      <stop stop-color="#555853" />
+      <stop offset="1" stop-color="#282b28" />
+    </linearGradient>
+    <linearGradient gradientUnits="userSpaceOnUse" id="mid" x1="230" x2="415" y1="100" y2="395">
+      <stop stop-color="#95968d" />
+      <stop offset="1" stop-color="#666a60" />
+    </linearGradient>
+    <linearGradient gradientUnits="userSpaceOnUse" id="light" x1="300" x2="460" y1="75" y2="355">
+      <stop stop-color="#d2cec2" />
+      <stop offset="1" stop-color="#aca99b" />
+    </linearGradient>
+    <filter height="100%" id="grain" width="100%" x="0" y="0">
+      <feTurbulence
+        baseFrequency=".52"
+        numOctaves="3"
+        seed="8"
+        stitchTiles="stitch"
+        type="fractalNoise"
+      />
+      <feColorMatrix type="saturate" values="0" />
+      <feComponentTransfer><feFuncA slope=".3" type="linear" /></feComponentTransfer>
+      <feBlend in="SourceGraphic" mode="soft-light" />
+    </filter>
+    <filter height="300%" id="shadow" width="200%" x="-50%" y="-100%">
+      <feGaussianBlur stdDeviation="18" />
+    </filter>
+    <clipPath id="front"><path d="M125 231 351 147 438 433 211 517Z" /></clipPath>
+    <clipPath id="middle"><path d="m216 157 209-77 76 288-209 77Z" /></clipPath>
+    <clipPath id="back"><path d="m300 110 172-64 68 254-172 64Z" /></clipPath>
+  </defs>
+  <ellipse cx="325" cy="518" fill="#78786e" filter="url(#shadow)" opacity=".16" rx="160" ry="19" />
+  <path d="m300 110 172-64 12 5-172 64Z" fill="#e6e2d7" />
+  <path d="m472 46 12 5 68 254-12-5Z" fill="#918e81" />
+  <path d="m300 110 172-64 68 254-172 64Z" fill="url(#light)" />
+  <g clip-path="url(#back)">
+    <path d="m300 110 172-64 68 254-172 64Z" fill="url(#light)" filter="url(#grain)" />
+    <path
+      d="m323 145 61 48 22 7 34 50 60 16M348 102l31 56 62 20 50 56"
+      opacity=".15"
+      stroke="#f5f0e0"
+      stroke-width="2"
+    />
+  </g>
+  <path d="m216 157 209-77 12 5-209 77Z" fill="#b2b3a6" />
+  <path d="m425 80 12 5 76 288-12-5Z" fill="#53584d" />
+  <path d="m216 157 209-77 76 288-209 77Z" fill="url(#mid)" />
+  <g clip-path="url(#middle)">
+    <path d="m216 157 209-77 76 288-209 77Z" fill="url(#mid)" filter="url(#grain)" />
+    <path
+      d="m230 204 66 14 53 55 84 30 46 60M258 144l32 38 53 23 26 37 51 21"
+      opacity=".13"
+      stroke="#e2e1d2"
+      stroke-width="2"
+    />
+    <path
+      d="m263 155 5 4m54 154 4 5m62-122 3 3m-74 184 5 4m129-24 3 5"
+      opacity=".25"
+      stroke="#dddcca"
+      stroke-width="3"
+    />
+  </g>
+  <path d="m125 231 226-84 13 5-226 84Z" fill="#767a70" />
+  <path d="m351 147 13 5 87 286-13-5Z" fill="#20241f" />
+  <path d="m211 517 227-84 13 5-227 84Z" fill="#292d27" />
+  <path d="m125 231 226-84 87 286-227 84Z" fill="url(#dark)" />
+  <g clip-path="url(#front)">
+    <path d="m125 231 226-84 87 286-227 84Z" fill="url(#dark)" filter="url(#grain)" />
+    <path
+      d="m147 277 32 16 45 6 50 33 47 5 73 34M169 363l59 2 29 25 61 9 98 43M204 216l22 36 54 14 35 29 67 11"
+      opacity=".13"
+      stroke="#c3c5b3"
+      stroke-width="1.5"
+    />
+    <path
+      d="m163 308 3 3m43 69 4 2m18-95 3 3m67 89 4 3m44-149 3 4m-15 163 5 3m-80 52 3 4m110-60 3 3m-126-76 4 2m66-32 3 2m-37-66 3 4m55 64 4 2"
+      opacity=".3"
+      stroke="#c9c9b9"
+      stroke-width="2.5"
+    />
+  </g>
+  <path d="m125 231 226-84" stroke="#94978b" stroke-opacity=".45" />
+</svg>
