@@ -5,6 +5,7 @@ import {
   QUARRY_OPENING_BLOCK_YEAR_KEY,
 } from "@/constants/block-numbering";
 import type { FactoryRecords } from "@/lib/factory/factory-operations";
+import type { MasterRecord } from "@/lib/masters/master-data";
 
 const positiveIntegerPattern = /^\d+$/;
 const fourDigitYearPattern = /^\d{4}$/;
@@ -90,6 +91,18 @@ export function validateBlockNumberingConfig(values: Record<string, string>): st
   return config.status === "invalid" ? config.error : null;
 }
 
+/**
+ * True once blocks exist for the quarry's configured opening year: the read reports the years that
+ * own a serial series, and block codes carry the two-digit year.
+ */
+export function isQuarryNumberingLocked(record: MasterRecord): boolean {
+  const year = parseOpeningBlockYear(record.values[QUARRY_OPENING_BLOCK_YEAR_KEY]);
+  return (
+    year !== null &&
+    (record.allocatedYears ?? []).some((allocated) => allocated % 100 === year % 100)
+  );
+}
+
 function parseBlockCode(id: string): BlockCodeParts | null {
   const [abbreviation, serialText, year] = id.split("-");
   if (!(abbreviation && serialText && year)) {
@@ -105,22 +118,6 @@ function parseBlockCode(id: string): BlockCodeParts | null {
 
 function yearCode(year: number): string {
   return String(year % 100).padStart(2, "0");
-}
-
-function quarryAbbreviation(values: Record<string, string>): string {
-  return typeof values.abbreviation === "string" ? values.abbreviation.trim() : "";
-}
-
-function hasBlocksForQuarryYear(
-  abbreviation: string,
-  year: number,
-  records: FactoryRecords
-): boolean {
-  const code = yearCode(year);
-  return records.blocks.some((block) => {
-    const parts = parseBlockCode(block.id);
-    return parts?.abbreviation === abbreviation && parts.year === code;
-  });
 }
 
 function maxBlockSerial(abbreviation: string, year: number, records: FactoryRecords): number {
@@ -176,46 +173,3 @@ export function getNextBlockCodeForQuarry({
   return `${abbreviation}-${nextSerial}-${yearCode(markedYear)}`;
 }
 
-/**
- * Opening settings cannot be added once blocks exist for that marking year, and
- * both values are locked once the configured year has its first block. A quarry
- * used only by transport rates can still be configured, so this deliberately
- * checks block use rather than master use in general.
- */
-export function validateBlockNumberingSettings(
-  currentValues: Record<string, string>,
-  nextValues: Record<string, string>,
-  records: FactoryRecords
-): string | null {
-  const current = getBlockNumberingConfig(currentValues);
-  const next = getBlockNumberingConfig(nextValues);
-  if (next.status === "invalid") {
-    return next.error;
-  }
-
-  if (current.status === "configured") {
-    const abbreviation = quarryAbbreviation(currentValues);
-    const locked = hasBlocksForQuarryYear(abbreviation, current.year, records);
-    const changed =
-      next.status !== "configured" ||
-      next.startNumber !== current.startNumber ||
-      next.year !== current.year;
-    if (locked && changed) {
-      return `Opening block numbering is locked because blocks already exist for ${current.year}. It can only be changed before the first block of that year.`;
-    }
-  }
-
-  if (next.status === "configured") {
-    const abbreviation = quarryAbbreviation(nextValues);
-    const unchanged =
-      current.status === "configured" &&
-      current.startNumber === next.startNumber &&
-      current.year === next.year &&
-      quarryAbbreviation(currentValues) === abbreviation;
-    if (!unchanged && hasBlocksForQuarryYear(abbreviation, next.year, records)) {
-      return `Blocks already exist for ${next.year}. An opening block number cannot be added retroactively.`;
-    }
-  }
-
-  return null;
-}

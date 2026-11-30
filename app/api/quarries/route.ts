@@ -43,62 +43,6 @@ const errorSpec: MasterErrorSpec = {
   unexpectedCodes: ["P0002", "23503"],
 };
 
-export async function GET(request: Request) {
-  const authorization = await authorizeMasterRead(request);
-  if (authorization.error) return authorization.error;
-
-  const supabase = await createServerSupabaseClient();
-  const [quarriesResult, usageResult] = await Promise.all([
-    supabase
-      .from("quarries")
-      .select(
-        "id,name,abbreviation,opening_block_number,opening_block_year,version,created_at,quarry_colours(id,name,sort_order)"
-      )
-      .order("created_at")
-      .order("id"),
-    supabase.rpc("list_quarry_usage"),
-  ]);
-
-  if (quarriesResult.error || usageResult.error) {
-    logDatabaseError({
-      error: quarriesResult.error ?? usageResult.error,
-      method: request.method,
-      route: "/api/quarries",
-      userId: authorization.session.userId,
-    });
-    return createErrorResponse("DATABASE_ERROR", "Quarries could not be loaded.", 500);
-  }
-
-  const sessionError = await confirmMasterRead(authorization.session.userId);
-  if (sessionError) return sessionError;
-
-  const usage = new Map<string, { allocatedYears: Set<number>; colourIds: Set<string> }>();
-  for (const row of (usageResult.data ?? []) as QuarryUsageRow[]) {
-    let entry = usage.get(row.quarry_id);
-    if (!entry) {
-      entry = { allocatedYears: new Set(), colourIds: new Set() };
-      usage.set(row.quarry_id, entry);
-    }
-    if (row.colour_id) entry.colourIds.add(row.colour_id);
-    if (row.allocated_year !== null) entry.allocatedYears.add(row.allocated_year);
-  }
-  const usageFor = (quarryId: string): QuarryUsage => {
-    const entry = usage.get(quarryId);
-    if (!entry) return emptyQuarryUsage();
-    return {
-      allocatedYears: [...entry.allocatedYears].sort((left, right) => left - right),
-      colourIds: [...entry.colourIds],
-      used: true,
-    };
-  };
-
-  const response = createSuccessResponse(
-    quarriesResult.data.map((row) => mapQuarry(row, usageFor(row.id)))
-  );
-  response.headers.set("Cache-Control", "private, no-store");
-  return response;
-}
-
 export async function POST(request: Request) {
   const authorization = await authorizeMasterWrite(request);
   if (authorization.error) return authorization.error;

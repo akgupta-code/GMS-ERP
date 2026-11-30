@@ -5,16 +5,18 @@ import type { DressingMachine, DressingMachineInput } from "@/types/dressing-mac
 export function dressingMachineToMasterRecord(machine: DressingMachine): MasterRecord {
   return {
     id: machine.id,
+    used: machine.usage.used,
     values: { name: machine.name, rate: machine.rate },
+    version: machine.version,
   };
 }
 
 export function masterRecordToDressingMachineInput(
   record: MasterRecord,
-  existing: DressingMachine | undefined
+  original?: MasterRecord
 ): DressingMachineInput {
   return {
-    expectedVersion: existing?.version ?? null,
+    expectedVersion: original?.version ?? null,
     name: record.values.name,
     rate: record.values.rate,
   };

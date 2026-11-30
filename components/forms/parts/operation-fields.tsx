@@ -176,6 +176,7 @@ export function OperationFields({
                 key={field.key}
                 onChange={onChange}
                 quarryId={draft.values.quarry}
+                selectedLabel={draft.labels?.colour ?? null}
                 value={draft.values[field.key] ?? ""}
               />
             );
@@ -191,7 +192,7 @@ export function OperationFields({
               field={inputField}
               key={field.key}
               onChange={onChange}
-              records={records}
+              selectedLabel={draft.labels?.[field.key] ?? null}
               sourceControl={sourceControl}
               value={draft.values[field.key] ?? ""}
             />

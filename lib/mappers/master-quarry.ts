@@ -8,9 +8,12 @@ import type { Quarry, QuarryInput } from "@/types/quarry";
 /** Server quarry → the record shape the shared master UI edits. */
 export function quarryToMasterRecord(quarry: Quarry): MasterRecord {
   return {
+    allocatedYears: quarry.usage.allocatedYears,
     colourIds: quarry.colours.map((colour) => colour.id),
     colours: quarry.colours.map((colour) => colour.name),
     id: quarry.id,
+    used: quarry.usage.used,
+    usedColourIds: quarry.usage.colourIds,
     values: {
       [QUARRY_OPENING_BLOCK_NUMBER_KEY]:
         quarry.openingBlockNumber === null ? "" : String(quarry.openingBlockNumber),
@@ -19,6 +22,7 @@ export function quarryToMasterRecord(quarry: Quarry): MasterRecord {
       abbreviation: quarry.abbreviation,
       name: quarry.name,
     },
+    version: quarry.version,
   };
 }
 
@@ -35,10 +39,13 @@ function parsePositiveInteger(value: string | undefined): number | null {
  */
 export function masterRecordToQuarryInput(
   record: MasterRecord,
-  existing: Quarry | undefined
+  original?: MasterRecord
 ): QuarryInput {
   const known = new Map(
-    (existing?.colours ?? []).map((colour) => [colour.name.trim().toLowerCase(), colour.id])
+    (original?.colours ?? []).flatMap((name, index) => {
+      const id = original?.colourIds?.[index];
+      return id ? [[name.trim().toLowerCase(), id] as const] : [];
+    })
   );
   return {
     abbreviation: record.values.abbreviation,
@@ -46,7 +53,7 @@ export function masterRecordToQuarryInput(
       id: known.get(name.trim().toLowerCase()) ?? null,
       name,
     })),
-    expectedVersion: existing?.version ?? null,
+    expectedVersion: original?.version ?? null,
     name: record.values.name,
     openingBlockNumber: parsePositiveInteger(record.values[QUARRY_OPENING_BLOCK_NUMBER_KEY]),
     openingBlockYear: parsePositiveInteger(record.values[QUARRY_OPENING_BLOCK_YEAR_KEY]),

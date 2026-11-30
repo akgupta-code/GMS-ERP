@@ -10,13 +10,13 @@ import {
   useState,
 } from "react";
 import { DiscardFormDraftDialog } from "@/components/modals/discard-form-draft-dialog";
-import { useMasterData } from "@/components/providers/master-data-provider";
 import { useRole } from "@/components/providers/role-provider";
 import { FormDraftNotice } from "@/components/shared/form-draft-notice";
 import { Button } from "@/components/ui/button";
 import { FORM_DRAFT_STORAGE_ERRORS } from "@/constants/form-drafts";
 import { createRecordId } from "@/lib/factory/create-record-id";
 import type { FactoryDraft, FactoryRecords } from "@/lib/factory/factory-operations";
+import { createEmptyMasterData } from "@/lib/masters/master-data";
 import {
   discardFormDraft,
   retryFormDraftPersistence,
@@ -44,6 +44,12 @@ interface FormDraftContextValue {
 }
 
 export const FormDraftContext = createContext<FormDraftContextValue | null>(null);
+
+/**
+ * A new draft defaults no master-backed field — no quarry, carrier or machine is preselected — so
+ * a recovered draft needs no master list to fill the defaults it lacks.
+ */
+const EMPTY_MASTER = createEmptyMasterData();
 
 /** The booking-side facts a bounded booking context carries instead of the whole list. */
 export interface BookingDraftFacts {
@@ -88,14 +94,13 @@ function ActiveFormDraftProvider({
   sourceDraft,
 }: ActiveFormDraftProviderProps) {
   const { role } = useRole();
-  const { data: master } = useMasterData();
   const storageError = useFormDrafts((state) => state.storageError);
   const [existing, setExisting] = useState(() =>
     findLatestFormDraft(useFormDrafts.getState().entries, { role, section })
   );
   const [recovered] = useState(() =>
     existing && existing.id === recoveryId
-      ? rebaseFormDraft(existing, records, master, bookingFacts?.nextReference)
+      ? rebaseFormDraft(existing, records, EMPTY_MASTER, bookingFacts?.nextReference)
       : undefined
   );
   const blockingDraft = existing && !recovered ? existing : undefined;

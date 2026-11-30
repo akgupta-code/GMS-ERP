@@ -11,7 +11,9 @@ import {
 } from "react";
 import { useRole } from "@/components/providers/role-provider";
 import { useSessionUserId } from "@/components/providers/session-user-provider";
+import { useDraftMasters } from "@/hooks/use-draft-masters";
 import { useFormDraftState } from "@/hooks/use-form-draft-state";
+import { useQuarryColourLookup } from "@/hooks/use-quarry-colour-lookup";
 import { createRecordId } from "@/lib/factory/create-record-id";
 import type { FactorySectionId } from "@/lib/factory/data";
 import { getDressingCuts, withDressingSource } from "@/lib/factory/dressing";
@@ -23,7 +25,6 @@ import {
   getFieldOptions,
   getReceivingBlockLines,
   getSelectedSlabsArea,
-  getSingleQuarryColour,
   selectableRecords,
   validateFactoryDraftLocal,
   withDraftLabel,
@@ -32,21 +33,24 @@ import { validateFactoryRecordEditLocal } from "@/lib/factory/factory-record-edi
 import { newFactoryDraftFromContext, nextBlockCodeFromContext } from "@/lib/factory/form-context";
 import { withSawingSource } from "@/lib/factory/sawing";
 import { migrateSlabDraft } from "@/lib/factory/slab-dimensions";
-import { resetIneligibleConsumables } from "@/lib/masters/consumables";
 import { updateRateIdentity } from "@/lib/masters/master-costs";
-import type { MasterData, MasterRecord } from "@/lib/masters/master-data";
-import { getQuarryColourLabel } from "@/lib/masters/master-data";
+import {
+  createEmptyMasterData,
+  type MasterData,
+  type MasterRecord,
+} from "@/lib/masters/master-data";
 import { prepareSaleCustomerDraft, withSaleCustomer } from "@/lib/sales/sale-customers";
 import { prepareSaleMeasurements } from "@/lib/sales/sale-measurements";
 import { getSectionFields, prepareSectionDraft } from "@/lib/shell/access";
-import { useBookingCustomers } from "@/queries/booking-customers/use-booking-customers";
 import type { FactoryOperationFormInput } from "@/types/factory-form";
 import type { FactoryFormContext } from "@/types/factory-form-context";
 import type { LotImage } from "@/types/lot-image";
 import type { ProcessingStart } from "@/types/production-reports";
-import type { BookingCustomer } from "@/types/sale-bookings";
 import { cloneData } from "@/utils/clone-data";
 import { roundTo } from "@/utils/exact-decimal";
+
+/** A new draft's defaults never need a master pick, so creation reads nothing. */
+const EMPTY_MASTER = createEmptyMasterData();
 
 function withStartingProcess(
   initial: FactoryDraft,
@@ -69,17 +73,16 @@ function updateDraftValues(
   current: FactoryDraft,
   key: string,
   value: string,
-  label: string | undefined,
-  master: MasterData
+  label: string | undefined
 ): Pick<FactoryDraft, "labels" | "values"> {
   const values = updateRateIdentity(current.values, key, value);
   const labels = withDraftLabel(current.labels, key, value, label);
   if (section === "blocks" && key === "quarry") {
-    const colour = getSingleQuarryColour(value, master);
-    values.colour = colour;
+    // The quarry's colours are read on demand; the form clears the colour and the lookup fills it
+    // when the quarry offers exactly one.
     return {
-      labels: withDraftLabel(labels, "colour", colour, getQuarryColourLabel(value, colour, master)),
-      values,
+      labels: withDraftLabel(labels, "colour", "", undefined),
+      values: { ...values, colour: "" },
     };
   }
   return { labels, values };
@@ -115,8 +118,7 @@ function updateOperationValue(
   value: string,
   label: string | undefined,
   context: FactoryFormContext,
-  editing: boolean,
-  master: MasterData
+  editing: boolean
 ): FactoryDraft {
   const [lineId, lineKey] = key.split("::");
   if (lineKey) {
@@ -134,16 +136,18 @@ function updateOperationValue(
     };
   }
   const resetSelection = shouldResetSelection(section, key);
-  const { labels, values } = updateDraftValues(section, current, key, value, label, master);
+  const { labels, values } = updateDraftValues(section, current, key, value, label);
   let lines = key === "lot" || (section === "receiving" && resetSelection) ? [] : current.lines;
-  if (section === "processing" && key === "stage") {
-    lines = resetIneligibleConsumables(lines, value, master);
+  // Every consumable belongs to exactly one stage's type, so a stage change makes the draft's
+  // picked rows ineligible; keep the blank rows and let the picker offer the new stage's type.
+  if (section === "processing" && key === "stage" && value !== current.values.stage) {
+    lines = current.lines.filter((line) => !line.values.item);
   }
   return {
     ...current,
     id:
       section === "blocks" && !editing && (key === "quarry" || key === "marked")
-        ? nextBlockCodeFromContext(context, values.quarry, values.marked, 0, master)
+        ? nextBlockCodeFromContext(context, values.quarry, values.marked, 0)
         : current.id,
     labels,
     lines,
@@ -153,32 +157,10 @@ function updateOperationValue(
   };
 }
 
-/**
- * `get_processing_form` names the line and each consumable instead of sending their ids; a draft
- * holds the ids the write sends, with the names kept as its display labels.
- */
-function withProcessingMasterIds(draft: FactoryDraft, master: MasterData): FactoryDraft {
-  const resolve = (records: MasterRecord[], value: string): string => {
-    if (!value) return "";
-    const byName = records.find((record) => record.values.name === value)?.id;
-    if (byName) return byName;
-    return records.some((record) => record.id === value) ? value : "";
-  };
-  return {
-    ...draft,
-    lines: draft.lines.map((line) => ({
-      ...line,
-      values: { ...line.values, item: resolve(master.stock, line.values.item) },
-    })),
-    values: { ...draft.values, machine: resolve(master.processing, draft.values.machine) },
-  };
-}
-
 function restoreOperationDraft(
   section: FactorySectionId,
   draft: FactoryDraft,
-  records: FactoryRecords,
-  master: MasterData
+  records: FactoryRecords
 ): FactoryDraft {
   const initial = cloneData(draft);
   switch (section) {
@@ -197,8 +179,6 @@ function restoreOperationDraft(
     case "pieces":
       initial.cuts = getDressingCuts(initial);
       break;
-    case "processing":
-      return withProcessingMasterIds(initial, master);
     default:
       break;
   }
@@ -215,7 +195,7 @@ function createOperationFormDraft({
 }: FactoryOperationFormInput & { context: FactoryFormContext; master: MasterData }): FactoryDraft {
   const { records } = context;
   const initial = initialDraft
-    ? restoreOperationDraft(section, initialDraft, records, master)
+    ? restoreOperationDraft(section, initialDraft, records)
     : newFactoryDraftFromContext(section, context, master);
   if (section === "processing")
     return withStartingProcess(initial, initialDraft ? undefined : startingProcess, records);
@@ -228,35 +208,10 @@ function createOperationFormDraft({
     : initial;
 }
 
-/**
- * Replays check sales and bookings against the customers this form can see: the booking list
- * (readable by every member) rather than the admin customer masters.
- */
-function withBookingCustomers(master: MasterData, customers: BookingCustomer[]): MasterData {
-  return {
-    ...master,
-    customers: customers.map((customer) => ({
-      id: customer.customerId,
-      values: { name: customer.name },
-    })),
-  };
-}
-
 export function useFactoryOperationForm(input: FactoryOperationFormInput) {
-  const { context, section, initialDraft, onSave, master } = input;
+  const { context, section, initialDraft, onSave } = input;
   const userId = useSessionUserId();
   const { records } = context;
-  // Replays check sales and bookings against the customers every member may read; a form whose
-  // context carries them needs no extra read.
-  const { data: bookingCustomers = [] } = useBookingCustomers(
-    userId,
-    context.customers === undefined
-  );
-  const customers = context.customers ?? bookingCustomers;
-  const validationMaster = useMemo(
-    () => withBookingCustomers(master, customers),
-    [customers, master]
-  );
   const { role } = useRole();
   // Frozen at mount: a create sets this while its next reference may still be unknown, either
   // because its read is pending or because it resumed a draft saved before that read landed. The
@@ -270,7 +225,7 @@ export function useFactoryOperationForm(input: FactoryOperationFormInput) {
     draftId,
     setDraft: setStoredDraft,
   } = useFormDraftState(() => {
-    const created = createOperationFormDraft({ ...input, context, master });
+    const created = createOperationFormDraft({ ...input, context, master: EMPTY_MASTER });
     return awaitingReference ? { ...created, id: "" } : created;
   });
   // Only the blank id a still-loading read left is filled; a draft that already has a reference,
@@ -290,20 +245,48 @@ export function useFactoryOperationForm(input: FactoryOperationFormInput) {
     },
     [setStoredDraft, withReference]
   );
+  // The master rows this draft names, read on demand: the names and rates the summaries, local
+  // checks and children need, never the whole list.
+  const draftMaster = useDraftMasters(section, draft, context.quarries);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
-  const fields = getSectionFields(role, section, master);
+  const fields = getSectionFields(role, section, draftMaster);
   const hasEligibleBlock =
     section !== "pieces" ||
     Boolean(initialDraft) ||
-    getFieldOptions({ key: "block", label: "Block", source: "dressing" }, records, master).length >
-      0;
+    getFieldOptions({ key: "block", label: "Block", source: "dressing" }, records, draftMaster)
+      .length > 0;
+  const lookupQuarryColour = useQuarryColourLookup();
   const update = useCallback(
     (next: FactoryDraft) => {
       setDraft(withProcessedArea(section, next, records));
       setError(null);
     },
     [records, section, setDraft]
+  );
+  const autofillColour = useCallback(
+    (quarryId: string) => {
+      if (section !== "blocks" || !quarryId) {
+        return;
+      }
+      lookupQuarryColour(quarryId)
+        .then((colour) => {
+          if (!colour) {
+            return;
+          }
+          setDraft((current) =>
+            current.values.quarry === quarryId && current.values.colour !== colour.id
+              ? {
+                  ...current,
+                  labels: withDraftLabel(current.labels, "colour", colour.id, colour.name),
+                  values: { ...current.values, colour: colour.id },
+                }
+              : current
+          );
+        })
+        .catch(() => undefined);
+    },
+    [lookupQuarryColour, section, setDraft]
   );
   const updateValue = useCallback(
     (key: string, value: string, label?: string) => {
@@ -323,13 +306,15 @@ export function useFactoryOperationForm(input: FactoryOperationFormInput) {
           value,
           label,
           context,
-          Boolean(initialDraft),
-          master
+          Boolean(initialDraft)
         );
       });
+      if (section === "blocks" && key === "quarry") {
+        autofillColour(value);
+      }
       setError(null);
     },
-    [context, initialDraft, master, records, section, setDraft]
+    [autofillColour, context, initialDraft, records, section, setDraft]
   );
   const updateNotes = useCallback(
     (event: ChangeEvent<HTMLTextAreaElement>) => updateValue("notes", event.target.value),
@@ -427,9 +412,9 @@ export function useFactoryOperationForm(input: FactoryOperationFormInput) {
             preparedDraft,
             context,
             initialDraft.id,
-            validationMaster
+            draftMaster
           )
-        : validateFactoryDraftLocal(section, preparedDraft, context, validationMaster);
+        : validateFactoryDraftLocal(section, preparedDraft, context, draftMaster);
       if (message) {
         setError(message);
         return;
@@ -457,11 +442,11 @@ export function useFactoryOperationForm(input: FactoryOperationFormInput) {
       draft,
       draftId,
       initialDraft,
-      input.prepareDraftForSubmit,
-      validationMaster,
+      input,
       onSave,
       role,
       section,
+      draftMaster,
     ]
   );
   return {
@@ -471,6 +456,7 @@ export function useFactoryOperationForm(input: FactoryOperationFormInput) {
     error,
     fields,
     hasEligibleBlock,
+    master: draftMaster,
     removeLine,
     role,
     submit,

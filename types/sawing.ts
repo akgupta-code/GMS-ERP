@@ -35,6 +35,8 @@ export interface Slab {
   sawingCost: string | null;
   /** Absorbed scrap share of the derived cost as exact decimal text; null for non-admins. */
   scrapCost: string | null;
+  /** The quarry id, on rows a form reads; the list read carries the name only. */
+  quarryId?: string;
   serial: number;
   slabId: string;
   stage: string;

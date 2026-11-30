@@ -10,7 +10,6 @@ import { OperationFields } from "@/components/forms/parts/operation-fields";
 import { OperationSummary } from "@/components/forms/parts/operation-summary";
 import { ReceivingBlockSelection } from "@/components/forms/parts/receiving-block-selection";
 import { RecoverableForm } from "@/components/forms/parts/recoverable-form";
-import { useMasterData } from "@/components/providers/master-data-provider";
 import { useRole } from "@/components/providers/role-provider";
 import { useSessionUserId } from "@/components/providers/session-user-provider";
 import { Button } from "@/components/ui/button";
@@ -76,20 +75,29 @@ function ReceivingFields({
   onCancel,
   onSave,
 }: ReceivingFormProps & { data?: FactoryFormContextInput }) {
-  const { data: master } = useMasterData();
   const context = useMemo(() => createFactoryFormContext(data), [data]);
-  const { draft, error, fields, hasEligibleBlock, role, submit, update, updateNotes, updateValue } =
-    useFactoryOperationForm({
-      // A create can resume a draft saved before its reference landed, so a blank id fills when the
-      // read arrives; the hook keeps any id a draft already has.
-      awaitingReference: initialDraft === undefined,
-      context,
-      initialDraft,
-      master,
-      onCancel,
-      onSave,
-      section: "receiving",
-    });
+  const {
+    draft,
+    error,
+    fields,
+    hasEligibleBlock,
+    master,
+    role,
+    submit,
+    submitting,
+    update,
+    updateNotes,
+    updateValue,
+  } = useFactoryOperationForm({
+    // A create can resume a draft saved before its reference landed, so a blank id fills when the
+    // read arrives; the hook keeps any id a draft already has.
+    awaitingReference: initialDraft === undefined,
+    context,
+    initialDraft,
+    onCancel,
+    onSave,
+    section: "receiving",
+  });
   const headingRef = useFormHeadingFocus();
 
   return (
@@ -143,7 +151,7 @@ function ReceivingFields({
             </FieldGroup>
           </FieldSet>
           {role === "admin" && (
-            <ReceivingTransportRateField records={context.records} values={draft.values} />
+            <ReceivingTransportRateField labels={draft.labels} values={draft.values} />
           )}
           <ReceivingBlockSelection
             draft={draft}
@@ -157,14 +165,23 @@ function ReceivingFields({
           <div className="erp-form-footer flex flex-wrap justify-end gap-2">
             <div className="erp-form-actions flex items-center gap-2">
               <DraftCancelButton onCancel={onCancel} />
-              <Button disabled={!hasEligibleBlock || draft.id.trim() === ""} type="submit">
+              <Button
+                disabled={submitting || !hasEligibleBlock || draft.id.trim() === ""}
+                type="submit"
+              >
                 <CheckIcon data-icon="inline-start" />
                 {initialDraft ? "Save changes" : "Save receipt"}
               </Button>
             </div>
           </div>
         </FieldGroup>
-        <OperationSummary draft={draft} records={context.records} role={role} section="receiving" />
+        <OperationSummary
+          draft={draft}
+          master={master}
+          records={context.records}
+          role={role}
+          section="receiving"
+        />
       </RecoverableForm>
     </div>
   );

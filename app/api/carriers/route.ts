@@ -38,42 +38,6 @@ const createErrorSpec: MasterErrorSpec = {
   unexpectedCodes: ["PT423", "PT409", "P0002", "23503"],
 };
 
-export async function GET(request: Request) {
-  const authorization = await authorizeMasterRead(request);
-  if (authorization.error) return authorization.error;
-
-  const supabase = await createServerSupabaseClient();
-  const [carriersResult, usageResult] = await Promise.all([
-    supabase.from("carriers").select("id,name,version,created_at").order("created_at").order("id"),
-    supabase.rpc("list_carrier_usage"),
-  ]);
-
-  if (carriersResult.error || usageResult.error) {
-    logDatabaseError({
-      error: carriersResult.error ?? usageResult.error,
-      method: request.method,
-      route: "/api/carriers",
-      userId: authorization.session.userId,
-    });
-    return createErrorResponse("DATABASE_ERROR", "Carriers could not be loaded.", 500);
-  }
-
-  const sessionError = await confirmMasterRead(authorization.session.userId);
-  if (sessionError) return sessionError;
-
-  const used = new Set(
-    ((usageResult.data ?? []) as CarrierUsageRow[]).map((row) => row.carrier_id)
-  );
-
-  const response = createSuccessResponse(
-    carriersResult.data.map((row) =>
-      mapCarrier(row, used.has(row.id) ? { used: true } : emptyCarrierUsage())
-    )
-  );
-  response.headers.set("Cache-Control", "private, no-store");
-  return response;
-}
-
 export async function POST(request: Request) {
   const authorization = await authorizeMasterWrite(request);
   if (authorization.error) return authorization.error;

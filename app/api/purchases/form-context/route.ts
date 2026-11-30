@@ -9,12 +9,21 @@ import type { FactoryFormContextInput } from "@/types/factory-form-context";
 const numberingSchema = z.object({
   highestSerial: z.number().int().nonnegative(),
   quarry: z.string(),
+  quarry_id: z.uuid(),
   year: z.number().int(),
+});
+
+const quarrySchema = z.object({
+  abbreviation: z.string(),
+  opening_number: z.number().int().positive().nullable(),
+  opening_year: z.number().int().nullable(),
+  quarry_id: z.uuid(),
 });
 
 const formContextSchema = z.object({
   next_purchase_id: z.string(),
   numbering: z.array(numberingSchema),
+  quarries: z.array(quarrySchema),
 });
 
 function noStore<T extends Response>(response: T): T {
@@ -81,8 +90,19 @@ export async function GET(request: Request) {
 
   return noStore(
     createSuccessResponse<FactoryFormContextInput>({
-      blockNumbering: parsed.data.numbering,
+      blockNumbering: parsed.data.numbering.map((numbering) => ({
+        highestSerial: numbering.highestSerial,
+        quarry: numbering.quarry,
+        quarryId: numbering.quarry_id,
+        year: numbering.year,
+      })),
       nextPurchaseId: parsed.data.next_purchase_id,
+      quarries: parsed.data.quarries.map((quarry) => ({
+        abbreviation: quarry.abbreviation,
+        openingNumber: quarry.opening_number === null ? null : String(quarry.opening_number),
+        openingYear: quarry.opening_year,
+        quarryId: quarry.quarry_id,
+      })),
     })
   );
 }

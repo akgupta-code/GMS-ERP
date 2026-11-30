@@ -1,12 +1,5 @@
 import { fetchClient } from "@/lib/api-utils";
-import type { Carrier, CarrierInput, CarrierTablePage, CarrierTableParams } from "@/types/carrier";
-
-export function fetchCarriers(userId: string): Promise<Carrier[]> {
-  return fetchClient("/api/carriers", {
-    cache: "no-store",
-    headers: { "X-Expected-User-Id": userId },
-  });
-}
+import type { CarrierInput, CarrierTablePage, CarrierTableParams } from "@/types/carrier";
 
 /** One page of the carriers master table for the committed search and sort. */
 export function fetchCarrierTable(

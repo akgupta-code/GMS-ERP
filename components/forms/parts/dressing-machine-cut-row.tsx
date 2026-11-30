@@ -7,7 +7,6 @@ import { MasterOperationInput } from "@/components/forms/fields/master-operation
 import { Button } from "@/components/ui/button";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import type { FactoryRecords } from "@/lib/factory/factory-operations";
 import { appliedValue } from "@/lib/masters/master-costs";
 import type { DressingCutAllocation } from "@/types/dressing-cut-allocation";
 
@@ -18,7 +17,6 @@ interface DressingMachineCutRowProps {
   onCountChange: (id: string, count: string) => void;
   onMachineChange: (id: string, machine: string, label: string) => void;
   onRemove: (id: string) => void;
-  records: FactoryRecords;
 }
 
 function getCountValue(input: string | undefined, count: number): number | null {
@@ -36,7 +34,6 @@ export function DressingMachineCutRow({
   onCountChange,
   onMachineChange,
   onRemove,
-  records,
 }: DressingMachineCutRowProps) {
   const countInput = appliedValue(allocation.cuts[0].values, "cutCountInput");
   const count = allocation.cuts.length;
@@ -62,7 +59,7 @@ export function DressingMachineCutRow({
           excludedOptions={excludedMachines}
           field={{ key: `dressing-machine-${allocation.id}`, label: "Machine", master: "dressing" }}
           onChange={changeMachine}
-          records={records}
+          selectedLabel={allocation.machineLabel}
           value={allocation.machine}
         />
       </div>

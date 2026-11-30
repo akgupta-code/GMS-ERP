@@ -1,7 +1,6 @@
 "use client";
 
 import { PencilIcon } from "lucide-react";
-import { useMasterData } from "@/components/providers/master-data-provider";
 import { useRole } from "@/components/providers/role-provider";
 import { useSessionUserId } from "@/components/providers/session-user-provider";
 import { RecordOperationLines } from "@/components/shared/record-operation-lines";
@@ -17,6 +16,7 @@ import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { useRecordDetailView } from "@/hooks/use-record-detail-view";
+import { useDraftMasters } from "@/hooks/use-draft-masters";
 import { sectionConfig } from "@/lib/factory/data";
 import { formatFactoryCode } from "@/lib/factory/factory-codes";
 import { recordDetailPreview, resolveRecordRowFlags } from "@/lib/factory/record-rows";
@@ -37,7 +37,7 @@ function visible([, value]: DetailRow): boolean {
 
 function SlabDetails({ record, reference, onEdit }: SlabDetailsProps) {
   const { role } = useRole();
-  const { data: master } = useMasterData();
+  const master = useDraftMasters("slabs", record?.operation);
   const userId = useSessionUserId();
   const code = reference ?? record?.id;
   const detailQuery = useSlabDetail(userId, code);

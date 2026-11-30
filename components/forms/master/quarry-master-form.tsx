@@ -3,7 +3,6 @@
 import { useCallback, useState } from "react";
 import { MasterRecordField } from "@/components/forms/fields/master-record-field";
 import { QuarryColoursField } from "@/components/forms/fields/quarry-colours-field";
-import { useMasterData } from "@/components/providers/master-data-provider";
 import { Button } from "@/components/ui/button";
 import { FieldError, FieldGroup } from "@/components/ui/field";
 import {
@@ -12,15 +11,16 @@ import {
 } from "@/constants/block-numbering";
 import { useMasterRecordForm } from "@/hooks/use-master-record-form";
 import { createRecordId } from "@/lib/factory/create-record-id";
+import { isQuarryNumberingLocked } from "@/lib/masters/block-numbering";
 import { masterConfig } from "@/lib/masters/master-data";
+import { usedQuarryColourNames } from "@/lib/masters/quarry-colours";
 import type { MasterFormInput } from "@/types/master-form";
 
 interface QuarryMasterFormProps extends Omit<MasterFormInput, "category"> {}
 
 export function QuarryMasterForm(props: QuarryMasterFormProps) {
   const { onCancel, onCreateDependency, fixedValues, record } = props;
-  const source = useMasterData();
-  const usedColours = record ? source.usedColours(record) : [];
+  const usedColours = record ? usedQuarryColourNames(record) : [];
   const [colourRows, setColourRows] = useState(() =>
     (record?.colours?.length ? record.colours : [""]).map((name) => ({
       id: createRecordId(),
@@ -35,7 +35,7 @@ export function QuarryMasterForm(props: QuarryMasterFormProps) {
   });
   // Sequence settings lock on saved block use, not on transport-rate use. Using the
   // saved record avoids locking mid-edit when a draft year matches existing blocks.
-  const numberingLocked = record ? source.isNumberingLocked(record) : false;
+  const numberingLocked = record ? isQuarryNumberingLocked(record) : false;
   const updateMasterValue = useCallback(
     (key: string, value: string) =>
       update(key, key === "abbreviation" ? value.toUpperCase() : value),

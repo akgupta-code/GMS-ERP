@@ -16,7 +16,6 @@ import { NotesField } from "@/components/forms/fields/notes-field";
 import { FormContextPending } from "@/components/forms/parts/form-context-state";
 import { PurchaseBlockRow } from "@/components/forms/parts/purchase-block-row";
 import { RecoverableForm } from "@/components/forms/parts/recoverable-form";
-import { useMasterData } from "@/components/providers/master-data-provider";
 import { useSessionUserId } from "@/components/providers/session-user-provider";
 import { SummaryValues } from "@/components/shared/summary-values";
 import { Button } from "@/components/ui/button";
@@ -29,15 +28,16 @@ import {
   FieldSet,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { useDraftMasters } from "@/hooks/use-draft-masters";
 import { useFormDraftState } from "@/hooks/use-form-draft-state";
 import { useFormHeadingFocus } from "@/hooks/use-form-heading-focus";
+import { useQuarryColourLookup } from "@/hooks/use-quarry-colour-lookup";
 import { createRecordId } from "@/lib/factory/create-record-id";
 import { formatFactoryCode } from "@/lib/factory/factory-codes";
 import {
   decimal,
   type FactoryDraft,
   getFactoryFields,
-  getSingleQuarryColour,
   money,
   withDraftLabel,
 } from "@/lib/factory/factory-operations";
@@ -48,9 +48,12 @@ import {
   purchaseSharedKeys,
   validatePurchaseBatchLocal,
 } from "@/lib/factory/purchase-batches";
-import { getQuarryColourLabel } from "@/lib/masters/master-data";
+import { createEmptyMasterData } from "@/lib/masters/master-data";
 import { usePurchaseFormContext } from "@/queries/purchases/use-purchase-form-context";
 import type { FactoryFormContextInput } from "@/types/factory-form-context";
+
+/** A new batch's defaults never need a master pick, so creation reads nothing. */
+const EMPTY_MASTER = createEmptyMasterData();
 
 interface PurchaseBatchFormProps {
   onCancel: () => void;
@@ -79,9 +82,8 @@ function PurchaseBatchFields({
   onCancel,
   onSave,
 }: PurchaseBatchFormProps & { data?: FactoryFormContextInput }) {
-  const { data: master } = useMasterData();
   const context = useMemo(() => createFactoryFormContext(data), [data]);
-  const purchaseFields = getFactoryFields("blocks", master).filter((field) =>
+  const purchaseFields = getFactoryFields("blocks", EMPTY_MASTER).filter((field) =>
     purchaseSharedKeys.some((key) => key === field.key)
   );
   // Frozen at mount: while the read is in flight the draft starts blank and takes the reference
@@ -93,7 +95,7 @@ function PurchaseBatchFields({
     draftId,
     setDraft: setStoredDraft,
   } = useFormDraftState(() => {
-    const created = newPurchaseBatchDraftFromContext(context, master);
+    const created = newPurchaseBatchDraftFromContext(context, EMPTY_MASTER);
     return awaitingReference ? { ...created, id: "", purchaseId: "" } : created;
   });
   // Only the blank id a still-loading read left is filled; a recovered draft already has one.
@@ -112,6 +114,8 @@ function PurchaseBatchFields({
     },
     [setStoredDraft, withReference]
   );
+  const master = useDraftMasters("blocks", draft, context.quarries);
+  const lookupQuarryColour = useQuarryColourLookup();
   // The reference and block numbering arrive in one read; a code or a save before it lands would
   // be numbered from rows this form did not read.
   const ready = (!awaitingReference || Boolean(reference)) && context.blockNumbering !== undefined;
@@ -136,21 +140,34 @@ function PurchaseBatchFields({
         if (key !== "quarry") {
           return { ...current, labels, values: { ...current.values, [key]: value } };
         }
-        const colour = getSingleQuarryColour(value, master);
         return {
           ...current,
-          labels: withDraftLabel(
-            labels,
-            "colour",
-            colour,
-            getQuarryColourLabel(value, colour, master)
-          ),
-          values: { ...current.values, [key]: value, colour },
+          labels: withDraftLabel(labels, "colour", "", undefined),
+          values: { ...current.values, colour: "", quarry: value },
         };
       });
+      if (key === "quarry") {
+        // The quarry's colours are read on demand; the lookup fills a single-colour quarry.
+        lookupQuarryColour(value)
+          .then((colour) => {
+            if (!colour) {
+              return;
+            }
+            setDraft((current) =>
+              current.values.quarry === value && current.values.colour !== colour.id
+                ? {
+                    ...current,
+                    labels: withDraftLabel(current.labels, "colour", colour.id, colour.name),
+                    values: { ...current.values, colour: colour.id },
+                  }
+                : current
+            );
+          })
+          .catch(() => undefined);
+      }
       setError(null);
     },
-    [master, setDraft]
+    [lookupQuarryColour, setDraft]
   );
   const updateNotes = useCallback(
     (event: ChangeEvent<HTMLTextAreaElement>) => updateValue("notes", event.target.value),
@@ -255,6 +272,7 @@ function PurchaseBatchFields({
                     key={field.key}
                     onChange={updateValue}
                     quarryId={draft.values.quarry}
+                    selectedLabel={draft.labels?.colour ?? null}
                     value={draft.values[field.key] ?? ""}
                   />
                 ) : (
@@ -262,7 +280,7 @@ function PurchaseBatchFields({
                     field={field}
                     key={field.key}
                     onChange={updateValue}
-                    records={context.records}
+                    selectedLabel={draft.labels?.[field.key] ?? null}
                     value={draft.values[field.key] ?? ""}
                   />
                 )
@@ -287,8 +305,7 @@ function PurchaseBatchFields({
                           context,
                           draft.values.quarry,
                           draft.values.marked,
-                          index,
-                          master
+                          index
                         )
                       : ""
                   }

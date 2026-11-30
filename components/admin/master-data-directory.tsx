@@ -23,7 +23,6 @@ import { MasterRecordSheet } from "@/components/sheets/master-record-sheet";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "@/components/ui/toast";
 import { MASTERS_BASE_PATH } from "@/constants/erp-navigation";
-import type { FactoryRecords } from "@/lib/factory/factory-operations";
 import { type MasterCategory, masterCategories, masterConfig } from "@/lib/masters/master-data";
 import { useMasterCounts } from "@/queries/master-counts/use-master-counts";
 import { errorMessage } from "@/utils/error-message";
@@ -108,10 +107,8 @@ function MasterCategoryCard({
 }
 
 export function MasterDataDirectory({
-  records,
   masterBasePath = MASTERS_BASE_PATH,
 }: {
-  records: FactoryRecords;
   /** The master directory route; the category cards link beneath it. */
   masterBasePath?: string;
 }) {
@@ -169,7 +166,6 @@ export function MasterDataDirectory({
           onOpenChange={setEditorOpen}
           onSave={save}
           open={editorOpen}
-          records={records}
         />
       ) : null}
     </div>

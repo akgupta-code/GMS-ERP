@@ -15,7 +15,6 @@ import {
 } from "@/components/forms/parts/operation-fields";
 import { OperationSummary } from "@/components/forms/parts/operation-summary";
 import { RecoverableForm } from "@/components/forms/parts/recoverable-form";
-import { useMasterData } from "@/components/providers/master-data-provider";
 import { useRole } from "@/components/providers/role-provider";
 import { useSessionUserId } from "@/components/providers/session-user-provider";
 import { Button } from "@/components/ui/button";
@@ -115,7 +114,6 @@ function DressingFormBody({
   onSave,
 }: DressingFormBodyProps) {
   const userId = useSessionUserId();
-  const { data: master } = useMasterData();
   // The picker's resolved value. A pick stays pending until its own rows arrive, so the draft is
   // never rebuilt against rows it does not carry.
   const [picked, setPicked] = useState<string | null>(null);
@@ -145,12 +143,11 @@ function DressingFormBody({
     awaitingReference: initialDraft === undefined,
     context,
     initialDraft,
-    master,
     onCancel,
     onSave,
     section: "pieces",
   });
-  const { draft, update, updateValue } = form;
+  const { draft, master, update, updateValue } = form;
   // A recovered draft may name a source the form did not read; its rows resolve the dimensions.
   useEffect(() => {
     if (picked === null && draft.values.block !== sourceCode) {
@@ -303,14 +300,23 @@ function DressingFormBody({
           <div className="erp-form-footer flex flex-wrap justify-end gap-2">
             <div className="erp-form-actions flex items-center gap-2">
               <DraftCancelButton onCancel={onCancel} />
-              <Button disabled={!hasEligibleSource || draft.id.trim() === ""} type="submit">
+              <Button
+                disabled={form.submitting || !hasEligibleSource || draft.id.trim() === ""}
+                type="submit"
+              >
                 <CheckIcon data-icon="inline-start" />
                 {initialDraft ? "Save changes" : "Save dressing"}
               </Button>
             </div>
           </div>
         </FieldGroup>
-        <OperationSummary draft={draft} records={records} role={form.role} section="pieces" />
+        <OperationSummary
+          draft={draft}
+          master={master}
+          records={records}
+          role={form.role}
+          section="pieces"
+        />
       </RecoverableForm>
     </div>
   );

@@ -1,39 +1,22 @@
-import type { FactoryRecords } from "@/lib/factory/factory-operations";
 import type { MasterRecord } from "@/lib/masters/master-data";
 import { quarryColoursSchema } from "@/lib/validations/master-data";
 
-/** The colour ids this quarry's purchases already use. */
-function getUsedQuarryColourIds(quarryId: string, records: FactoryRecords): string[] {
-  return [
-    ...new Set(
-      records.blocks
-        .filter((block) => block.operation?.values.quarry === quarryId)
-        .map((block) => block.operation?.values.colour ?? "")
-        .filter(Boolean)
-    ),
-  ];
+/**
+ * The colour names must be non-empty, unique and short. A colour a purchase already uses keeps its
+ * name; the server refuses the save with its own message when the list renames or drops one.
+ */
+export function validateQuarryColours(colours: string[]): string | null {
+  const parsed = quarryColoursSchema.safeParse(colours);
+  return parsed.success ? null : parsed.error.issues[0].message;
 }
 
-/**
- * Colours used by a quarry's purchases keep their names. The submitted list is compared by the
- * name each used colour id had before this save, so a rename or a removal is refused.
- */
-export function validateQuarryColours(
-  colours: string[],
-  existing: MasterRecord | undefined,
-  quarryId: string,
-  records: FactoryRecords
-): string | null {
-  const parsed = quarryColoursSchema.safeParse(colours);
-  if (!parsed.success) {
-    return parsed.error.issues[0].message;
-  }
-  const previousNames = new Map(
-    (existing?.colourIds ?? []).map((id, index) => [id, existing?.colours?.[index] ?? ""])
+/** The names of the quarry's colours that purchases already use, so an edit keeps them. */
+export function usedQuarryColourNames(record: MasterRecord): string[] {
+  const names = new Map(
+    (record.colourIds ?? []).map((id, index) => [id, record.colours?.[index] ?? ""])
   );
-  const used = getUsedQuarryColourIds(quarryId, records);
-  if (used.some((id) => !colours.includes(previousNames.get(id) ?? ""))) {
-    return "Colours used by this quarry's purchases cannot be renamed or removed.";
-  }
-  return null;
+  return (record.usedColourIds ?? []).flatMap((id) => {
+    const name = names.get(id);
+    return name ? [name] : [];
+  });
 }

@@ -86,11 +86,10 @@ function blockDrafts(draft: FactoryDraft, blockCode: (index: number) => string):
 
 function getPurchaseBlockDraftsLocal(
   draft: FactoryDraft,
-  context: FactoryFormContext,
-  master: MasterData
+  context: FactoryFormContext
 ): FactoryDraft[] {
   return blockDrafts(draft, (index) =>
-    nextBlockCodeFromContext(context, draft.values.quarry, draft.values.marked, index, master)
+    nextBlockCodeFromContext(context, draft.values.quarry, draft.values.marked, index)
   );
 }
 
@@ -129,7 +128,7 @@ export function validatePurchaseBatchLocal(
   if (!notes.success) {
     return notes.error.issues[0]?.message ?? "Keep purchase notes within 1,000 characters.";
   }
-  for (const [index, block] of getPurchaseBlockDraftsLocal(draft, context, master).entries()) {
+  for (const [index, block] of getPurchaseBlockDraftsLocal(draft, context).entries()) {
     const error = validateFactoryDraftLocal("blocks", block, context, master);
     if (error) {
       return `Block ${index + 1}: ${error}`;

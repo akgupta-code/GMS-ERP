@@ -5,16 +5,18 @@ import type { Carrier, CarrierInput } from "@/types/carrier";
 export function carrierToMasterRecord(carrier: Carrier): MasterRecord {
   return {
     id: carrier.id,
+    used: carrier.usage.used,
     values: { name: carrier.name },
+    version: carrier.version,
   };
 }
 
 export function masterRecordToCarrierInput(
   record: MasterRecord,
-  existing: Carrier | undefined
+  original?: MasterRecord
 ): CarrierInput {
   return {
-    expectedVersion: existing?.version ?? null,
+    expectedVersion: original?.version ?? null,
     name: record.values.name,
   };
 }

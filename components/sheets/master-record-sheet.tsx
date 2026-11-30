@@ -9,28 +9,27 @@ import { useRole } from "@/components/providers/role-provider";
 import { BackDismissibleSheet } from "@/components/sheets/shared/back-dismissible-sheet";
 import { SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { toast } from "@/components/ui/toast";
-import type { FactoryRecords } from "@/lib/factory/factory-operations";
 import { type MasterCategory, type MasterRecord, masterConfig } from "@/lib/masters/master-data";
 
 interface MasterRecordSheetProps {
   allowDependencyCreation?: boolean;
   category: MasterCategory;
   finalFocus?: ComponentProps<typeof SheetContent>["finalFocus"];
+  fixedLabels?: Record<string, string>;
   fixedValues?: Record<string, string>;
   onOpenChange: (open: boolean) => void;
   onSave: (record: MasterRecord) => void;
   open: boolean;
   record?: MasterRecord;
-  records: FactoryRecords;
 }
 
 export function MasterRecordSheet({
   allowDependencyCreation = true,
   category,
   finalFocus,
+  fixedLabels,
   fixedValues,
   record,
-  records,
   open,
   onOpenChange,
   onSave,
@@ -95,13 +94,13 @@ export function MasterRecordSheet({
     ) : (
       <Form
         category={category}
+        fixedLabels={fixedLabels}
         fixedValues={fixedValues}
         key={record?.id ?? "new"}
         onCancel={cancel}
         onCreateDependency={allowDependencyCreation ? createDependency : undefined}
         onSave={save}
         record={record}
-        records={records}
       />
     );
   return (
@@ -124,7 +123,6 @@ export function MasterRecordSheet({
           onOpenChange={setDependencyOpen}
           onSave={saveDependency}
           open={open && dependencyOpen}
-          records={records}
         />
       ) : null}
     </BackDismissibleSheet>

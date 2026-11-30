@@ -6,27 +6,26 @@ import { useRole } from "@/components/providers/role-provider";
 import { MasterRecordSheet } from "@/components/sheets/master-record-sheet";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/toast";
-import type { FactoryRecords } from "@/lib/factory/factory-operations";
 import { type MasterCategory, type MasterRecord, masterConfig } from "@/lib/masters/master-data";
 
 interface MasterCreateActionProps {
   category: MasterCategory;
   finalFocus?: ComponentProps<typeof MasterRecordSheet>["finalFocus"];
+  fixedLabels?: Record<string, string>;
   fixedValues?: Record<string, string>;
   hidden?: boolean;
   label?: string;
   onCreated?: (record: MasterRecord) => void;
-  records: FactoryRecords;
 }
 
 export function MasterCreateAction({
   category,
   finalFocus,
+  fixedLabels,
   fixedValues,
   hidden,
   label,
   onCreated,
-  records,
 }: MasterCreateActionProps) {
   const { role } = useRole();
   const [open, setOpen] = useState(false);
@@ -70,11 +69,11 @@ export function MasterCreateAction({
         allowDependencyCreation={false}
         category={category}
         finalFocus={finalFocus ?? triggerRef}
+        fixedLabels={fixedLabels}
         fixedValues={fixedValues}
         onOpenChange={setOpen}
         onSave={save}
         open={open}
-        records={records}
       />
     </>
   );

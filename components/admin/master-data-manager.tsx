@@ -6,7 +6,6 @@ import { CarrierCategoryView } from "@/components/admin/carrier-category-view";
 import { ContractorManager } from "@/components/admin/contractor-manager";
 import { CustomerCategoryView } from "@/components/admin/customer-category-view";
 import { DressingCategoryView } from "@/components/admin/dressing-category-view";
-import { MasterCategoryView } from "@/components/admin/master-category-view";
 import { MasterDataDirectory } from "@/components/admin/master-data-directory";
 import { ProcessingCategoryView } from "@/components/admin/processing-category-view";
 import { QuarryCategoryView } from "@/components/admin/quarry-category-view";
@@ -22,13 +21,10 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty";
-import type { FactoryRecords } from "@/lib/factory/factory-operations";
 import type { MasterCategory } from "@/lib/masters/master-data";
 
 /** Categories whose master page reads one server page at a time. */
-const PAGED_CATEGORY_VIEWS: Partial<
-  Record<MasterCategory, ComponentType<{ records: FactoryRecords }>>
-> = {
+const PAGED_CATEGORY_VIEWS: Partial<Record<MasterCategory, ComponentType>> = {
   carriers: CarrierCategoryView,
   customers: CustomerCategoryView,
   dressing: DressingCategoryView,
@@ -41,11 +37,9 @@ const PAGED_CATEGORY_VIEWS: Partial<
 
 export function MasterDataManager({
   category,
-  records,
   masterBasePath,
 }: {
   category: MasterCategory | null;
-  records: FactoryRecords;
   masterBasePath?: string;
 }) {
   const { role } = useRole();
@@ -70,10 +64,7 @@ export function MasterDataManager({
       return <ContractorManager />;
     }
     const PagedView = PAGED_CATEGORY_VIEWS[category];
-    if (PagedView) {
-      return <PagedView records={records} />;
-    }
-    return <MasterCategoryView category={category} records={records} />;
+    return PagedView ? <PagedView /> : null;
   }
   return (
     <section aria-label="Master data" className="flex min-h-0 min-w-0 flex-1 flex-col gap-5">
@@ -83,7 +74,7 @@ export function MasterDataManager({
           <Badge variant="outline">Admin only</Badge>
         </div>
       </div>
-      <MasterDataDirectory masterBasePath={masterBasePath} records={records} />
+      <MasterDataDirectory masterBasePath={masterBasePath} />
     </section>
   );
 }

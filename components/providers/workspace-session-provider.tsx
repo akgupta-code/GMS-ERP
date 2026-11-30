@@ -6,7 +6,6 @@ import { ApprovalNotificationListener } from "@/components/erp/approval-notifica
 import { ErpRootShell } from "@/components/erp/erp-root-shell";
 import { AppWorkspaceProvider } from "@/components/providers/app-workspace-provider";
 import { ContractorDataProvider } from "@/components/providers/contractor-data-provider";
-import { MasterDataProvider } from "@/components/providers/master-data-provider";
 import { RoleProvider } from "@/components/providers/role-provider";
 import { SessionUserProvider } from "@/components/providers/session-user-provider";
 import { env } from "@/env";
@@ -100,13 +99,11 @@ export function WorkspaceSessionProvider({ children }: { children: ReactNode }) 
           {role === "admin" && env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ? (
             <ApprovalNotificationListener />
           ) : null}
-          <MasterDataProvider userId={signedIn.userId}>
-            <ContractorDataProvider userId={signedIn.userId}>
-              <ErpRootShell>
-                <Suspense fallback={null}>{children}</Suspense>
-              </ErpRootShell>
-            </ContractorDataProvider>
-          </MasterDataProvider>
+          <ContractorDataProvider userId={signedIn.userId}>
+            <ErpRootShell>
+              <Suspense fallback={null}>{children}</Suspense>
+            </ErpRootShell>
+          </ContractorDataProvider>
         </AppWorkspaceProvider>
       </SessionUserProvider>
     </RoleProvider>

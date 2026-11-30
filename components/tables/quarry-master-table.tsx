@@ -1,7 +1,5 @@
 "use client";
 
-import { useCallback } from "react";
-import { useMasterData } from "@/components/providers/master-data-provider";
 import { Table, TableRow } from "@/components/tables/shared/customizable-table";
 import { MasterActions } from "@/components/tables/shared/master-actions";
 import { MasterEmptyState } from "@/components/tables/shared/master-empty-state";
@@ -20,7 +18,6 @@ import type { MasterTableInput } from "@/types/master-table";
 interface QuarryMasterTableProps extends MasterTableInput {}
 
 export function QuarryMasterTable({
-  data,
   loadError = null,
   loading = false,
   onDelete,
@@ -28,6 +25,7 @@ export function QuarryMasterTable({
   onJumpToPage,
   onNextPage,
   onPageSizeChange,
+  onRetry,
   onPreviousPage,
   onToggleSort,
   page,
@@ -41,8 +39,6 @@ export function QuarryMasterTable({
   visible,
 }: QuarryMasterTableProps) {
   const config = masterConfig.quarries;
-  const source = useMasterData();
-  const retry = useCallback(() => source.retry("quarries"), [source]);
   const columns = config.fields.length + 1;
   return (
     <>
@@ -77,11 +73,11 @@ export function QuarryMasterTable({
             colSpan={columns}
             loadError={loadError}
             loading={loading}
-            onRetry={retry}
+            onRetry={onRetry}
           >
             {visible.map((record) => {
-              const used = source.isUsed("quarries", record);
-              const label = masterRecordLabel("quarries", record, data);
+              const used = record.used === true;
+              const label = masterRecordLabel("quarries", record);
               return (
                 <TableRow key={record.id}>
                   {config.fields.map((field, index) => (
@@ -96,7 +92,7 @@ export function QuarryMasterTable({
                       )}
                       key={field.key}
                     >
-                      {masterFieldText(field, record, data)}
+                      {masterFieldText(field, record)}
                     </TableCell>
                   ))}
                   <TableCell className="py-2.5 pr-4">
@@ -138,13 +134,13 @@ export function QuarryMasterTable({
         )}
       </div>
       <div className="erp-mobile-only erp-mobile-records">
-        <MasterMobileBody loadError={loadError} loading={loading} onRetry={retry}>
+        <MasterMobileBody loadError={loadError} loading={loading} onRetry={onRetry}>
           {visible.length === 0 ? (
             <MasterEmptyState category="quarries" hasSearch={Boolean(query)} />
           ) : (
             visible.map((record) => {
-              const used = source.isUsed("quarries", record);
-              const label = masterRecordLabel("quarries", record, data);
+              const used = record.used === true;
+              const label = masterRecordLabel("quarries", record);
               return (
                 <article className="flex flex-col gap-3 border bg-card p-4" key={record.id}>
                   <div className="flex items-center justify-between gap-2">
@@ -162,7 +158,7 @@ export function QuarryMasterTable({
                           <div key={field.key}>
                             <dt className="text-muted-foreground text-xs">{field.label}</dt>
                             <dd className={cn("mt-1", numeric && "text-right tabular-nums")}>
-                              {masterFieldText(field, record, data)}
+                              {masterFieldText(field, record)}
                             </dd>
                           </div>
                         );

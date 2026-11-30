@@ -1,13 +1,13 @@
 "use client";
 
 import { type FormEvent, useCallback, useState } from "react";
-import { useMasterData } from "@/components/providers/master-data-provider";
 import { useRole } from "@/components/providers/role-provider";
 import {
   DEFAULT_OPENING_BLOCK_NUMBER,
   QUARRY_OPENING_BLOCK_NUMBER_KEY,
   QUARRY_OPENING_BLOCK_YEAR_KEY,
 } from "@/constants/block-numbering";
+import { useMasterRecordMutations } from "@/hooks/use-master-record-mutations";
 import { createRecordId } from "@/lib/factory/create-record-id";
 import { masterConfig } from "@/lib/masters/master-data";
 import type { MasterFormInput } from "@/types/master-form";
@@ -20,7 +20,7 @@ export function useMasterRecordForm({
   colours,
 }: MasterFormInput & { colours?: string[] }) {
   const { role } = useRole();
-  const source = useMasterData();
+  const mutations = useMasterRecordMutations(category);
   const [values, setValues] = useState<Record<string, string>>(() => {
     if (record) {
       return { ...record.values };
@@ -44,7 +44,7 @@ export function useMasterRecordForm({
   });
   const [error, setError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
-  const inUse = Boolean(record && source.isUsed(category, record));
+  const inUse = Boolean(record?.used);
   const submit = useCallback(
     async (event: FormEvent<HTMLFormElement>) => {
       event.preventDefault();
@@ -59,9 +59,7 @@ export function useMasterRecordForm({
       };
       setIsSaving(true);
       try {
-        const result = await source.saveRecord(category, nextRecord, {
-          existing: Boolean(record),
-        });
+        const result = await mutations.save(nextRecord, record);
         if ("error" in result) {
           setError(result.error);
           return;
@@ -71,7 +69,7 @@ export function useMasterRecordForm({
         setIsSaving(false);
       }
     },
-    [category, colours, isSaving, onSave, record, role, source, values]
+    [colours, isSaving, mutations, onSave, record, role, values]
   );
   const update = useCallback((key: string, value: string) => {
     setValues((current) => ({ ...current, [key]: value }));

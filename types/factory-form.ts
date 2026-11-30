@@ -23,7 +23,7 @@ export interface FactoryFormInput {
   startingSlabIds?: string[];
 }
 
-/** What `useFactoryOperationForm` accepts: the form's own read and the master data it picks from. */
+/** What `useFactoryOperationForm` accepts: the form's own read; the master rows it reads itself. */
 export type FactoryOperationFormInput = FactoryFormInput & {
   context: FactoryFormContext;
   /**
@@ -32,7 +32,6 @@ export type FactoryOperationFormInput = FactoryFormInput & {
    * once it is known. An edit never sets it, and a draft that already has an id keeps it.
    */
   awaitingReference?: boolean;
-  master: import("@/lib/masters/master-data").MasterData;
   prepareDraftForSubmit?: (draft: FactoryDraft) => FactoryDraft;
 };
 

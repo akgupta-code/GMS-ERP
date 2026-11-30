@@ -28,34 +28,6 @@ const errorSpec: MasterErrorSpec = {
   unavailableMessage: "Dressing machine could not be saved.",
 };
 
-export async function GET(request: Request) {
-  const authorization = await authorizeMasterRead(request);
-  if (authorization.error) return authorization.error;
-
-  const supabase = await createServerSupabaseClient();
-  const { data, error } = await supabase.rpc("list_dressing_machines");
-  if (error) {
-    logDatabaseError({
-      error,
-      method: request.method,
-      route: "/api/dressing-machines",
-      userId: authorization.session.userId,
-    });
-    return createErrorResponse("DATABASE_ERROR", "Dressing machines could not be loaded.", 500);
-  }
-
-  const sessionError = await confirmMasterRead(authorization.session.userId);
-  if (sessionError) return sessionError;
-
-  // A machine is in use while any dressing cut references it; its name is then locked and
-  // it cannot be deleted, while its rate stays editable.
-  const machines = ((data ?? []) as DressingMachineRow[]).map((row) => mapDressingMachine(row));
-
-  const response = createSuccessResponse(machines);
-  response.headers.set("Cache-Control", "private, no-store");
-  return response;
-}
-
 export async function POST(request: Request) {
   const authorization = await authorizeMasterWrite(request);
   if (authorization.error) return authorization.error;

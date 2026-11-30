@@ -4,7 +4,6 @@ import { useCallback } from "react";
 import { SaleBookingCustomerForm } from "@/components/forms/main/sale-booking-customer-form";
 import { useSessionUserId } from "@/components/providers/session-user-provider";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import type { FactoryRecords } from "@/lib/factory/factory-operations";
 import { useBookingCustomers } from "@/queries/booking-customers/use-booking-customers";
 import type { BookingCustomer } from "@/types/sale-bookings";
 
@@ -19,8 +18,6 @@ interface SaleBookingCustomerDialogProps {
   onContinue: (customerId: string) => void;
   onOpenChange: (open: boolean) => void;
   open: boolean;
-  /** The factory rows the customer master sheet names; absent reads as none. */
-  records?: FactoryRecords;
 }
 
 export function SaleBookingCustomerDialog({
@@ -29,7 +26,6 @@ export function SaleBookingCustomerDialog({
   onContinue,
   onOpenChange,
   open,
-  records,
 }: SaleBookingCustomerDialogProps) {
   const cancel = useCallback(() => onOpenChange(false), [onOpenChange]);
   const userId = useSessionUserId();
@@ -49,7 +45,6 @@ export function SaleBookingCustomerDialog({
             customers={customers ?? lookup.data ?? []}
             onCancel={cancel}
             onContinue={onContinue}
-            records={records}
           />
         )}
       </DialogContent>

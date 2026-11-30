@@ -1,12 +1,12 @@
+import { QUARRY_OPENING_BLOCK_NUMBER_KEY, QUARRY_OPENING_BLOCK_YEAR_KEY } from "@/constants/block-numbering";
 import type { FactorySectionId } from "@/lib/factory/data";
 import {
   type FactoryDraft,
   type FactoryRecords,
-  getNextBlockCode,
   newFactoryDraftFromSeed,
 } from "@/lib/factory/factory-operations";
+import { getNextBlockCodeForQuarry } from "@/lib/masters/block-numbering";
 import type { MasterData } from "@/lib/masters/master-data";
-import { getMasterLabel } from "@/lib/masters/master-data";
 import type { FactoryFormContext, FactoryFormContextInput } from "@/types/factory-form-context";
 
 const markedYearPattern = /^(\d{4})-/;
@@ -76,21 +76,41 @@ export function newFactoryDraftFromContext(
 }
 
 /**
- * The next block code from the context's per-quarry serials, which the read keys by quarry name.
- * Falls back to the rows the form did read, exactly as `getNextBlockCode` does over the whole set.
+ * The next block code from the context's per-quarry serials and quarry metadata, keyed by id. The
+ * read carries every quarry's code and opening numbering, so the form needs no quarry list; the
+ * rows it did read remain the fallback when a quarry is missing from the metadata.
  */
 export function nextBlockCodeFromContext(
   context: FactoryFormContext,
   quarryId: string,
   marked: string,
-  offset: number,
-  master: MasterData
+  offset: number
 ): string {
-  const quarryName = getMasterLabel("quarries", quarryId, master);
+  const quarry = context.quarries?.find((entry) => entry.quarryId === quarryId);
+  if (!quarry) {
+    return "";
+  }
   const year = Number(marked.match(markedYearPattern)?.[1]);
   const highestSerial = Number.isInteger(year)
-    ? context.blockNumbering?.find((entry) => entry.quarry === quarryName && entry.year === year)
-        ?.highestSerial
+    ? context.blockNumbering?.find(
+        (entry) =>
+          (entry.quarryId === quarryId || entry.quarry === quarryId) && entry.year === year
+      )?.highestSerial
     : undefined;
-  return getNextBlockCode(quarryId, marked, context.records, offset, master, highestSerial);
+  return getNextBlockCodeForQuarry({
+    abbreviation: quarry.abbreviation,
+    highestSerial,
+    marked,
+    offset,
+    records: context.records,
+    values: {
+      ...(quarry.openingNumber === null
+        ? {}
+        : { [QUARRY_OPENING_BLOCK_NUMBER_KEY]: quarry.openingNumber }),
+      ...(quarry.openingYear === null
+        ? {}
+        : { [QUARRY_OPENING_BLOCK_YEAR_KEY]: String(quarry.openingYear) }),
+      abbreviation: quarry.abbreviation,
+    },
+  });
 }

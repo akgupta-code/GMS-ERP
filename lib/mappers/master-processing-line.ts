@@ -5,16 +5,18 @@ import type { ProcessingLine, ProcessingLineInput } from "@/types/processing-lin
 export function processingLineToMasterRecord(line: ProcessingLine): MasterRecord {
   return {
     id: line.id,
+    used: line.usage.used,
     values: { name: line.name },
+    version: line.version,
   };
 }
 
 export function masterRecordToProcessingLineInput(
   record: MasterRecord,
-  existing: ProcessingLine | undefined
+  original?: MasterRecord
 ): ProcessingLineInput {
   return {
-    expectedVersion: existing?.version ?? null,
+    expectedVersion: original?.version ?? null,
     name: record.values.name,
   };
 }

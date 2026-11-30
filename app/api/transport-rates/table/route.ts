@@ -16,7 +16,9 @@ const QUERY: TableQuerySpec = {
 
 const transportRateRowSchema = z.object({
   carrier_id: z.uuid(),
+  carrier_name: z.string(),
   quarry_id: z.uuid(),
+  quarry_name: z.string(),
   rate_text: z.string(),
   total_count: z.number().int().nonnegative(),
   transport_rate_id: z.uuid(),
@@ -91,7 +93,9 @@ export async function GET(request: Request) {
         mapTransportRate(
           {
             carrier_id: row.carrier_id,
+            carrier_name: row.carrier_name,
             quarry_id: row.quarry_id,
+            quarry_name: row.quarry_name,
             rate_text: row.rate_text,
             transport_rate_id: row.transport_rate_id,
             version: row.version,

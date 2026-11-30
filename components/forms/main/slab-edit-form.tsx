@@ -7,7 +7,6 @@ import { FormContextPending } from "@/components/forms/parts/form-context-state"
 import { OperationFields } from "@/components/forms/parts/operation-fields";
 import { OperationSummary } from "@/components/forms/parts/operation-summary";
 import { RecoverableForm } from "@/components/forms/parts/recoverable-form";
-import { useMasterData } from "@/components/providers/master-data-provider";
 import { useRole } from "@/components/providers/role-provider";
 import { useSessionUserId } from "@/components/providers/session-user-provider";
 import { Button } from "@/components/ui/button";
@@ -60,16 +59,15 @@ interface SlabEditFormBodyProps {
 }
 
 function SlabEditFormBody({ context, initialDraft, onCancel, onSave }: SlabEditFormBodyProps) {
-  const { data: master } = useMasterData();
   const { records } = context;
-  const { draft, error, fields, role, submit, updateNotes, updateValue } = useFactoryOperationForm({
-    context,
-    initialDraft,
-    master,
-    onCancel,
-    onSave,
-    section: "slabs",
-  });
+  const { draft, error, fields, master, role, submit, submitting, updateNotes, updateValue } =
+    useFactoryOperationForm({
+      context,
+      initialDraft,
+      onCancel,
+      onSave,
+      section: "slabs",
+    });
   return (
     <div className="erp-preview-form mx-auto flex w-full max-w-6xl flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -121,14 +119,20 @@ function SlabEditFormBody({ context, initialDraft, onCancel, onSave }: SlabEditF
           <div className="erp-form-footer flex flex-wrap justify-end gap-2">
             <div className="erp-form-actions flex items-center gap-2">
               <DraftCancelButton onCancel={onCancel} />
-              <Button type="submit">
+              <Button disabled={submitting} type="submit">
                 <CheckIcon data-icon="inline-start" />
                 {initialDraft ? "Save changes" : "Save slab"}
               </Button>
             </div>
           </div>
         </FieldGroup>
-        <OperationSummary draft={draft} records={records} role={role} section="slabs" />
+        <OperationSummary
+          draft={draft}
+          master={master}
+          records={records}
+          role={role}
+          section="slabs"
+        />
       </RecoverableForm>
     </div>
   );

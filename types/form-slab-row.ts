@@ -9,6 +9,8 @@ export interface FormSlabRow extends Slab {
   colourName: string;
   cutAxis: "width" | "height";
   pieceCode: string;
+  /** The quarry id, so a slab draft stores the id beside the display name. */
+  quarryId: string;
   quarryName: string;
   /** Job OUT date, `YYYY-MM-DD`, the record's `date`. */
   sawedOut: string;
@@ -19,6 +21,8 @@ export interface FormSlabRow extends Slab {
 export interface FormProcessingLineRow {
   /** Frozen rate per sq. ft.; null for a member who does not see money. */
   appliedRate: string | null;
+  /** The consumable row the line names, so the form needs no name lookup. */
+  consumableId: string;
   item: string;
   lineKey: string;
   processedArea: string;
@@ -31,6 +35,8 @@ export interface FormProcessingLineRow {
  */
 export interface FormProcessingEntryRow {
   lines: FormProcessingLineRow[];
+  /** The processing line the entry ran on, so the form needs no name lookup. */
+  lineId: string;
   machineName: string;
   material: string;
   notes: string;

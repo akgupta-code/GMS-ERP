@@ -4,7 +4,6 @@ import { authorizeMasterRead, confirmMasterRead } from "@/lib/api/master-request
 import { parseTableQuery, type TableQuerySpec } from "@/lib/api/table-query";
 import { createErrorResponse, createSuccessResponse } from "@/lib/api-utils";
 import { hasSameOrigin } from "@/lib/auth/require-same-origin";
-import { customerToMasterRecord } from "@/lib/mappers/master-customer";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import type { Customer } from "@/types/customer";
 
@@ -90,8 +89,8 @@ export async function GET(request: Request) {
   }
   return noStore(
     createSuccessResponse({
-      rows: rows.data.map((row) => {
-        const customer: Customer = {
+      rows: rows.data.map(
+        (row): Customer => ({
           agencyName: row.agency_name,
           contacts: row.contacts,
           customerType: row.customer_type,
@@ -99,9 +98,8 @@ export async function GET(request: Request) {
           name: row.name,
           usage: { used: row.used },
           version: row.version,
-        };
-        return customerToMasterRecord(customer);
-      }),
+        })
+      ),
       total: rows.data[0]?.total_count ?? 0,
     })
   );

@@ -2,7 +2,6 @@
 
 import { type MouseEvent, type UIEvent, useCallback, useMemo } from "react";
 import { ReceivingBlockRow } from "@/components/forms/parts/receiving-block-row";
-import { useMasterData } from "@/components/providers/master-data-provider";
 import { useSessionUserId } from "@/components/providers/session-user-provider";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Field, FieldGroup, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field";
@@ -71,10 +70,8 @@ export function ReceivingBlockSelection({
   onValueChange,
 }: ReceivingBlockSelectionProps) {
   const userId = useSessionUserId();
-  const { data: master } = useMasterData();
-  // The picker's read filters by quarry name; the draft stores its id.
-  const quarryName = master.quarries.find((quarry) => quarry.id === draft.values.quarry)?.values
-    .name;
+  // The picker's read filters by quarry name; the draft keeps the chosen quarry's display text.
+  const quarryName = draft.labels?.quarry;
   const options = useReceivingBlockCandidates(userId, quarryName ?? "");
   // A receipt keeps its own rows listed after an unchecked box, while the quarry is unchanged.
   const sameSource = initialDraft?.values.quarry === draft.values.quarry;

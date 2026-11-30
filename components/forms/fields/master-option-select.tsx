@@ -3,7 +3,7 @@
 import { CheckIcon, ChevronDownIcon } from "lucide-react";
 import {
   type ChangeEvent,
-  type FormEvent,
+  type KeyboardEvent,
   type MouseEvent,
   useCallback,
   useId,
@@ -33,7 +33,7 @@ interface MasterOptionSelectProps {
   /** The field's label: the trigger's placeholder and the empty states' copy. */
   label: string;
   /** `""` counts as no choice, so a blank draft value needs no conversion. */
-  onChange: (value: string) => void;
+  onChange: (value: string, label: string) => void;
   /** The quarry whose colours are listed; required for the `colour` kind. */
   quarry?: string | null;
   /** The chosen option's label, so a choice shows even when it is on no loaded page. */
@@ -85,19 +85,23 @@ export function MasterOptionSelect({
       setSearch("");
     }
   }, []);
+  const runSearch = useCallback(() => setSearch(input.trim()), [input]);
   const submit = useCallback(
-    (event: FormEvent<HTMLFormElement>) => {
-      event.preventDefault();
-      setSearch(input.trim());
+    (event: KeyboardEvent<HTMLInputElement>) => {
+      if (event.key === "Enter") {
+        // The popover is rendered inside the form, so Enter must never submit the record form.
+        event.preventDefault();
+        runSearch();
+      }
     },
-    [input]
+    [runSearch]
   );
   const choose = useCallback(
     (event: MouseEvent<HTMLButtonElement>) => {
       const optionId = event.currentTarget.dataset.option;
       const option = rows.find((row) => row.id === optionId);
       if (option) {
-        onChange(option.id);
+        onChange(option.id, option.label);
         changeOpen(false);
       }
     },
@@ -159,18 +163,19 @@ export function MasterOptionSelect({
         className="erp-mobile-options w-(--anchor-width) min-w-0 max-w-[calc(100vw-2rem)]"
       >
         <PopoverTitle className="sr-only">{label}</PopoverTitle>
-        <form className="flex items-center gap-2" onSubmit={submit}>
+        <div className="flex items-center gap-2">
           <Input
             aria-label={`Search ${label.toLowerCase()}`}
             autoComplete="off"
             onChange={changeInput}
+            onKeyDown={submit}
             spellCheck={false}
             value={input}
           />
-          <Button size="sm" type="submit" variant="outline">
+          <Button onClick={runSearch} size="sm" type="button" variant="outline">
             Search
           </Button>
-        </form>
+        </div>
         {rows.length > 0 ? (
           <ul aria-label={label} className="max-h-72 divide-y overflow-y-auto border">
             {rows.map((option) => (

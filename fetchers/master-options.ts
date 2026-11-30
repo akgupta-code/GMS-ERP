@@ -1,13 +1,5 @@
 import { fetchClient } from "@/lib/api-utils";
 import type { MasterOptionPage, MasterOptionSearchParams } from "@/types/master-option";
-import type { MemberMasterOptions } from "@/types/master-options";
-
-export function fetchMasterOptions(userId: string): Promise<MemberMasterOptions> {
-  return fetchClient("/api/master-options", {
-    cache: "no-store",
-    headers: { "X-Expected-User-Id": userId },
-  });
-}
 
 /** One option page holds this many rows, as the other pickers do. */
 export const MASTER_OPTION_PAGE_SIZE = 20;

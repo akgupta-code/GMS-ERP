@@ -28,34 +28,6 @@ const errorSpec: MasterErrorSpec = {
   unavailableMessage: "Consumable could not be saved.",
 };
 
-export async function GET(request: Request) {
-  const authorization = await authorizeMasterRead(request);
-  if (authorization.error) return authorization.error;
-
-  const supabase = await createServerSupabaseClient();
-  const { data, error } = await supabase.rpc("list_consumables");
-  if (error) {
-    logDatabaseError({
-      error,
-      method: request.method,
-      route: "/api/consumables",
-      userId: authorization.session.userId,
-    });
-    return createErrorResponse("DATABASE_ERROR", "Consumables could not be loaded.", 500);
-  }
-
-  const sessionError = await confirmMasterRead(authorization.session.userId);
-  if (sessionError) return sessionError;
-
-  // A consumable is in use while any processing entry line references it; its name, type and
-  // unit are then locked, it cannot be deleted, and its rate stays editable.
-  const consumables = ((data ?? []) as ConsumableRow[]).map((row) => mapConsumable(row));
-
-  const response = createSuccessResponse(consumables);
-  response.headers.set("Cache-Control", "private, no-store");
-  return response;
-}
-
 export async function POST(request: Request) {
   const authorization = await authorizeMasterWrite(request);
   if (authorization.error) return authorization.error;

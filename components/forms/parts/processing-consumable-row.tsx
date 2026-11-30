@@ -3,18 +3,17 @@
 import { Trash2Icon } from "lucide-react";
 import type { MouseEvent } from "react";
 import { MasterOperationInput } from "@/components/forms/fields/master-operation-input";
-import { useMasterData } from "@/components/providers/master-data-provider";
 import { Button } from "@/components/ui/button";
 import { FieldGroup, FieldSet } from "@/components/ui/field";
 import { CONSUMABLE_WORK_UNIT } from "@/constants/consumables";
 import {
   type FactoryLine,
-  type FactoryRecords,
   money,
   numberValue,
   type OperationField,
 } from "@/lib/factory/factory-operations";
 import { stockRate } from "@/lib/masters/master-costs";
+import type { MasterData } from "@/lib/masters/master-data";
 import type { AccessRole } from "@/lib/shell/access";
 
 interface ProcessingConsumableRowProps {
@@ -22,9 +21,9 @@ interface ProcessingConsumableRowProps {
   fields: OperationField[];
   index: number;
   line: FactoryLine;
+  master: MasterData;
   onChange: (key: string, value: string, label?: string) => void;
   onRemove: (event: MouseEvent<HTMLElement>) => void;
-  records: FactoryRecords;
   role: AccessRole;
 }
 
@@ -33,12 +32,11 @@ export function ProcessingConsumableRow({
   fields,
   index,
   line,
+  master,
   onChange,
   onRemove,
-  records,
   role,
 }: ProcessingConsumableRowProps) {
-  const { data: master } = useMasterData();
   const item = stockRate(line, master);
   return (
     <FieldSet className="border bg-card p-4">
@@ -54,7 +52,7 @@ export function ProcessingConsumableRow({
                   : undefined
               }
               onChange={onChange}
-              records={records}
+              selectedLabel={field.key === "item" ? (line.labels?.item ?? null) : null}
               unit={field.key === "processedArea" ? CONSUMABLE_WORK_UNIT : undefined}
               value={line.values[field.key] ?? ""}
             />

@@ -3,8 +3,6 @@
 import { PlusIcon } from "lucide-react";
 import { useCallback } from "react";
 import { DressingMachineCutRow } from "@/components/forms/parts/dressing-machine-cut-row";
-import { useMasterData } from "@/components/providers/master-data-provider";
-import { useRole } from "@/components/providers/role-provider";
 import { Button } from "@/components/ui/button";
 import { FieldGroup, FieldLegend, FieldSet } from "@/components/ui/field";
 import { getDressingCuts } from "@/lib/factory/dressing";
@@ -27,12 +25,10 @@ interface DressingCutsProps {
 export function DressingCuts({ draft, onChange, records }: DressingCutsProps) {
   const cuts = getDressingCuts(draft);
   const allocations = getDressingCutAllocations(cuts);
-  const { data: master } = useMasterData();
-  const machines = master.dressing;
-  const { role } = useRole();
   const selectedMachines = allocations.map((allocation) => allocation.machine);
-  const hasUnselectedMachine = machines.some((machine) => !selectedMachines.includes(machine.id));
-  const canAdd = !selectedMachines.includes("") && (hasUnselectedMachine || role === "admin");
+  // A new cut row can always be added once every existing row has a machine; if every machine is
+  // already taken, its picker simply offers none (the chosen ids are excluded).
+  const canAdd = allocations.every((allocation) => Boolean(allocation.machine));
   const addMachine = useCallback(() => onChange(addDressingCutAllocation(cuts)), [cuts, onChange]);
   const changeCount = useCallback(
     (id: string, count: string) => onChange(setDressingCutAllocationCount(cuts, id, count)),
@@ -60,7 +56,6 @@ export function DressingCuts({ draft, onChange, records }: DressingCutsProps) {
             onCountChange={changeCount}
             onMachineChange={changeMachine}
             onRemove={removeMachine}
-            records={records}
           />
         ))}
         <div className="flex flex-wrap items-center justify-between gap-3">

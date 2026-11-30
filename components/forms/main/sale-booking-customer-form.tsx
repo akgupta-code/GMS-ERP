@@ -16,8 +16,6 @@ import { Button } from "@/components/ui/button";
 import { Empty, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
-import type { FactoryRecords } from "@/lib/factory/factory-operations";
-import { formRecords } from "@/lib/factory/form-context";
 import { matchesCustomerFields } from "@/lib/masters/customers";
 import type { MasterRecord } from "@/lib/masters/master-data";
 import type { BookingCustomer } from "@/types/sale-bookings";
@@ -29,19 +27,13 @@ interface SaleBookingCustomerFormProps {
   customers: readonly BookingCustomer[];
   onCancel: () => void;
   onContinue: (customerId: string) => void;
-  /** The factory rows the customer master sheet names; absent reads as none. */
-  records?: FactoryRecords;
 }
-
-/** The customer sheet reads no factory record; a stable empty set keeps its prop quiet. */
-const NO_FACTORY_RECORDS = formRecords();
 
 export function SaleBookingCustomerForm({
   allowCreateCustomer = true,
   customers,
   onCancel,
   onContinue,
-  records,
 }: SaleBookingCustomerFormProps) {
   const { role } = useRole();
   const [search, setSearch] = useState("");
@@ -171,7 +163,6 @@ export function SaleBookingCustomerForm({
         onOpenChange={setCreating}
         onSave={created}
         open={creating}
-        records={records ?? NO_FACTORY_RECORDS}
       />
     </>
   );

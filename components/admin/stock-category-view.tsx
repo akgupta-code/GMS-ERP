@@ -6,16 +6,11 @@ import {
   PagedMasterCategoryView,
 } from "@/components/admin/paged-master-category-view";
 import { DEFAULT_PAGE_SIZE } from "@/lib/factory/data";
-import type { FactoryRecords } from "@/lib/factory/factory-operations";
 import { consumableToMasterRecord } from "@/lib/mappers/master-consumable";
 import { useConsumableTable } from "@/queries/consumables/use-consumable-table";
 import type { ConsumableTableParams } from "@/types/consumable";
 import type { TableFilters } from "@/types/record-table";
 import type { TableSort } from "@/utils/table-sort";
-
-interface StockCategoryViewProps {
-  records: FactoryRecords;
-}
 
 type StockSortKey = NonNullable<ConsumableTableParams["sort"]>;
 
@@ -60,8 +55,8 @@ function useStockMasterTable(
 }
 
 /** The consumables master page over the paged server read. */
-export function StockCategoryView({ records }: StockCategoryViewProps) {
+export function StockCategoryView() {
   return (
-    <PagedMasterCategoryView category="stock" records={records} useTable={useStockMasterTable} />
+    <PagedMasterCategoryView category="stock" useTable={useStockMasterTable} />
   );
 }

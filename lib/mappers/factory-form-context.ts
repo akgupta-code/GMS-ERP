@@ -126,6 +126,8 @@ const sawingRowSchema = z.object({
       scrap_cost: z.string().nullable(),
       serial: z.number().int().positive(),
       slab_id: z.string(),
+      /** The quarry id, on rows a form reads; a list row carries only the name. */
+      quarry_id: z.uuid().optional(),
       stage: z.string(),
       status: z.string(),
       thickness: z.string(),
@@ -133,6 +135,7 @@ const sawingRowSchema = z.object({
       version: z.number().int().nonnegative(),
     })
   ),
+  quarry_id: z.uuid().optional(),
   thickness: z.string(),
   updated_at: z.string(),
   version: z.number().int().nonnegative(),
@@ -153,6 +156,16 @@ export const formContextSchema = z.object({
   edit: editRowSchema.nullable().optional(),
   next_reference: z.string().optional(),
   pieces: z.array(dressingRowSchema).optional(),
+  quarries: z
+    .array(
+      z.object({
+        abbreviation: z.string(),
+        opening_number: z.number().int().positive().nullable(),
+        opening_year: z.number().int().nullable(),
+        quarry_id: z.uuid(),
+      })
+    )
+    .optional(),
   receiving: z.array(receiptRowSchema).optional(),
   sawing: z.array(sawingRowSchema).optional(),
 });
@@ -188,6 +201,17 @@ export function mapFactoryFormContext(
   return {
     ...(rows.edit ? { edit: mapEditRow(rows.edit) } : {}),
     ...(rows.next_reference === undefined ? {} : { nextReference: rows.next_reference }),
+    ...(rows.quarries === undefined
+      ? {}
+      : {
+          quarries: rows.quarries.map((quarry) => ({
+            abbreviation: quarry.abbreviation,
+            openingNumber:
+              quarry.opening_number === null ? null : String(quarry.opening_number),
+            openingYear: quarry.opening_year,
+            quarryId: quarry.quarry_id,
+          })),
+        }),
     records: {
       ...(rows.blocks === undefined ? {} : { blocks: records.blocks }),
       ...(rows.pieces === undefined ? {} : { pieces: records.pieces }),

@@ -1,17 +1,9 @@
 import { fetchClient } from "@/lib/api-utils";
 import type {
-  DressingMachine,
   DressingMachineInput,
   DressingMachineTablePage,
   DressingMachineTableParams,
 } from "@/types/dressing-machine";
-
-export function fetchDressingMachines(userId: string): Promise<DressingMachine[]> {
-  return fetchClient("/api/dressing-machines", {
-    cache: "no-store",
-    headers: { "X-Expected-User-Id": userId },
-  });
-}
 
 /** One page of the dressing machine master table for the committed search and sort. */
 export function fetchDressingMachineTable(

@@ -6,17 +6,19 @@ export function customerToMasterRecord(customer: Customer): MasterRecord {
   return {
     contacts: customer.contacts,
     id: customer.id,
+    used: customer.usage.used,
     values: {
       agencyName: customer.agencyName,
       customerType: customer.customerType,
       name: customer.name,
     },
+    version: customer.version,
   };
 }
 
 export function masterRecordToCustomerInput(
   record: MasterRecord,
-  existing: Customer | undefined
+  original?: MasterRecord
 ): CustomerInput {
   return {
     agencyName: record.values.agencyName,
@@ -26,7 +28,7 @@ export function masterRecordToCustomerInput(
       phones: contact.phones.map((phone) => ({ number: phone.number })),
     })),
     customerType: record.values.customerType === "agent" ? "agent" : "direct",
-    expectedVersion: existing?.version ?? null,
+    expectedVersion: original?.version ?? null,
     name: record.values.name,
   };
 }

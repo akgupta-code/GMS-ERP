@@ -13,6 +13,7 @@ const PROCESSING_CODE = z
 
 const entryLineSchema = z.object({
   applied_rate: z.string().nullable(),
+  consumable_id: z.uuid(),
   item: z.string(),
   line_key: z.string(),
   processed_area: z.string(),
@@ -21,6 +22,7 @@ const entryLineSchema = z.object({
 
 const entrySchema = z.object({
   lines: z.array(entryLineSchema),
+  line_id: z.uuid(),
   machine_name: z.string(),
   material: z.string(),
   notes: z.string(),
@@ -128,11 +130,13 @@ export async function GET(request: Request) {
           : {
               lines: form.data.entry.lines.map((line) => ({
                 appliedRate: line.applied_rate,
+                consumableId: line.consumable_id,
                 item: line.item,
                 lineKey: line.line_key,
                 processedArea: line.processed_area,
                 unit: line.unit,
               })),
+              lineId: form.data.entry.line_id,
               machineName: form.data.entry.machine_name,
               material: form.data.entry.material,
               notes: form.data.entry.notes,

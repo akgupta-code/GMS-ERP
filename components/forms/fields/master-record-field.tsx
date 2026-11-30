@@ -1,8 +1,8 @@
 "use client";
 
 import { PlusIcon } from "lucide-react";
-import { type ChangeEvent, useCallback } from "react";
-import { useMasterData } from "@/components/providers/master-data-provider";
+import { type ChangeEvent, useCallback, useState } from "react";
+import { MasterOptionSelect } from "@/components/forms/fields/master-option-select";
 import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -16,16 +16,23 @@ import {
 } from "@/components/ui/select";
 import {
   type MasterCategory,
-  type MasterData,
   type MasterField,
   type MasterRecord,
   masterConfig,
 } from "@/lib/masters/master-data";
+import type { MasterOptionKind } from "@/types/master-option";
 import type { MasterFormInput } from "@/types/master-form";
 
 interface FieldOption {
   label: string;
   value: string;
+}
+
+/** The option kind a master field's dependency is picked from, or null for a plain select. */
+function dependencyKind(category: MasterCategory): MasterOptionKind | null {
+  if (category === "quarries") return "quarry";
+  if (category === "carriers") return "carrier";
+  return null;
 }
 
 function isNumericField(field: MasterField): boolean {
@@ -59,10 +66,7 @@ function getFieldMin(field: MasterField): number | undefined {
   return undefined;
 }
 
-function getFieldOptions(field: MasterField, data: MasterData): FieldOption[] | undefined {
-  if (field.source) {
-    return data[field.source].map((item) => ({ label: item.values.name, value: item.id }));
-  }
+function getFieldOptions(field: MasterField): FieldOption[] | undefined {
   return field.options?.map((option) => ({ label: option, value: option }));
 }
 
@@ -89,12 +93,6 @@ function canCreateDependency(
   return Boolean(field.source && onCreateDependency && !(locked || fixed));
 }
 
-function getEmptyOptionsDescription(field: MasterField, canCreate: boolean): string {
-  return canCreate
-    ? `Create a ${field.label.toLowerCase()} to continue.`
-    : `Add a ${field.label.toLowerCase()} in Master data first.`;
-}
-
 function getDependencyLabel(field: MasterField): string {
   return field.source ? masterConfig[field.source].singular : "";
 }
@@ -105,6 +103,8 @@ interface MasterRecordFieldProps {
   fixed: boolean;
   locked: boolean;
   onChange: (key: string, value: string) => void;
+  /** The saved row's label for this source field, shown until the user picks another row. */
+  selectedLabel?: string;
   onCreateDependency?: MasterFormInput["onCreateDependency"];
   value: string;
 }
@@ -115,12 +115,15 @@ export function MasterRecordField({
   locked,
   fixed,
   onCreateDependency,
+  selectedLabel: savedLabel,
   value,
   onChange,
 }: MasterRecordFieldProps) {
-  const { data } = useMasterData();
   const id = `master-${category}-${field.key}`;
-  const options = getFieldOptions(field, data);
+  const source = field.source === undefined ? null : dependencyKind(field.source);
+  const options = source === null ? getFieldOptions(field) : undefined;
+  // A picked row names itself; the saved row's label covers an edit opened before any search.
+  const [selectedLabel, setSelectedLabel] = useState<string | null>(savedLabel ?? null);
   const disabled = isFieldDisabled(field, options, locked, fixed, value);
   const numeric = isNumericField(field);
   const step = getFieldStep(field);
@@ -130,12 +133,22 @@ export function MasterRecordField({
     (next: string | null) => onChange(field.key, next ?? ""),
     [field.key, onChange]
   );
+  const selectSource = useCallback(
+    (next: string, label: string) => {
+      setSelectedLabel(label);
+      onChange(field.key, next);
+    },
+    [field.key, onChange]
+  );
   const input = useCallback(
     (event: ChangeEvent<HTMLInputElement>) => onChange(field.key, event.target.value),
     [field.key, onChange]
   );
   const created = useCallback(
-    (record: MasterRecord) => onChange(field.key, record.id),
+    (record: MasterRecord) => {
+      setSelectedLabel(record.values.name ?? null);
+      onChange(field.key, record.id);
+    },
     [field.key, onChange]
   );
   const createDependency = useCallback(() => {
@@ -160,7 +173,17 @@ export function MasterRecordField({
           </Button>
         ) : null}
       </div>
-      {options ? (
+      {source !== null ? (
+        <MasterOptionSelect
+          disabled={disabled}
+          id={id}
+          kind={source}
+          label={field.label}
+          onChange={selectSource}
+          selectedLabel={selectedLabel}
+          value={value}
+        />
+      ) : options ? (
         <Select
           disabled={disabled}
           items={options}
@@ -199,7 +222,9 @@ export function MasterRecordField({
       {field.description ? <FieldDescription>{field.description}</FieldDescription> : null}
       {options?.length === 0 ? (
         <FieldDescription>
-          {getEmptyOptionsDescription(field, Boolean(onCreateDependency))}
+          {canCreateDependency(field, locked, fixed, onCreateDependency)
+            ? `Create a ${field.label.toLowerCase()} to continue.`
+            : `Add a ${field.label.toLowerCase()} in Master data first.`}
         </FieldDescription>
       ) : null}
     </Field>

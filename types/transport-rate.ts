@@ -7,8 +7,12 @@ export interface TransportRateUsage {
 
 export interface TransportRate {
   carrierId: string;
+  /** The joined carrier name, so a row names the pair without reading the carrier list. */
+  carrierName: string;
   id: string;
   quarryId: string;
+  /** The joined quarry name, so a row names the pair without reading the quarry list. */
+  quarryName: string;
   /** Exact decimal text, as the shared currency formatter expects. */
   rate: string;
   usage: TransportRateUsage;

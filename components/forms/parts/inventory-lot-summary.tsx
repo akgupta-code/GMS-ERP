@@ -1,4 +1,3 @@
-import { useMasterData } from "@/components/providers/master-data-provider";
 import { InventoryLandedCost } from "@/components/shared/inventory-landed-cost";
 import { InventoryCostBreakdownTable } from "@/components/tables/inventory-cost-breakdown-table";
 import { Button } from "@/components/ui/button";
@@ -12,10 +11,13 @@ import {
   money,
 } from "@/lib/factory/factory-operations";
 import { getInventoryProductionCosts } from "@/lib/factory/inventory-costs";
+import type { MasterData } from "@/lib/masters/master-data";
 import { type AccessRole, getSectionSummary } from "@/lib/shell/access";
 
 interface InventoryLotSummaryProps {
   draft: FactoryDraft;
+  /** The master rows this draft names, read on demand. */
+  master: MasterData;
   onSetQuotedPrice?: () => void;
   records: FactoryRecords;
   role: AccessRole;
@@ -23,11 +25,11 @@ interface InventoryLotSummaryProps {
 
 export function InventoryLotSummary({
   draft,
+  master,
   onSetQuotedPrice,
   records,
   role,
 }: InventoryLotSummaryProps) {
-  const { data: master } = useMasterData();
   const productionCosts =
     role === "admin" ? getInventoryProductionCosts(draft, records, master) : null;
   const totals = productionCosts ?? getInventoryTotals(draft, records);

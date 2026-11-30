@@ -188,6 +188,8 @@ function OperationValueControl({
 }
 
 interface OperationInputProps {
+  /** Replaces the whole option/value control while keeping the label, description and layout. */
+  control?: ReactNode;
   decimalPlaces?: number;
   disabled?: boolean;
   displayDecimalPlaces?: number;
@@ -203,6 +205,7 @@ interface OperationInputProps {
 }
 
 export function OperationInput({
+  control,
   field,
   value,
   onChange,
@@ -279,37 +282,43 @@ export function OperationInput({
           {field.label}
         </FieldLabel>
       )}
-      <OperationOptionControl
-        describedBy={describedBy}
-        disabled={Boolean(disabled)}
-        field={field}
-        id={id}
-        onChange={handleSelect}
-        optionItems={field.optionItems}
-        options={options}
-        sourceControl={sourceControl}
-        value={value}
-      />
-      {!options && Boolean(unit) && !hasPicker && (
-        <InputGroup>
-          <InputGroupInput {...inputProps} />
-          <InputGroupAddon align="inline-end">
-            <InputGroupText id={`${id}-unit`}>{unit}</InputGroupText>
-          </InputGroupAddon>
-        </InputGroup>
-      )}
-      {hasPicker || !(options || unit) ? (
-        <OperationValueControl
+      {control ? null : (
+        <OperationOptionControl
           describedBy={describedBy}
-          disabled={isDisabled}
+          disabled={Boolean(disabled)}
           field={field}
           id={id}
-          inputProps={inputProps}
-          onChange={handleDateChange}
-          required={isFieldRequired(field, isDisabled)}
+          onChange={handleSelect}
+          optionItems={field.optionItems}
+          options={options}
+          sourceControl={sourceControl}
           value={value}
         />
-      ) : null}
+      )}
+      {control ?? (
+        <>
+          {!options && Boolean(unit) && !hasPicker && (
+            <InputGroup>
+              <InputGroupInput {...inputProps} />
+              <InputGroupAddon align="inline-end">
+                <InputGroupText id={`${id}-unit`}>{unit}</InputGroupText>
+              </InputGroupAddon>
+            </InputGroup>
+          )}
+          {hasPicker || !(options || unit) ? (
+            <OperationValueControl
+              describedBy={describedBy}
+              disabled={isDisabled}
+              field={field}
+              id={id}
+              inputProps={inputProps}
+              onChange={handleDateChange}
+              required={isFieldRequired(field, isDisabled)}
+              value={value}
+            />
+          ) : null}
+        </>
+      )}
       {Boolean(field.description) && (
         <FieldDescription id={`${id}-description`}>{field.description}</FieldDescription>
       )}

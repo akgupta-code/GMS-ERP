@@ -28,32 +28,6 @@ const errorSpec: MasterErrorSpec = {
   unavailableMessage: "Customer could not be saved.",
 };
 
-export async function GET(request: Request) {
-  const authorization = await authorizeMasterRead(request);
-  if (authorization.error) return authorization.error;
-
-  const supabase = await createServerSupabaseClient();
-  const { data, error } = await supabase.rpc("list_customers");
-  if (error) {
-    logDatabaseError({
-      error,
-      method: request.method,
-      route: "/api/customers",
-      userId: authorization.session.userId,
-    });
-    return createErrorResponse("DATABASE_ERROR", "Customers could not be loaded.", 500);
-  }
-
-  const sessionError = await confirmMasterRead(authorization.session.userId);
-  if (sessionError) return sessionError;
-
-  const customers = mapCustomerRows((data ?? []) as CustomerRow[]);
-
-  const response = createSuccessResponse(customers);
-  response.headers.set("Cache-Control", "private, no-store");
-  return response;
-}
-
 export async function POST(request: Request) {
   const authorization = await authorizeMasterWrite(request);
   if (authorization.error) return authorization.error;

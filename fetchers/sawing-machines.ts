@@ -1,17 +1,9 @@
 import { fetchClient } from "@/lib/api-utils";
 import type {
-  SawingMachine,
   SawingMachineInput,
   SawingMachineTablePage,
   SawingMachineTableParams,
 } from "@/types/sawing-machine";
-
-export function fetchSawingMachines(userId: string): Promise<SawingMachine[]> {
-  return fetchClient("/api/sawing-machines", {
-    cache: "no-store",
-    headers: { "X-Expected-User-Id": userId },
-  });
-}
 
 /** One page of the sawing machine master table for the committed search and sort. */
 export function fetchSawingMachineTable(

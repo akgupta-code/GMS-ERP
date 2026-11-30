@@ -6,16 +6,11 @@ import {
   PagedMasterCategoryView,
 } from "@/components/admin/paged-master-category-view";
 import { DEFAULT_PAGE_SIZE } from "@/lib/factory/data";
-import type { FactoryRecords } from "@/lib/factory/factory-operations";
 import { carrierToMasterRecord } from "@/lib/mappers/master-carrier";
 import { useCarrierTable } from "@/queries/carriers/use-carrier-table";
 import type { CarrierTableParams } from "@/types/carrier";
 import type { TableFilters } from "@/types/record-table";
 import type { TableSort } from "@/utils/table-sort";
-
-interface CarrierCategoryViewProps {
-  records: FactoryRecords;
-}
 
 function sortDirection(sort: TableSort | null): CarrierTableParams["dir"] {
   if (sort === null) {
@@ -54,11 +49,10 @@ function useCarrierMasterTable(
 }
 
 /** The carriers master page over the paged server read. */
-export function CarrierCategoryView({ records }: CarrierCategoryViewProps) {
+export function CarrierCategoryView() {
   return (
     <PagedMasterCategoryView
       category="carriers"
-      records={records}
       useTable={useCarrierMasterTable}
     />
   );

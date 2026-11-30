@@ -47,6 +47,8 @@ interface SlabRow {
   scrap_cost: string | null;
   serial: number;
   slab_id: string;
+  /** Present on rows a form reads; the list read carries the job's quarry name only. */
+  quarry_id?: string;
   stage: string;
   status: string;
   thickness: string;
@@ -153,6 +155,7 @@ function mapSlab(row: SlabRow): Slab {
     notes: row.notes,
     sawingCost: row.sawing_cost,
     scrapCost: row.scrap_cost,
+    ...(row.quarry_id === undefined ? {} : { quarryId: row.quarry_id }),
     serial: row.serial,
     slabId: row.slab_id,
     stage: row.stage,

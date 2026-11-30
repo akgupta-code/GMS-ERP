@@ -12,9 +12,9 @@ import { inventoryOverviewKeys } from "@/queries/inventory-overview/keys";
 import { lotsKeys } from "@/queries/lots/keys";
 import { masterCountKeys } from "@/queries/master-counts/keys";
 import { masterOptionKeys } from "@/queries/master-options/keys";
+import { masterValueKeys } from "@/queries/master-values/keys";
 import { processingKeys } from "@/queries/processing/keys";
 import { processingLineKeys } from "@/queries/processing-lines/keys";
-import { processingOptionKeys } from "@/queries/processing-options/keys";
 import { processingOverviewKeys } from "@/queries/processing-overview/keys";
 import { blockFormKeys, blockPurchaseKeys, purchaseFormKeys } from "@/queries/purchases/keys";
 import { quarryKeys } from "@/queries/quarries/keys";
@@ -110,6 +110,13 @@ const READ_KEYS = {
   masterCounts: (userId: string) => [masterCountKeys.list(userId)] as const,
   /** `list_master_options`: quarries, colours, carriers, machines and transport pairs. */
   masterOptions: (userId: string) => [masterOptionKeys.list(userId)] as const,
+  /** The draft's own master values: quarry colours, a delivery pair and picked row rates. */
+  masterValues: (userId: string) =>
+    [
+      masterValueKeys.quarryColoursRoot(userId),
+      masterValueKeys.deliveryCharges(userId),
+      masterValueKeys.ratesRoot(userId),
+    ] as const,
   /** `query_processing_entries`: entries, their lines and slabs, scrap outcomes, the chain. */
   processing: (userId: string) =>
     [
@@ -123,8 +130,6 @@ const READ_KEYS = {
   processingForms: (userId: string) => [processingKeys.formContexts(userId)] as const,
   /** `list_processing_lines` and the paged `query_processing_lines` under its list prefix. */
   processingLines: (userId: string) => [processingLineKeys.lists(userId)] as const,
-  /** `list_processing_options`: lines and consumables for the form. */
-  processingOptions: (userId: string) => [processingOptionKeys.list(userId)] as const,
   /** `get_processing_overview`: recent entries, the pending stage queue and consumables. */
   processingOverview: (userId: string) => [processingOverviewKeys.current(userId)] as const,
   /** `get_purchase_form_context`: the next `PUR-n` and per-quarry block serials. */
@@ -239,8 +244,9 @@ const WRITE_READS = {
   /** A consumable's name and rate are shown by processing rows, the overview and the form. */
   consumable: [
     "consumables",
+    "masterOptions",
+    "masterValues",
     "masterCounts",
-    "processingOptions",
     "processing",
     "processingForms",
     "processingCandidates",
@@ -250,7 +256,15 @@ const WRITE_READS = {
   contractor: ["contractorList", "contractorLedger", "masterCounts"],
   contractorPayment: ["contractorList", "contractorLedger"],
   /** A customer's name and usage appear in the booking and sale rows and their forms. */
-  customer: ["customers", "masterCounts", "bookingCustomers", "bookings", "bookingForms", "sales"],
+  customer: [
+    "customers",
+    "masterOptions",
+    "masterCounts",
+    "bookingCustomers",
+    "bookings",
+    "bookingForms",
+    "sales",
+  ],
   /**
    * A load writes the dispatch rows and the sale, turns the slabs `Sold` and every named lot
    * `Sold`, and changes the booking's remaining area.
@@ -302,6 +316,7 @@ const WRITE_READS = {
   dressingMachine: [
     "dressingMachines",
     "masterOptions",
+    "masterValues",
     "masterCounts",
     "dressing",
     "dressingForms",
@@ -372,7 +387,8 @@ const WRITE_READS = {
   /** A line's name is joined into processing rows, options and the form. */
   processingLine: [
     "processingLines",
-    "processingOptions",
+    "masterOptions",
+    "masterValues",
     "masterCounts",
     "processing",
     "processingForms",
@@ -410,6 +426,7 @@ const WRITE_READS = {
   quarry: [
     "quarries",
     "masterOptions",
+    "masterValues",
     "blocksOverview",
     "dressingOverview",
     "receipts",
@@ -479,6 +496,7 @@ const WRITE_READS = {
   sawingMachine: [
     "sawingMachines",
     "masterOptions",
+    "masterValues",
     "masterCounts",
     "sawing",
     "sawingForms",
@@ -528,6 +546,7 @@ const WRITE_READS = {
     "carriers",
     "quarries",
     "masterOptions",
+    "masterValues",
     "masterCounts",
     "blocksOverview",
     "receipts",

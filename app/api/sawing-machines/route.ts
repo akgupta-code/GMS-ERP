@@ -28,34 +28,6 @@ const errorSpec: MasterErrorSpec = {
   unavailableMessage: "Sawing machine could not be saved.",
 };
 
-export async function GET(request: Request) {
-  const authorization = await authorizeMasterRead(request);
-  if (authorization.error) return authorization.error;
-
-  const supabase = await createServerSupabaseClient();
-  const { data, error } = await supabase.rpc("list_sawing_machines");
-  if (error) {
-    logDatabaseError({
-      error,
-      method: request.method,
-      route: "/api/sawing-machines",
-      userId: authorization.session.userId,
-    });
-    return createErrorResponse("DATABASE_ERROR", "Sawing machines could not be loaded.", 500);
-  }
-
-  const sessionError = await confirmMasterRead(authorization.session.userId);
-  if (sessionError) return sessionError;
-
-  // A machine is in use while any sawing job references it; its name is then locked and
-  // it cannot be deleted, while its rate stays editable.
-  const machines = ((data ?? []) as SawingMachineRow[]).map((row) => mapSawingMachine(row));
-
-  const response = createSuccessResponse(machines);
-  response.headers.set("Cache-Control", "private, no-store");
-  return response;
-}
-
 export async function POST(request: Request) {
   const authorization = await authorizeMasterWrite(request);
   if (authorization.error) return authorization.error;

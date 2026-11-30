@@ -5,9 +5,6 @@ import {
   QUARRY_OPENING_BLOCK_YEAR_KEY,
 } from "@/constants/block-numbering";
 import { CONSUMABLE_TYPES, CONSUMABLE_WORK_UNITS } from "@/constants/consumables";
-import { factorySections } from "@/lib/factory/data";
-import type { FactoryRecords } from "@/lib/factory/factory-operations";
-import { validateBlockNumberingSettings } from "@/lib/masters/block-numbering";
 import {
   type CustomerContact,
   normalizeCustomerContacts,
@@ -36,6 +33,16 @@ export interface MasterRecord {
   contacts?: CustomerContact[];
   contractor?: ContractorDetails;
   id: string;
+  /** Display text for source fields the row's labels point at, e.g. a rate's carrier. */
+  labels?: Record<string, string>;
+  /** Opening block years that already own a serial series, for the numbering lock. */
+  allocatedYears?: number[];
+  /** The read's optimistic-lock version, so a save or delete names the row it read. */
+  version?: number;
+  /** Whether a factory record references it, from the read's usage flag. */
+  used?: boolean;
+  /** Colour ids referenced by purchases, so an in-use colour keeps its name. */
+  usedColourIds?: string[];
   values: Record<string, string>;
 }
 export type MasterData = Record<MasterCategory, MasterRecord[]>;
@@ -195,11 +202,7 @@ export function findMaster(category: MasterCategory, id: string, data: MasterDat
 export function getMasterLabel(category: MasterCategory, id: string, data: MasterData): string {
   return data[category].find((record) => record.id === id)?.values.name ?? "";
 }
-export function masterFieldText(
-  field: MasterField,
-  record: MasterRecord,
-  data: MasterData
-): string {
+export function masterFieldText(field: MasterField, record: MasterRecord): string {
   if (field.key === "colours") {
     return record.colours?.join(", ") || "—";
   }
@@ -208,7 +211,7 @@ export function masterFieldText(
     return value === "agent" ? "Agent" : "Individual";
   }
   if (field.source) {
-    return data[field.source].find((item) => item.id === value)?.values.name ?? "—";
+    return record.labels?.[field.key] || "—";
   }
   if (field.type === "integer" || field.type === "year") {
     return value || "—";
@@ -222,113 +225,15 @@ export function masterFieldText(
   }
   return value || "—";
 }
-export function masterRecordLabel(
-  category: MasterCategory,
-  record: MasterRecord,
-  data: MasterData
-): string {
+export function masterRecordLabel(category: MasterCategory, record: MasterRecord): string {
   return category === "transport"
     ? masterConfig.transport.fields
         .filter((field) => field.source)
-        .map((field) => masterFieldText(field, record, data))
+        .map((field) => masterFieldText(field, record))
         .join(" · ")
     : record.values.name;
 }
-function masterIsUsed(
-  category: MasterCategory,
-  record: MasterRecord,
-  records: FactoryRecords,
-  data: MasterData
-): boolean {
-  const { name } = record.values;
-  // Purchased blocks carry the only full generated codes for a quarry, so their
-  // presence must protect the name and prefix even if an older saved block lacks
-  // an operation snapshot. Transport references alone must not affect numbering.
-  if (
-    category === "quarries" &&
-    records.blocks.some(
-      (block) => block.party === name || block.operation?.values.quarry === record.id
-    )
-  ) {
-    return true;
-  }
-  if (
-    category === "quarries" &&
-    data.transport.some((item) => item.values.quarryId === record.id)
-  ) {
-    return true;
-  }
-  if (
-    category === "carriers" &&
-    data.transport.some((item) => item.values.carrierId === record.id)
-  ) {
-    return true;
-  }
-  if (category === "transport") {
-    return records.receiving.some(
-      (item) =>
-        item.operation?.values.carrier === record.values.carrierId &&
-        item.operation?.values.quarry === record.values.quarryId
-    );
-  }
-  if (category === "contractors") {
-    return (
-      !record.contractor?.archivedOn ||
-      Boolean(record.contractor?.finalizedMonths?.length) ||
-      Boolean(record.contractor?.payments.length) ||
-      records.lots.some((lot) =>
-        (lot.operation?.contractorProduction ?? []).some(
-          (admission) =>
-            admission.stockedOn >= record.values.startDate &&
-            (!record.contractor?.archivedOn || admission.stockedOn < record.contractor.archivedOn)
-        )
-      )
-    );
-  }
-  if (
-    category === "customers" &&
-    records.bookings.some(
-      (booking) =>
-        booking.draft.customerId === record.id ||
-        booking.pendingChange?.draft.customerId === record.id ||
-        booking.history.some((entry) => entry.draft?.customerId === record.id)
-    )
-  )
-    return true;
-  return factorySections
-    .map((section) => records[section])
-    .some((rows) =>
-      rows.some(({ operation }) => {
-        if (!operation) {
-          return false;
-        }
-        if (category === "quarries") {
-          return operation.values.quarry === record.id;
-        }
-        if (category === "carriers") {
-          return operation.values.carrier === record.id;
-        }
-        if (category === "customers") {
-          return operation.customerId === record.id || Boolean(operation.customers?.includes(name));
-        }
-        if (category === "stock") {
-          return operation.lines.some((line) => line.values.item === record.id);
-        }
-        if (category === "dressing") {
-          return (
-            operation.cuts?.some((cut) => cut.values.machine === record.id) ??
-            operation.values.machine === record.id
-          );
-        }
-        return operation.values.machine === record.id;
-      })
-    );
-}
-function validateMasterFields(
-  category: MasterCategory,
-  values: Record<string, string>,
-  data: MasterData
-): string | null {
+function validateMasterFields(category: MasterCategory, values: Record<string, string>): string | null {
   for (const field of masterConfig[category].fields.filter((item) => item.key !== "colours")) {
     const value = values[field.key] ?? "";
     if (field.optional && !value) {
@@ -338,81 +243,28 @@ function validateMasterFields(
     if (!parsed.success) {
       return parsed.error.issues[0].message;
     }
-    if (field.source && !data[field.source].some((item) => item.id === value)) {
-      return `Select an existing ${field.label.toLowerCase()}.`;
-    }
     if (field.options && !field.options.includes(value)) {
       return `Select a predefined ${field.label.toLowerCase()}.`;
     }
   }
   return null;
 }
-function validateMasterUniqueness(
-  category: MasterCategory,
-  values: Record<string, string>,
-  others: MasterRecord[]
-): string | null {
-  if (category === "quarries") {
-    const prefix = quarryPrefixSchema.safeParse(values.abbreviation);
-    if (!prefix.success) {
-      return prefix.error.issues[0].message;
-    }
+function validateQuarryPrefix(category: MasterCategory, values: Record<string, string>): string | null {
+  if (category !== "quarries") {
+    return null;
   }
-  if (
-    category === "transport" &&
-    others.some(
-      (item) =>
-        item.values.carrierId === values.carrierId && item.values.quarryId === values.quarryId
-    )
-  ) {
-    return "This carrier and quarry already have a rate. Edit the existing rate.";
-  }
-  if (
-    category !== "transport" &&
-    others.some((item) => item.values.name.toLowerCase() === values.name.toLowerCase())
-  ) {
-    return "A record with this name already exists.";
-  }
-  if (
-    category === "quarries" &&
-    others.some((item) => item.values.abbreviation === values.abbreviation)
-  ) {
-    return "This block code prefix is already assigned to another quarry.";
-  }
-  return null;
-}
-function validateMasterIdentity(
-  category: MasterCategory,
-  values: Record<string, string>,
-  existing: MasterRecord | undefined,
-  isUsed: (record: MasterRecord) => boolean
-): string | null {
-  if (existing && isUsed(existing)) {
-    const identityKeys =
-      category === "transport"
-        ? ["carrierId", "quarryId"]
-        : [
-            "name",
-            ...(category === "quarries" ? ["abbreviation"] : []),
-            ...(category === "stock" ? ["type", "unit"] : []),
-          ];
-    if (identityKeys.some((key) => existing.values[key] !== values[key])) {
-      return "This record is in use. Keep its name, identity, and units unchanged; rates can still be updated.";
-    }
-  }
-  return null;
+  const prefix = quarryPrefixSchema.safeParse(values.abbreviation);
+  return prefix.success ? null : prefix.error.issues[0].message;
 }
 
 /**
- * Pure validation and normalization shared by the backend data
- * source. Returns the record exactly as it would be stored, or the message to show.
+ * Pure validation and normalization shared by the forms. Returns the record as it will be stored,
+ * or the message to show. Checks that compare a record with the saved rows — duplicate names and
+ * codes, a locked identity, an in-use colour — run on the server at save time, with the same text.
  */
 export function buildMasterRecord(
   category: MasterCategory,
-  record: MasterRecord,
-  data: MasterData,
-  records: FactoryRecords,
-  isUsed: (record: MasterRecord) => boolean = (item) => masterIsUsed(category, item, records, data)
+  record: MasterRecord
 ): { error: string } | { record: MasterRecord } {
   if (category === "contractors") {
     return { error: "Use the contractor form to maintain effective-dated rates and payments." };
@@ -423,27 +275,15 @@ export function buildMasterRecord(
   if (category === "quarries") {
     values.abbreviation = values.abbreviation?.toUpperCase() ?? "";
   }
-  const existing = data[category].find((item) => item.id === record.id);
-  const others = data[category].filter((item) => item.id !== record.id);
   const contacts =
-    category === "customers"
-      ? normalizeCustomerContacts(record.contacts ?? existing?.contacts ?? [])
-      : undefined;
+    category === "customers" ? normalizeCustomerContacts(record.contacts ?? []) : undefined;
   const colours =
-    category === "quarries"
-      ? (record.colours ?? existing?.colours ?? []).map((colour) => colour.trim())
-      : undefined;
+    category === "quarries" ? (record.colours ?? []).map((colour) => colour.trim()) : undefined;
   const error =
-    validateMasterFields(category, values, data) ??
-    (category === "quarries"
-      ? validateBlockNumberingSettings(existing?.values ?? {}, values, records)
-      : null) ??
-    (colours
-      ? validateQuarryColours(colours, existing, existing?.id ?? record.id, records)
-      : null) ??
-    (contacts ? validateCustomerDetails(values, contacts) : null) ??
-    validateMasterUniqueness(category, values, others) ??
-    validateMasterIdentity(category, values, existing, isUsed);
+    validateMasterFields(category, values) ??
+    validateQuarryPrefix(category, values) ??
+    (colours ? validateQuarryColours(colours) : null) ??
+    (contacts ? validateCustomerDetails(values, contacts) : null);
   if (error) {
     return { error };
   }

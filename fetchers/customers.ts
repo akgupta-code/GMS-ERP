@@ -1,17 +1,9 @@
 import { fetchClient } from "@/lib/api-utils";
 import type {
-  Customer,
   CustomerInput,
   CustomerTablePage,
   CustomerTableParams,
 } from "@/types/customer";
-
-export function fetchCustomers(userId: string): Promise<Customer[]> {
-  return fetchClient("/api/customers", {
-    cache: "no-store",
-    headers: { "X-Expected-User-Id": userId },
-  });
-}
 
 /** One page of the customer master table for the committed search and sort. */
 export function fetchCustomerTable(

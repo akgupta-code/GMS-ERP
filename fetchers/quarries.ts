@@ -1,12 +1,5 @@
 import { fetchClient } from "@/lib/api-utils";
-import type { Quarry, QuarryInput, QuarryTablePage, QuarryTableParams } from "@/types/quarry";
-
-export function fetchQuarries(userId: string): Promise<Quarry[]> {
-  return fetchClient("/api/quarries", {
-    cache: "no-store",
-    headers: { "X-Expected-User-Id": userId },
-  });
-}
+import type { QuarryInput, QuarryTablePage, QuarryTableParams } from "@/types/quarry";
 
 /** One page of the quarry master table for the committed search and sort. */
 export function fetchQuarryTable(

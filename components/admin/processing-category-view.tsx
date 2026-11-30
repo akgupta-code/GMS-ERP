@@ -6,16 +6,11 @@ import {
   PagedMasterCategoryView,
 } from "@/components/admin/paged-master-category-view";
 import { DEFAULT_PAGE_SIZE } from "@/lib/factory/data";
-import type { FactoryRecords } from "@/lib/factory/factory-operations";
 import { processingLineToMasterRecord } from "@/lib/mappers/master-processing-line";
 import { useProcessingLineTable } from "@/queries/processing-lines/use-processing-line-table";
 import type { ProcessingLineTableParams } from "@/types/processing-line";
 import type { TableFilters } from "@/types/record-table";
 import type { TableSort } from "@/utils/table-sort";
-
-interface ProcessingCategoryViewProps {
-  records: FactoryRecords;
-}
 
 function sortDirection(sort: TableSort | null): ProcessingLineTableParams["dir"] {
   if (sort === null) {
@@ -60,11 +55,10 @@ function useProcessingMasterTable(
 }
 
 /** The processing lines master page over the paged server read. */
-export function ProcessingCategoryView({ records }: ProcessingCategoryViewProps) {
+export function ProcessingCategoryView() {
   return (
     <PagedMasterCategoryView
       category="processing"
-      records={records}
       useTable={useProcessingMasterTable}
     />
   );

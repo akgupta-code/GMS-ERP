@@ -6,16 +6,11 @@ import {
   PagedMasterCategoryView,
 } from "@/components/admin/paged-master-category-view";
 import { DEFAULT_PAGE_SIZE } from "@/lib/factory/data";
-import type { FactoryRecords } from "@/lib/factory/factory-operations";
 import { sawingMachineToMasterRecord } from "@/lib/mappers/master-sawing-machine";
 import { useSawingMachineTable } from "@/queries/sawing-machines/use-sawing-machine-table";
 import type { TableFilters } from "@/types/record-table";
 import type { SawingMachineTableParams } from "@/types/sawing-machine";
 import type { TableSort } from "@/utils/table-sort";
-
-interface SawingCategoryViewProps {
-  records: FactoryRecords;
-}
 
 type SawingSortKey = NonNullable<SawingMachineTableParams["sort"]>;
 
@@ -60,8 +55,8 @@ function useSawingMasterTable(
 }
 
 /** The sawing machines master page over the paged server read. */
-export function SawingCategoryView({ records }: SawingCategoryViewProps) {
+export function SawingCategoryView() {
   return (
-    <PagedMasterCategoryView category="sawing" records={records} useTable={useSawingMasterTable} />
+    <PagedMasterCategoryView category="sawing" useTable={useSawingMasterTable} />
   );
 }

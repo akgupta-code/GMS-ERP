@@ -6,21 +6,23 @@ import type { Consumable, ConsumableInput } from "@/types/consumable";
 export function consumableToMasterRecord(consumable: Consumable): MasterRecord {
   return {
     id: consumable.id,
+    used: consumable.usage.used,
     values: {
       name: consumable.name,
       rate: consumable.rate,
       type: consumable.type,
       unit: consumable.unit,
     },
+    version: consumable.version,
   };
 }
 
 export function masterRecordToConsumableInput(
   record: MasterRecord,
-  existing: Consumable | undefined
+  original?: MasterRecord
 ): ConsumableInput {
   return {
-    expectedVersion: existing?.version ?? null,
+    expectedVersion: original?.version ?? null,
     name: record.values.name,
     rate: record.values.rate,
     type: record.values.type as ConsumableType,

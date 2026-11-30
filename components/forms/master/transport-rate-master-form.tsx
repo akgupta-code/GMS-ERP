@@ -10,7 +10,7 @@ import type { MasterFormInput } from "@/types/master-form";
 interface TransportRateMasterFormProps extends Omit<MasterFormInput, "category"> {}
 
 export function TransportRateMasterForm(props: TransportRateMasterFormProps) {
-  const { onCancel, onCreateDependency, fixedValues, record } = props;
+  const { onCancel, onCreateDependency, fixedLabels, fixedValues, record } = props;
   const { error, inUse, submit, update, values } = useMasterRecordForm({
     ...props,
     category: "transport",
@@ -29,6 +29,7 @@ export function TransportRateMasterForm(props: TransportRateMasterFormProps) {
               locked={inUse && field.type !== "number"}
               onChange={update}
               onCreateDependency={onCreateDependency}
+              selectedLabel={record?.labels?.[field.key] ?? fixedLabels?.[field.key]}
               value={values[field.key] ?? ""}
             />
           ))}

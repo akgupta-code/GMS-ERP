@@ -1,17 +1,9 @@
 import { fetchClient } from "@/lib/api-utils";
 import type {
-  Consumable,
   ConsumableInput,
   ConsumableTablePage,
   ConsumableTableParams,
 } from "@/types/consumable";
-
-export function fetchConsumables(userId: string): Promise<Consumable[]> {
-  return fetchClient("/api/consumables", {
-    cache: "no-store",
-    headers: { "X-Expected-User-Id": userId },
-  });
-}
 
 /** One page of the consumable master table for the committed search and sort. */
 export function fetchConsumableTable(

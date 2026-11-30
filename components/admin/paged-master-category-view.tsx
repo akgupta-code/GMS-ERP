@@ -4,7 +4,6 @@ import { LockKeyholeIcon, PlusIcon } from "lucide-react";
 import { useCallback, useMemo, useState } from "react";
 import { RecordSearchForm } from "@/components/forms/record-search-form";
 import { DeleteMasterDialog } from "@/components/modals/delete-master-dialog";
-import { useMasterData } from "@/components/providers/master-data-provider";
 import { useRole } from "@/components/providers/role-provider";
 import { useSessionUserId } from "@/components/providers/session-user-provider";
 import { LoadingAction } from "@/components/shared/loading-action";
@@ -20,9 +19,9 @@ import {
 } from "@/components/ui/empty";
 import { toast } from "@/components/ui/toast";
 import { MASTER_SEARCH_HELP } from "@/constants/search-help";
+import { useMasterRecordMutations } from "@/hooks/use-master-record-mutations";
 import { useRecordFilters } from "@/hooks/use-record-filters";
 import { useServerTablePaging } from "@/hooks/use-server-table-paging";
-import type { FactoryRecords } from "@/lib/factory/factory-operations";
 import {
   type MasterCategory,
   type MasterRecord,
@@ -56,24 +55,17 @@ export type UseMasterTableRead = (
 
 interface PagedMasterCategoryViewProps {
   category: MasterCategory;
-  records: FactoryRecords;
   useTable: UseMasterTableRead;
 }
 
 /**
  * A master category over its paged server read. Search is submitted (Search or Enter) and
- * travels in the URL with the page; a sort is a column the database orders by. Categories still
- * reading their whole list keep `MasterCategoryView`.
+ * travels in the URL with the page; a sort is a column the database orders by.
  */
-export function PagedMasterCategoryView({
-  category,
-  records,
-  useTable,
-}: PagedMasterCategoryViewProps) {
+export function PagedMasterCategoryView({ category, useTable }: PagedMasterCategoryViewProps) {
   const userId = useSessionUserId();
   const { role } = useRole();
-  const source = useMasterData();
-  const { data } = source;
+  const mutations = useMasterRecordMutations(category);
   const [filters, setFilters] = useRecordFilters();
   const [sort, setSort] = useState<TableSort | null>(null);
   const [editor, setEditor] = useState<{ record?: MasterRecord } | null>(null);
@@ -114,12 +106,12 @@ export function PagedMasterCategoryView({
     }
     const record = deleting;
     setDeleting(null);
-    const error = await source.deleteRecord(category, record);
+    const error = await mutations.remove(record);
     toast.add({
-      title: error ?? `${masterRecordLabel(category, record, data)} deleted`,
+      title: error ?? `${masterRecordLabel(category, record)} deleted`,
       type: error ? "error" : "success",
     });
-  }, [category, data, deleting, role, source]);
+  }, [category, deleting, mutations, role]);
   const addRecord = useCallback(() => setEditor({}), []);
   const searchFor = useCallback(
     (value: string) => {
@@ -207,7 +199,6 @@ export function PagedMasterCategoryView({
         )}
         <MasterTable
           category={category}
-          data={data}
           loadError={loadError}
           loading={loading}
           onDelete={setDeleting}
@@ -223,7 +214,6 @@ export function PagedMasterCategoryView({
           pages={paging.pages}
           query={search}
           recordCount={total}
-          records={records}
           search={search}
           sort={sort}
           start={paging.start}
@@ -236,10 +226,9 @@ export function PagedMasterCategoryView({
         onSave={save}
         open={editor !== null}
         record={editor?.record}
-        records={records}
       />
       <DeleteMasterDialog
-        label={deleting ? masterRecordLabel(category, deleting, data) : "record"}
+        label={deleting ? masterRecordLabel(category, deleting) : "record"}
         onDelete={remove}
         onOpenChange={changeDeleteOpen}
         open={deleting !== null}

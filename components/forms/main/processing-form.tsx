@@ -14,7 +14,6 @@ import { ProcessingScrapOutcomes } from "@/components/forms/parts/processing-scr
 import { RecoverableForm } from "@/components/forms/parts/recoverable-form";
 import { SlabRecordSelection } from "@/components/forms/parts/slab-record-selection";
 import { FormDraftContext } from "@/components/providers/form-draft-provider";
-import { useMasterData } from "@/components/providers/master-data-provider";
 import { useSessionUserId } from "@/components/providers/session-user-provider";
 import { DataAreaError } from "@/components/shared/data-area-error";
 import { Button } from "@/components/ui/button";
@@ -377,7 +376,6 @@ function ProcessingFormBody({
   startingProcess,
 }: ProcessingFormBodyProps) {
   const userId = useSessionUserId();
-  const { data: master } = useMasterData();
   const selectionDraft = recoveredDraft ?? initialDraft;
   const startsFresh = selectionDraft === undefined && startingProcess === undefined;
   const defaultStage = data?.defaultStage;
@@ -431,7 +429,6 @@ function ProcessingFormBody({
     awaitingReference: initialDraft === undefined,
     context,
     initialDraft,
-    master,
     onCancel,
     onSave,
     prepareDraftForSubmit,
@@ -444,9 +441,11 @@ function ProcessingFormBody({
     draft,
     error,
     fields,
+    master,
     removeLine,
     role,
     submit,
+    submitting,
     update,
     updateNotes,
     updateValue,
@@ -639,11 +638,11 @@ function ProcessingFormBody({
             processedSlabIds(effectiveDraft).length > 0) && (
             <ProcessingConsumables
               draft={effectiveDraft}
+              master={master}
               onAdd={onAddLine}
               onChange={changeValue}
               onCreateConsumable={onCreateConsumableLine}
               onRemove={onRemoveLine}
-              records={records}
             />
           )}
           <NotesField
@@ -655,7 +654,7 @@ function ProcessingFormBody({
           <div className="erp-form-footer flex flex-wrap justify-end gap-2">
             <div className="erp-form-actions flex items-center gap-2">
               <DraftCancelButton onCancel={onCancel} />
-              <Button disabled={effectiveDraft.id.trim() === ""} type="submit">
+              <Button disabled={submitting || effectiveDraft.id.trim() === ""} type="submit">
                 <CheckIcon data-icon="inline-start" />
                 {initialDraft ? "Save changes" : "Save processing job"}
               </Button>
@@ -664,6 +663,7 @@ function ProcessingFormBody({
         </FieldGroup>
         <OperationSummary
           draft={effectiveDraft}
+          master={master}
           records={records}
           role={role}
           section="processing"

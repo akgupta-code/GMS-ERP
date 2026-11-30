@@ -28,34 +28,6 @@ const errorSpec: MasterErrorSpec = {
   unavailableMessage: "Processing line could not be saved.",
 };
 
-export async function GET(request: Request) {
-  const authorization = await authorizeMasterRead(request);
-  if (authorization.error) return authorization.error;
-
-  const supabase = await createServerSupabaseClient();
-  const { data, error } = await supabase.rpc("list_processing_lines");
-  if (error) {
-    logDatabaseError({
-      error,
-      method: request.method,
-      route: "/api/processing-lines",
-      userId: authorization.session.userId,
-    });
-    return createErrorResponse("DATABASE_ERROR", "Processing lines could not be loaded.", 500);
-  }
-
-  const sessionError = await confirmMasterRead(authorization.session.userId);
-  if (sessionError) return sessionError;
-
-  // A line is in use while any processing entry references it; its name is then locked and
-  // it cannot be deleted.
-  const lines = ((data ?? []) as ProcessingLineRow[]).map((row) => mapProcessingLine(row));
-
-  const response = createSuccessResponse(lines);
-  response.headers.set("Cache-Control", "private, no-store");
-  return response;
-}
-
 export async function POST(request: Request) {
   const authorization = await authorizeMasterWrite(request);
   if (authorization.error) return authorization.error;

@@ -6,13 +6,6 @@ import type {
   TransportRateTableParams,
 } from "@/types/transport-rate";
 
-export function fetchTransportRates(userId: string): Promise<TransportRate[]> {
-  return fetchClient("/api/transport-rates", {
-    cache: "no-store",
-    headers: { "X-Expected-User-Id": userId },
-  });
-}
-
 /** One page of the transport rate master table for the committed search and sort. */
 export function fetchTransportRateTable(
   userId: string,

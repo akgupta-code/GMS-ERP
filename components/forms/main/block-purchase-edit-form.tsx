@@ -7,7 +7,6 @@ import { FormContextPending } from "@/components/forms/parts/form-context-state"
 import { OperationFields } from "@/components/forms/parts/operation-fields";
 import { OperationSummary } from "@/components/forms/parts/operation-summary";
 import { RecoverableForm } from "@/components/forms/parts/recoverable-form";
-import { useMasterData } from "@/components/providers/master-data-provider";
 import { useSessionUserId } from "@/components/providers/session-user-provider";
 import { Button } from "@/components/ui/button";
 import { FieldDescription, FieldError, FieldGroup, FieldSet } from "@/components/ui/field";
@@ -59,12 +58,10 @@ function BlockPurchaseEditFields({
   onCancel,
   onSave,
 }: BlockPurchaseEditFormProps & { context: FactoryFormContext }) {
-  const { data: master } = useMasterData();
-  const { draft, error, fields, role, submit, submitting, updateNotes, updateValue } =
+  const { draft, error, fields, master, role, submit, submitting, updateNotes, updateValue } =
     useFactoryOperationForm({
       context,
       initialDraft,
-      master,
       onCancel,
       onSave,
       section: "blocks",
@@ -133,7 +130,7 @@ function BlockPurchaseEditFields({
             </div>
           </div>
         </FieldGroup>
-        <OperationSummary draft={draft} records={context.records} role={role} section="blocks" />
+        <OperationSummary draft={draft} master={master} records={context.records} role={role} section="blocks" />
       </RecoverableForm>
     </div>
   );

@@ -6,16 +6,11 @@ import {
   PagedMasterCategoryView,
 } from "@/components/admin/paged-master-category-view";
 import { DEFAULT_PAGE_SIZE } from "@/lib/factory/data";
-import type { FactoryRecords } from "@/lib/factory/factory-operations";
 import { customerToMasterRecord } from "@/lib/mappers/master-customer";
 import { useCustomerTable } from "@/queries/customers/use-customer-table";
 import type { CustomerTableParams } from "@/types/customer";
 import type { TableFilters } from "@/types/record-table";
 import type { TableSort } from "@/utils/table-sort";
-
-interface CustomerCategoryViewProps {
-  records: FactoryRecords;
-}
 
 type CustomerSortKey = NonNullable<CustomerTableParams["sort"]>;
 
@@ -60,11 +55,10 @@ function useCustomerMasterTable(
 }
 
 /** The customers master page over the paged server read. */
-export function CustomerCategoryView({ records }: CustomerCategoryViewProps) {
+export function CustomerCategoryView() {
   return (
     <PagedMasterCategoryView
       category="customers"
-      records={records}
       useTable={useCustomerMasterTable}
     />
   );

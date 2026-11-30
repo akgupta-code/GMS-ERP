@@ -12,7 +12,6 @@ import { OperationFields } from "@/components/forms/parts/operation-fields";
 import { OperationSummary } from "@/components/forms/parts/operation-summary";
 import { RecoverableForm } from "@/components/forms/parts/recoverable-form";
 import { SlabRecordSelection } from "@/components/forms/parts/slab-record-selection";
-import { useMasterData } from "@/components/providers/master-data-provider";
 import { useRole } from "@/components/providers/role-provider";
 import { useSessionUserId } from "@/components/providers/session-user-provider";
 import { DataAreaError } from "@/components/shared/data-area-error";
@@ -25,7 +24,6 @@ import { formatFactoryCode } from "@/lib/factory/factory-codes";
 import type { FactoryDraft, FactoryRecords } from "@/lib/factory/factory-operations";
 import { createFactoryFormContext, mergeLotRecords } from "@/lib/factory/form-context";
 import { getSlabPieceCode } from "@/lib/factory/slab-quick-selection";
-import type { MasterData } from "@/lib/masters/master-data";
 import { getSectionActionLabel, prepareSectionDraft } from "@/lib/shell/access";
 import { useFormDrafts } from "@/lib/stores/form-drafts";
 import { useLotFormContext } from "@/queries/lots/use-lot-form-context";
@@ -103,7 +101,6 @@ export function InventoryForm({
   const { data, error } = useLotFormContext(userId, initialDraft?.id ?? null);
   const [priceOnly, setPriceOnly] = useState(Boolean(focusQuotedPrice && initialDraft));
   const [imageBusy, setImageBusy] = useState(false);
-  const { data: master } = useMasterData();
   const { role } = useRole();
   // Read here as well as in the seed, so a create with a recovered selection waits for the rows
   // that render it instead of painting a selection the read has not described yet.
@@ -163,7 +160,6 @@ export function InventoryForm({
         focusPriceOnMount={focusPriceOnMount}
         imageBusy={imageBusy}
         initialDraft={initialDraft}
-        master={master}
         onCancel={onCancel}
         onSave={onSave}
         onSetImageBusy={setImageBusy}
@@ -216,7 +212,6 @@ interface InventoryFormFieldsProps {
   focusPriceOnMount: (form: HTMLFormElement | null) => void;
   imageBusy: boolean;
   initialDraft?: FactoryDraft;
-  master: MasterData;
   onCancel: () => void;
   onSave: (draft: FactoryDraft, context?: { requestId?: string }) => void | Promise<void>;
   onSetImageBusy: (busy: boolean) => void;
@@ -315,7 +310,6 @@ function InventoryFormBody({
   imageBusy,
   initialDraft,
   initialSelectedIds,
-  master,
   onCancel,
   onSave,
   onSetImageBusy,
@@ -391,20 +385,29 @@ function InventoryFormBody({
       }),
     [context, records]
   );
-  const { draft, error, fields, submit, update, updateLotImages, updateNotes, updateValue } =
-    useFactoryOperationForm({
-      // A create can resume a draft saved before its reference landed, so a blank id fills when the
-      // read arrives; the hook keeps any id a draft already has.
-      awaitingReference: initialDraft === undefined,
-      context: formContext,
-      initialDraft,
-      master,
-      onCancel,
-      onSave,
-      prepareDraftForSubmit,
-      section: "lots",
-      startingSlabIds,
-    });
+  const {
+    draft,
+    error,
+    fields,
+    master,
+    submit,
+    submitting,
+    update,
+    updateLotImages,
+    updateNotes,
+    updateValue,
+  } = useFactoryOperationForm({
+    // A create can resume a draft saved before its reference landed, so a blank id fills when the
+    // read arrives; the hook keeps any id a draft already has.
+    awaitingReference: initialDraft === undefined,
+    context: formContext,
+    initialDraft,
+    onCancel,
+    onSave,
+    prepareDraftForSubmit,
+    section: "lots",
+    startingSlabIds,
+  });
   const visibleDraft = prepareSectionDraft(
     role,
     "lots",
@@ -474,6 +477,7 @@ function InventoryFormBody({
             ) : null}
             <Button
               disabled={
+                submitting ||
                 imageBusy ||
                 draft.id.trim() === "" ||
                 (priceOnly && !(draft.values.quotedPrice || "").trim())
@@ -488,6 +492,7 @@ function InventoryFormBody({
       </FieldGroup>
       <OperationSummary
         draft={visibleDraft}
+        master={master}
         onSetQuotedPrice={focusPrice}
         records={records}
         role={role}

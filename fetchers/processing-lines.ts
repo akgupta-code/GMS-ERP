@@ -1,17 +1,9 @@
 import { fetchClient } from "@/lib/api-utils";
 import type {
-  ProcessingLine,
   ProcessingLineInput,
   ProcessingLineTablePage,
   ProcessingLineTableParams,
 } from "@/types/processing-line";
-
-export function fetchProcessingLines(userId: string): Promise<ProcessingLine[]> {
-  return fetchClient("/api/processing-lines", {
-    cache: "no-store",
-    headers: { "X-Expected-User-Id": userId },
-  });
-}
 
 /** One page of the processing line master table for the committed search and sort. */
 export function fetchProcessingLineTable(

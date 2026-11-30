@@ -42,7 +42,6 @@ import {
   getNextBlockCodeForQuarry,
   validateBlockNumberingConfig,
 } from "@/lib/masters/block-numbering";
-import { getProcessingConsumableIds } from "@/lib/masters/consumables";
 import {
   appliedValue,
   currentTransportRate,
@@ -58,7 +57,7 @@ import {
   type MasterData,
 } from "@/lib/masters/master-data";
 import { slabIsReserved } from "@/lib/sales/booking-stock";
-import { saleCustomerLabel, validateSaleCustomer } from "@/lib/sales/sale-customers";
+import { saleCustomerLabel } from "@/lib/sales/sale-customers";
 import { dressingSavedCutRateSchema } from "@/lib/validations/dressing";
 import { factoryFieldSchema } from "@/lib/validations/factory-field";
 import { positiveCentimetreDimensionsSchema } from "@/lib/validations/measurements";
@@ -1006,10 +1005,6 @@ export interface SaleCustomerName {
   name: string;
 }
 
-function previewSaleCustomers(data: MasterData): SaleCustomerName[] {
-  return data.customers.map((customer) => ({ id: customer.id, name: customer.values.name }));
-}
-
 function saleCustomerNameFrom(draft: FactoryDraft, customers: readonly SaleCustomerName[]): string {
   if (draft.customerId) {
     return (
@@ -1024,7 +1019,7 @@ export function operationSummary(
   draft: FactoryDraft,
   records: FactoryRecords,
   data: MasterData,
-  customers: readonly SaleCustomerName[] = previewSaleCustomers(data)
+  customers: readonly SaleCustomerName[] = []
 ): [string, string][] {
   const v = draft.values;
   switch (section) {
@@ -1295,27 +1290,6 @@ function validateProcessingScrapArea(draft: FactoryDraft, records: FactoryRecord
   return null;
 }
 
-function validateSale(draft: FactoryDraft, allowLegacyCustomers: boolean, master: MasterData) {
-  const customerError = validateSaleCustomer(draft, master.customers, allowLegacyCustomers);
-  if (customerError) {
-    return customerError;
-  }
-  if (
-    draft.selectedIds.some(
-      (id) =>
-        !draft.lines.some(
-          (line) =>
-            line.id === id &&
-            numberValue(line.values, "actual") > 0 &&
-            numberValue(line.values, "billed") > 0
-        )
-    )
-  ) {
-    return "Enter positive actual and billed measurements for every selected slab.";
-  }
-  return null;
-}
-
 const referencePattern = /^[A-Za-z0-9][A-Za-z0-9/-]*$/;
 
 function validateBlockPurchase(
@@ -1469,8 +1443,6 @@ export function validateFactoryDraftLocal(
       return validateSawingLocal(draft, records, master);
     case "processing":
       return validateProcessingLocal(draft, records, master);
-    case "sales":
-      return validateSale(draft, mode === "history", master);
     // A lot's membership, reservation and finalized-period rules compare it with other lots,
     // slabs and bookings, so `validate_lot_payload` owns them.
     default:
@@ -1715,17 +1687,12 @@ function validateProcessingLocal(
       ? null
       : "This legacy entry scrapped all slabs without processing charges. Its consumables must remain empty.";
   }
-  const eligibleIds = new Set(getProcessingConsumableIds(draft.values.stage, master.stock));
-  if (eligibleIds.size === 0) {
-    return "Add a consumable for this process stage in Master data first.";
-  }
   if (draft.lines.length === 0) {
     return "Add at least one consumable.";
   }
   for (const line of draft.lines) {
-    if (!eligibleIds.has(line.values.item)) {
-      return "Select a consumable that belongs to the selected process stage.";
-    }
+    // The picker narrows to the selected stage's consumable type and a stage change clears the
+    // rows, so a picked row is eligible by construction; the server re-checks the stored type.
     const row = processingConsumableRowSchema.safeParse(line);
     if (!row.success) {
       return row.error.issues[0]?.message ?? "Invalid consumable row.";

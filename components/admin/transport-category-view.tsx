@@ -6,16 +6,11 @@ import {
   PagedMasterCategoryView,
 } from "@/components/admin/paged-master-category-view";
 import { DEFAULT_PAGE_SIZE } from "@/lib/factory/data";
-import type { FactoryRecords } from "@/lib/factory/factory-operations";
 import { transportRateToMasterRecord } from "@/lib/mappers/master-transport-rate";
 import { useTransportRateTable } from "@/queries/transport-rates/use-transport-rate-table";
 import type { TableFilters } from "@/types/record-table";
 import type { TransportRateTableParams } from "@/types/transport-rate";
 import type { TableSort } from "@/utils/table-sort";
-
-interface TransportCategoryViewProps {
-  records: FactoryRecords;
-}
 
 type TransportSortKey = NonNullable<TransportRateTableParams["sort"]>;
 
@@ -60,11 +55,10 @@ function useTransportMasterTable(
 }
 
 /** The transport rates master page over the paged server read. */
-export function TransportCategoryView({ records }: TransportCategoryViewProps) {
+export function TransportCategoryView() {
   return (
     <PagedMasterCategoryView
       category="transport"
-      records={records}
       useTable={useTransportMasterTable}
     />
   );

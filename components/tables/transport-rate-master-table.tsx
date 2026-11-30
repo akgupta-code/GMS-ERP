@@ -1,7 +1,5 @@
 "use client";
 
-import { useCallback } from "react";
-import { useMasterData } from "@/components/providers/master-data-provider";
 import { Table, TableRow } from "@/components/tables/shared/customizable-table";
 import { MasterActions } from "@/components/tables/shared/master-actions";
 import { MasterEmptyState } from "@/components/tables/shared/master-empty-state";
@@ -20,7 +18,6 @@ import type { MasterTableInput } from "@/types/master-table";
 interface TransportRateMasterTableProps extends MasterTableInput {}
 
 export function TransportRateMasterTable({
-  data,
   loadError = null,
   loading = false,
   onDelete,
@@ -28,6 +25,7 @@ export function TransportRateMasterTable({
   onJumpToPage,
   onNextPage,
   onPageSizeChange,
+  onRetry,
   onPreviousPage,
   onToggleSort,
   page,
@@ -41,8 +39,6 @@ export function TransportRateMasterTable({
   visible,
 }: TransportRateMasterTableProps) {
   const config = masterConfig.transport;
-  const source = useMasterData();
-  const retry = useCallback(() => source.retry("transport"), [source]);
   const columns = config.fields.length + 1;
   return (
     <>
@@ -73,11 +69,11 @@ export function TransportRateMasterTable({
             colSpan={columns}
             loadError={loadError}
             loading={loading}
-            onRetry={retry}
+            onRetry={onRetry}
           >
             {visible.map((record) => {
-              const used = source.isUsed("transport", record);
-              const label = masterRecordLabel("transport", record, data);
+              const used = record.used === true;
+              const label = masterRecordLabel("transport", record);
               return (
                 <TableRow key={record.id}>
                   {config.fields.map((field, index) => (
@@ -89,7 +85,7 @@ export function TransportRateMasterTable({
                       )}
                       key={field.key}
                     >
-                      {masterFieldText(field, record, data)}
+                      {masterFieldText(field, record)}
                     </TableCell>
                   ))}
                   <TableCell className="py-2.5 pr-4">
@@ -131,13 +127,13 @@ export function TransportRateMasterTable({
         )}
       </div>
       <div className="erp-mobile-only erp-mobile-records">
-        <MasterMobileBody loadError={loadError} loading={loading} onRetry={retry}>
+        <MasterMobileBody loadError={loadError} loading={loading} onRetry={onRetry}>
           {visible.length === 0 ? (
             <MasterEmptyState category="transport" hasSearch={Boolean(query)} />
           ) : (
             visible.map((record) => {
-              const used = source.isUsed("transport", record);
-              const label = masterRecordLabel("transport", record, data);
+              const used = record.used === true;
+              const label = masterRecordLabel("transport", record);
               return (
                 <article className="flex flex-col gap-3 border bg-card p-4" key={record.id}>
                   <div className="flex items-center justify-between gap-2">
@@ -149,7 +145,7 @@ export function TransportRateMasterTable({
                       .map((field) => (
                         <div key={field.key}>
                           <dt className="text-muted-foreground text-xs">{field.label}</dt>
-                          <dd className="mt-1">{masterFieldText(field, record, data)}</dd>
+                          <dd className="mt-1">{masterFieldText(field, record)}</dd>
                         </div>
                       ))}
                   </dl>

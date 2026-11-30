@@ -673,7 +673,7 @@ export function mapFactoryRecords(
             length: slab.length,
             notes: slab.notes,
             piece: job.pieceCode,
-            quarry: job.quarryName,
+            quarry: slab.quarryId ?? job.quarryName,
             stage: slab.stage,
             thickness: slab.thickness,
             width: slab.height,

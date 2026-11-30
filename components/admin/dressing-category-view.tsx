@@ -6,16 +6,11 @@ import {
   PagedMasterCategoryView,
 } from "@/components/admin/paged-master-category-view";
 import { DEFAULT_PAGE_SIZE } from "@/lib/factory/data";
-import type { FactoryRecords } from "@/lib/factory/factory-operations";
 import { dressingMachineToMasterRecord } from "@/lib/mappers/master-dressing-machine";
 import { useDressingMachineTable } from "@/queries/dressing-machines/use-dressing-machine-table";
 import type { DressingMachineTableParams } from "@/types/dressing-machine";
 import type { TableFilters } from "@/types/record-table";
 import type { TableSort } from "@/utils/table-sort";
-
-interface DressingCategoryViewProps {
-  records: FactoryRecords;
-}
 
 type DressingSortKey = NonNullable<DressingMachineTableParams["sort"]>;
 
@@ -63,11 +58,10 @@ function useDressingMasterTable(
 }
 
 /** The dressing machines master page over the paged server read. */
-export function DressingCategoryView({ records }: DressingCategoryViewProps) {
+export function DressingCategoryView() {
   return (
     <PagedMasterCategoryView
       category="dressing"
-      records={records}
       useTable={useDressingMasterTable}
     />
   );

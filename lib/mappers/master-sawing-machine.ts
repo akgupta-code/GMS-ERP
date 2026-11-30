@@ -5,17 +5,19 @@ import type { SawingMachine, SawingMachineInput } from "@/types/sawing-machine";
 export function sawingMachineToMasterRecord(machine: SawingMachine): MasterRecord {
   return {
     id: machine.id,
+    used: machine.usage.used,
     values: { area: machine.area, name: machine.name },
+    version: machine.version,
   };
 }
 
 export function masterRecordToSawingMachineInput(
   record: MasterRecord,
-  existing: SawingMachine | undefined
+  original?: MasterRecord
 ): SawingMachineInput {
   return {
     area: record.values.area,
-    expectedVersion: existing?.version ?? null,
+    expectedVersion: original?.version ?? null,
     name: record.values.name,
   };
 }

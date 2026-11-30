@@ -2,7 +2,6 @@
 
 import { type ChangeEvent, type FormEvent, useCallback, useState } from "react";
 import { CustomerContactFields } from "@/components/forms/fields/customer-contact-fields";
-import { useMasterData } from "@/components/providers/master-data-provider";
 import { useRole } from "@/components/providers/role-provider";
 import { Button } from "@/components/ui/button";
 import {
@@ -15,8 +14,8 @@ import {
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { useMasterRecordMutations } from "@/hooks/use-master-record-mutations";
 import { createRecordId } from "@/lib/factory/create-record-id";
-import type { FactoryRecords } from "@/lib/factory/factory-operations";
 import type { CustomerContact } from "@/lib/masters/customers";
 import type { MasterRecord } from "@/lib/masters/master-data";
 
@@ -26,12 +25,11 @@ export function CustomerRecordForm({
   onCancel,
 }: {
   record?: MasterRecord;
-  records: FactoryRecords;
   onSave: (record: MasterRecord) => void;
   onCancel: () => void;
 }) {
   const { role } = useRole();
-  const source = useMasterData();
+  const mutations = useMasterRecordMutations("customers");
   const [values, setValues] = useState<Record<string, string>>(() => ({
     agencyName: "",
     customerType: "direct",
@@ -41,7 +39,7 @@ export function CustomerRecordForm({
   const [contacts, setContacts] = useState<CustomerContact[]>(record?.contacts ?? []);
   const [error, setError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
-  const inUse = Boolean(record && source.isUsed("customers", record));
+  const inUse = Boolean(record?.used);
   const changeInput = useCallback((event: ChangeEvent<HTMLInputElement>) => {
     const { name, value } = event.target;
     setValues((current) => ({ ...current, [name]: value }));
@@ -67,9 +65,7 @@ export function CustomerRecordForm({
       const nextRecord = { contacts, id: record?.id ?? createRecordId(), values };
       setIsSaving(true);
       try {
-        const result = await source.saveRecord("customers", nextRecord, {
-          existing: Boolean(record),
-        });
+        const result = await mutations.save(nextRecord, record);
         if ("error" in result) {
           setError(result.error);
           return;
@@ -79,7 +75,7 @@ export function CustomerRecordForm({
         setIsSaving(false);
       }
     },
-    [contacts, isSaving, onSave, record, role, source, values]
+    [contacts, isSaving, mutations, onSave, record, role, values]
   );
   return (
     <form className="flex min-h-0 flex-1 flex-col" onSubmit={submit}>

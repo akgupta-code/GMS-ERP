@@ -1,12 +1,33 @@
 "use client";
 
-import { type ReactNode, useCallback, useMemo } from "react";
+import { type ReactNode, useCallback } from "react";
 import { MasterCreateAction } from "@/components/forms/fields/master-create-action";
+import { MasterOptionSelect } from "@/components/forms/fields/master-option-select";
 import { OperationInput } from "@/components/forms/fields/operation-input";
-import { useMasterData } from "@/components/providers/master-data-provider";
 import { useRole } from "@/components/providers/role-provider";
-import type { FactoryRecords, OperationField } from "@/lib/factory/factory-operations";
-import type { MasterRecord } from "@/lib/masters/master-data";
+import type { OperationField } from "@/lib/factory/factory-operations";
+import type { MasterCategory, MasterRecord } from "@/lib/masters/master-data";
+import type { MasterOptionKind } from "@/types/master-option";
+
+/** The option kind a master-backed operation field reads, or null for a category with no picker. */
+function optionKind(category: MasterCategory): MasterOptionKind | null {
+  switch (category) {
+    case "quarries":
+      return "quarry";
+    case "carriers":
+      return "carrier";
+    case "dressing":
+      return "dressing";
+    case "sawing":
+      return "sawing";
+    case "processing":
+      return "processing";
+    case "stock":
+      return "consumable";
+    default:
+      return null;
+  }
+}
 
 interface MasterOperationInputProps {
   disabled?: boolean;
@@ -15,7 +36,8 @@ interface MasterOperationInputProps {
   field: OperationField;
   fixedValues?: Record<string, string>;
   onChange: (key: string, value: string, label?: string) => void;
-  records: FactoryRecords;
+  /** The chosen option's display text, so the trigger shows it before its page is loaded. */
+  selectedLabel?: string | null;
   /** A caller's control that replaces a source field's list. */
   sourceControl?: ReactNode;
   unit?: string;
@@ -29,33 +51,43 @@ export function MasterOperationInput({
   excludedOptions,
   fixedValues,
   onChange,
-  records,
+  selectedLabel = null,
   sourceControl,
   unit,
   value,
 }: MasterOperationInputProps) {
   const { role } = useRole();
-  const { data } = useMasterData();
+  const kind = field.master ? optionKind(field.master) : null;
   const created = useCallback(
     (record: MasterRecord) => onChange(field.key, record.id, record.values.name),
     [field.key, onChange]
   );
-  // A master field's rows carry the id the draft stores and the name it shows; the value never
-  // leaves Master data as a name, so a rename cannot invalidate a saved draft.
-  const optionItems = useMemo(() => {
-    if (!field.master) return;
-    return data[field.master]
-      .filter((record) => field.master !== "stock" || record.values.type === fixedValues?.type)
-      .filter((record) => !excludedOptions?.includes(record.id))
-      .map((record) => ({ label: record.values.name, value: record.id }));
-  }, [data, excludedOptions, field.master, fixedValues?.type]);
+  const select = useCallback(
+    (next: string, label: string) => onChange(field.key, next, label),
+    [field.key, onChange]
+  );
+  const control =
+    kind === null ? undefined : (
+      <MasterOptionSelect
+        disabled={disabled}
+        exclude={excludedOptions}
+        id={`factory-${field.key}`}
+        kind={kind}
+        label={field.label}
+        onChange={select}
+        selectedLabel={selectedLabel}
+        type={field.master === "stock" ? fixedValues?.type : null}
+        value={value}
+      />
+    );
   return (
     <OperationInput
+      control={control}
       disabled={disabled}
       displayDecimalPlaces={displayDecimalPlaces}
       field={{
         ...field,
-        optionItems: optionItems ?? field.optionItems,
+        optionItems: undefined,
         options: field.master ? undefined : field.options,
       }}
       labelAction={
@@ -64,7 +96,6 @@ export function MasterOperationInput({
             category={field.master}
             fixedValues={fixedValues}
             onCreated={created}
-            records={records}
           />
         ) : undefined
       }

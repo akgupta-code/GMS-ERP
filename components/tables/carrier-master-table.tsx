@@ -1,7 +1,5 @@
 "use client";
 
-import { useCallback } from "react";
-import { useMasterData } from "@/components/providers/master-data-provider";
 import { Table, TableRow } from "@/components/tables/shared/customizable-table";
 import { MasterActions } from "@/components/tables/shared/master-actions";
 import { MasterEmptyState } from "@/components/tables/shared/master-empty-state";
@@ -20,7 +18,6 @@ import type { MasterTableInput } from "@/types/master-table";
 interface CarrierMasterTableProps extends MasterTableInput {}
 
 export function CarrierMasterTable({
-  data,
   loadError = null,
   loading = false,
   onDelete,
@@ -42,9 +39,6 @@ export function CarrierMasterTable({
   visible,
 }: CarrierMasterTableProps) {
   const config = masterConfig.carriers;
-  const source = useMasterData();
-  const sourceRetry = useCallback(() => source.retry("carriers"), [source]);
-  const retry = onRetry ?? sourceRetry;
   const columns = config.fields.length + 1;
   return (
     <>
@@ -75,11 +69,11 @@ export function CarrierMasterTable({
             colSpan={columns}
             loadError={loadError}
             loading={loading}
-            onRetry={retry}
+            onRetry={onRetry}
           >
             {visible.map((record) => {
-              const used = source.isUsed("carriers", record);
-              const label = masterRecordLabel("carriers", record, data);
+              const used = record.used === true;
+              const label = masterRecordLabel("carriers", record);
               return (
                 <TableRow key={record.id}>
                   {config.fields.map((field, index) => (
@@ -91,7 +85,7 @@ export function CarrierMasterTable({
                       )}
                       key={field.key}
                     >
-                      {masterFieldText(field, record, data)}
+                      {masterFieldText(field, record)}
                     </TableCell>
                   ))}
                   <TableCell className="py-2.5 pr-4">
@@ -133,13 +127,13 @@ export function CarrierMasterTable({
         )}
       </div>
       <div className="erp-mobile-only erp-mobile-records">
-        <MasterMobileBody loadError={loadError} loading={loading} onRetry={retry}>
+        <MasterMobileBody loadError={loadError} loading={loading} onRetry={onRetry}>
           {visible.length === 0 ? (
             <MasterEmptyState category="carriers" hasSearch={Boolean(query)} />
           ) : (
             visible.map((record) => {
-              const used = source.isUsed("carriers", record);
-              const label = masterRecordLabel("carriers", record, data);
+              const used = record.used === true;
+              const label = masterRecordLabel("carriers", record);
               return (
                 <article className="flex flex-col gap-3 border bg-card p-4" key={record.id}>
                   <div className="flex items-center justify-between gap-2">
@@ -151,7 +145,7 @@ export function CarrierMasterTable({
                       .map((field) => (
                         <div key={field.key}>
                           <dt className="text-muted-foreground text-xs">{field.label}</dt>
-                          <dd className="mt-1">{masterFieldText(field, record, data)}</dd>
+                          <dd className="mt-1">{masterFieldText(field, record)}</dd>
                         </div>
                       ))}
                   </dl>

@@ -43,7 +43,7 @@ export function mapFormSlabRows(rows: FormSlabRow[]): FactoryRecord[] {
           ...(isLotMember ? { lot: slab.lotCode ?? "" } : {}),
           notes: slab.notes,
           piece: slab.pieceCode,
-          quarry: slab.quarryName,
+          quarry: slab.quarryId,
           stage: slab.stage,
           thickness: slab.thickness,
           width: slab.height,
@@ -65,7 +65,7 @@ export function mapFormProcessingEntry(row: FormProcessingEntryRow): FactoryReco
     id: line.lineKey,
     labels: { item: line.item },
     values: {
-      item: line.item,
+      item: line.consumableId,
       processedArea: line.processedArea,
       // A non-admin never receives the frozen rate; the shared cost surfaces are hidden.
       ...(line.appliedRate === null ? {} : { appliedRate: line.appliedRate }),
@@ -87,7 +87,7 @@ export function mapFormProcessingEntry(row: FormProcessingEntryRow): FactoryReco
       scrapReason: row.scrapReason,
       selectedIds: row.slabCodes,
       values: {
-        machine: row.machineName,
+        machine: row.lineId,
         notes: row.notes,
         stage: row.stage,
         started: row.startedAt,

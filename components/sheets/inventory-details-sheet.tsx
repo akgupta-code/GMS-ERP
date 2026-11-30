@@ -10,7 +10,6 @@ import {
 } from "lucide-react";
 import { useCallback } from "react";
 import { LotImageDialog } from "@/components/modals/lot-image-dialog";
-import { useMasterData } from "@/components/providers/master-data-provider";
 import { useRole } from "@/components/providers/role-provider";
 import { useSessionUserId } from "@/components/providers/session-user-provider";
 import { DataAreaError } from "@/components/shared/data-area-error";
@@ -37,6 +36,7 @@ import {
 import { Separator } from "@/components/ui/separator";
 import { SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { useRecordDetailView } from "@/hooks/use-record-detail-view";
+import { useDraftMasters } from "@/hooks/use-draft-masters";
 import { type FactoryRecord, sectionConfig } from "@/lib/factory/data";
 import { formatFactoryCode } from "@/lib/factory/factory-codes";
 import {
@@ -282,7 +282,7 @@ function InventoryDetails({
   onMoveSlabs,
 }: InventoryDetailsProps) {
   const { role } = useRole();
-  const { data: master } = useMasterData();
+  const master = useDraftMasters("lots", record?.operation);
   const userId = useSessionUserId();
   const code = reference ?? record?.id;
   const detailQuery = useLotDetail(userId, code);

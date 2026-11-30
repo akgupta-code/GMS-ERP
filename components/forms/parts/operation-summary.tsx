@@ -1,15 +1,17 @@
 "use client";
 
 import { InventoryLotSummary } from "@/components/forms/parts/inventory-lot-summary";
-import { useMasterData } from "@/components/providers/master-data-provider";
 import { SummaryValues } from "@/components/shared/summary-values";
 import type { FactorySectionId } from "@/lib/factory/data";
 import type { FactoryDraft, FactoryRecords } from "@/lib/factory/factory-operations";
+import type { MasterData } from "@/lib/masters/master-data";
 import { type AccessRole, getSectionSummary } from "@/lib/shell/access";
 import { getOperationSummaryGroups } from "@/utils/operation-summary-groups";
 
 interface OperationSummaryProps {
   draft: FactoryDraft;
+  /** The master rows this draft names, read on demand. */
+  master: MasterData;
   onSetQuotedPrice?: () => void;
   records: FactoryRecords;
   role: AccessRole;
@@ -18,16 +20,17 @@ interface OperationSummaryProps {
 
 export function OperationSummary({
   draft,
+  master,
   onSetQuotedPrice,
   records,
   role,
   section,
 }: OperationSummaryProps) {
-  const { data: master } = useMasterData();
   if (section === "lots")
     return (
       <InventoryLotSummary
         draft={draft}
+        master={master}
         onSetQuotedPrice={onSetQuotedPrice}
         records={records}
         role={role}

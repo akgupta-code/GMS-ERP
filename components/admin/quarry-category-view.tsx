@@ -6,16 +6,11 @@ import {
   PagedMasterCategoryView,
 } from "@/components/admin/paged-master-category-view";
 import { DEFAULT_PAGE_SIZE } from "@/lib/factory/data";
-import type { FactoryRecords } from "@/lib/factory/factory-operations";
 import { quarryToMasterRecord } from "@/lib/mappers/master-quarry";
 import { useQuarryTable } from "@/queries/quarries/use-quarry-table";
 import type { QuarryTableParams } from "@/types/quarry";
 import type { TableFilters } from "@/types/record-table";
 import type { TableSort } from "@/utils/table-sort";
-
-interface QuarryCategoryViewProps {
-  records: FactoryRecords;
-}
 
 type QuarrySortKey = NonNullable<QuarryTableParams["sort"]>;
 
@@ -60,15 +55,13 @@ function useQuarryMasterTable(
 }
 
 /**
- * The quarries master page over the paged server read. Usage flags, colour locks and the
- * numbering lock still come from the provider's full list, because the shared form and table
- * read them there.
+ * The quarries master page over the paged server read. Its rows carry the usage flags, the
+ * in-use colour ids and the allocated years the form and table lock with.
  */
-export function QuarryCategoryView({ records }: QuarryCategoryViewProps) {
+export function QuarryCategoryView() {
   return (
     <PagedMasterCategoryView
       category="quarries"
-      records={records}
       useTable={useQuarryMasterTable}
     />
   );
