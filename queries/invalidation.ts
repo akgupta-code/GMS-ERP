@@ -554,14 +554,35 @@ const WRITE_READS = {
 } satisfies Record<WriteKind, readonly ReadName[]>;
 
 /**
+ * Reads whose cached rows a form acts on, not just shows. A processing save can leave the overview
+ * covering the form (so it is not "active"), and its pending cards then open a new entry with the
+ * stage and slabs they were read with; if those are the pre-save rows, the form opens on a stage the
+ * save already emptied. These reads are refetched even while unmounted, before the save resolves.
+ */
+const REFETCH_READS: Partial<Record<WriteKind, readonly ReadName[]>> = {
+  processing: ["processingOverview"],
+};
+
+/**
  * Invalidate the reads `write` can change. The default `refetchType` (`"active"`) is kept, so a
- * page or sheet that is not on screen is marked stale and read again when it opens.
+ * page or sheet that is not on screen is marked stale and read again when it opens; the reads in
+ * `REFETCH_READS` are read again at once even when no page holds them.
  */
 export async function invalidateWrite(
   queryClient: QueryClient,
   write: WriteKind,
   userId: string
 ): Promise<void> {
-  const keys = WRITE_READS[write].flatMap<QueryKey>((read) => READ_KEYS[read](userId));
-  await Promise.all(keys.map((queryKey) => queryClient.invalidateQueries({ queryKey })));
+  const refetch = new Set<ReadName>(REFETCH_READS[write] ?? []);
+  const keys = WRITE_READS[write].flatMap<{ queryKey: QueryKey; refetchType: "active" | "all" }>(
+    (read) => {
+      const refetchType = refetch.has(read) ? "all" : "active";
+      return READ_KEYS[read](userId).map((queryKey) => ({ queryKey, refetchType }));
+    }
+  );
+  await Promise.all(
+    keys.map(({ queryKey, refetchType }) =>
+      queryClient.invalidateQueries({ queryKey, refetchType })
+    )
+  );
 }
