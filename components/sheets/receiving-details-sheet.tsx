@@ -92,6 +92,7 @@ function ReceivingDetails({ record, reference, onEdit }: ReceivingDetailsProps) 
   const details: DetailRow[] = [
     ["Source quarry", view.quarryName],
     ["Carrier", view.carrierName],
+    ["Vehicle No.", view.vehicleNo],
     ["Transport charge", view.transportCharge],
   ];
 

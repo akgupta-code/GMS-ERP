@@ -56,6 +56,34 @@ function isFieldRequired(field: OperationField, disabled: boolean) {
   return !(field.optional || disabled);
 }
 
+/** Free text is capped at 100 characters unless the field names its own limit. */
+function getTextMaxLength(field: OperationField): number | undefined {
+  return field.maxLength ?? (field.type ? undefined : 100);
+}
+
+/** A field that opts into capitals shows and stores its value uppercase; others pass through. */
+function applyCase(uppercase: boolean | undefined, text: string): string {
+  return uppercase ? text.toUpperCase() : text;
+}
+
+/**
+ * Uppercasing can rewrite the value the caret sits in, and a controlled input then moves the caret
+ * to the end. The caret keeps its distance from the end, measured on the rewritten value.
+ */
+function keepCaretFromEnd(input: HTMLInputElement, raw: string, next: string) {
+  const caret = input.selectionStart;
+  if (caret === null || raw === next) {
+    return;
+  }
+  const distanceFromEnd = raw.length - caret;
+  queueMicrotask(() => {
+    if (input.isConnected) {
+      const position = Math.max(0, next.length - distanceFromEnd);
+      input.setSelectionRange(position, position);
+    }
+  });
+}
+
 /** The id a field's label points at; a source control the caller renders uses it too. */
 export function getOperationFieldId(fieldKey: string): string {
   return `factory-${fieldKey}`;
@@ -235,13 +263,15 @@ export function OperationInput({
   );
   const handleInput = useCallback(
     (event: ChangeEvent<HTMLInputElement>) => {
-      const next = event.target.value;
+      const raw = event.target.value;
+      const next = applyCase(field.uppercase, raw);
+      keepCaretFromEnd(event.target, raw, next);
       if (displayDecimalPlaces !== undefined) {
         setEditingValue(next);
       }
       onChange(field.key, next);
     },
-    [displayDecimalPlaces, field.key, onChange]
+    [displayDecimalPlaces, field.key, field.uppercase, onChange]
   );
   const roundInput = useCallback(() => {
     setEditingValue(null);
@@ -254,17 +284,18 @@ export function OperationInput({
   const isDisabled = Boolean(disabled) || noOptions;
   const inputProps = {
     "aria-describedby": describedBy,
+    autoCapitalize: field.uppercase ? "characters" : undefined,
     disabled: isDisabled,
     id,
     inputMode: getInputMode(field),
-    maxLength: field.type ? undefined : 100,
+    maxLength: getTextMaxLength(field),
     min: field.key === "kerf" ? 0 : 0.001,
     onBlur: roundInput,
     onChange: handleInput,
     required: isFieldRequired(field, isDisabled),
     step: field.type === "number" ? "any" : undefined,
     type: field.type ?? "text",
-    value: displayValue,
+    value: applyCase(field.uppercase, displayValue),
   };
   const hasPicker = field.type === "date" || field.type === "datetime-local";
 

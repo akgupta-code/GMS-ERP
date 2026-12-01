@@ -23,6 +23,8 @@ export interface Receipt {
   /** Exact decimal text; null when the reader is not an admin (delivery cost is admin-only). */
   transportCharge: string | null;
   updatedAt: string;
+  /** The uppercase vehicle number; absent on reads that do not carry the column. */
+  vehicleNo?: string | null;
   version: number;
 }
 
@@ -50,6 +52,8 @@ export interface ReceiptTableRow {
   receivedAt: string;
   /** Frozen delivery charge as exact decimal text; null for a non-admin reader. */
   transportCharge: string | null;
+  /** The uppercase vehicle number, null when none was entered. */
+  vehicleNo: string | null;
   /** Summed actual volume in m³ as exact decimal text; null while any block is unmeasured. */
   volume: string | null;
 }
@@ -98,6 +102,8 @@ export interface ReceiptDetail {
   receivedAt: string;
   /** Frozen delivery charge as exact decimal text; null for a non-admin reader. */
   transportCharge: string | null;
+  /** The uppercase vehicle number, null when none was entered. */
+  vehicleNo: string | null;
   /** Summed received volume in m³ as double text; null while any line is unmeasured. */
   volume: string | null;
 }

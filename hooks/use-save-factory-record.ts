@@ -168,6 +168,7 @@ export function useSaveFactoryRecord() {
         notes: draftText(draft.values, "notes"),
         quarryId,
         receivedAt: draft.values.received,
+        vehicleNo: draftText(draft.values, "vehicleNo"),
       };
       try {
         if (editingId) {

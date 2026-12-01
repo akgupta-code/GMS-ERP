@@ -21,6 +21,7 @@ export interface ReceiptReadRow {
   received_at: string;
   transport_charge: string | null;
   updated_at: string;
+  vehicle_no?: string | null;
   version: number;
 }
 
@@ -36,6 +37,8 @@ export function receiptToPayload(input: ReceiptCreateInput | ReceiptUpdateInput)
     notes: input.notes,
     quarry_id: input.quarryId,
     received_at: input.receivedAt,
+    // An omitted key leaves the stored number alone on update (see the database migration).
+    ...(input.vehicleNo === undefined ? {} : { vehicle_no: input.vehicleNo }),
   };
 }
 
@@ -70,6 +73,7 @@ export function groupReceipts(rows: ReceiptReadRow[]): {
         receivedAt: row.received_at,
         transportCharge: row.transport_charge,
         updatedAt: row.updated_at,
+        ...(row.vehicle_no === undefined ? {} : { vehicleNo: row.vehicle_no }),
         version: row.version,
       };
       receipts.set(row.receipt_id, receipt);
@@ -107,6 +111,7 @@ export interface ReceiptTableReadRow {
   received_at: string;
   total_count: number;
   transport_charge: string | null;
+  vehicle_no: string | null;
   volume: string | null;
 }
 
@@ -132,6 +137,7 @@ export function mapReceiptTableRows(rows: ReceiptTableReadRow[]): ReceiptTableRo
     receiptId: row.receipt_id,
     receivedAt: row.received_at,
     transportCharge: row.transport_charge,
+    vehicleNo: row.vehicle_no,
     volume: row.volume,
   }));
 }

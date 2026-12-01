@@ -26,6 +26,7 @@ const detailSchema = z.object({
   receipt_number: z.number().int(),
   received_at: z.string(),
   transport_charge: z.string().nullable(),
+  vehicle_no: z.string().nullable(),
   volume: z.string().nullable(),
 });
 
@@ -115,6 +116,7 @@ export async function GET(request: Request, { params }: ReceiptDetailRouteContex
       receiptNumber: detail.receipt_number,
       receivedAt: detail.received_at,
       transportCharge: detail.transport_charge,
+      vehicleNo: detail.vehicle_no,
       volume: detail.volume,
     })
   );

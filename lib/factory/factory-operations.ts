@@ -1,6 +1,7 @@
 import { format } from "date-fns";
 import { PROCESSING_STAGES } from "@/constants/consumables";
 import { MILLISECONDS_PER_HOUR } from "@/constants/date-time";
+import { FACTORY_VEHICLE_NO_MAX_LENGTH } from "@/constants/factory-form";
 import {
   CUBIC_CENTIMETRES_PER_CUBIC_METRE,
   VOLUME_TOLERANCE_CUBIC_METRES,
@@ -128,6 +129,8 @@ export interface OperationField {
   key: string;
   label: string;
   master?: MasterCategory;
+  /** The longest value a free-text field accepts (its input's `maxLength`). */
+  maxLength?: number;
   optional?: boolean;
   optionGroups?: { label: string; options: readonly string[] }[];
   /** Ready-made rows for a list the caller reads itself; they replace `options` when given. */
@@ -135,6 +138,8 @@ export interface OperationField {
   options?: readonly string[];
   source?: "blocks" | "pieces" | "lots" | "dressing";
   type?: "number" | "date" | "datetime-local";
+  /** Shows and stores a free-text value in capitals as it is typed or pasted. */
+  uppercase?: boolean;
 }
 export interface FactoryStage {
   action: string;
@@ -170,11 +175,24 @@ export const factoryStages: FactoryStage[] = [
   },
   {
     action: "Receive blocks",
-    columns: ["Block codes", "Source quarry", "Actual received volume", "Transport charge"],
+    columns: [
+      "Block codes",
+      "Source quarry",
+      "Vehicle No.",
+      "Actual received volume",
+      "Transport charge",
+    ],
     fields: [
       { key: "quarry", label: "Source quarry", master: "quarries" },
       { key: "carrier", label: "Carrier", master: "carriers" },
       { key: "received", label: "Received date + time", type: "datetime-local" },
+      {
+        key: "vehicleNo",
+        label: "Vehicle No.",
+        maxLength: FACTORY_VEHICLE_NO_MAX_LENGTH,
+        optional: true,
+        uppercase: true,
+      },
     ],
     label: "Blocks Received",
     section: "receiving",

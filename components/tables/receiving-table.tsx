@@ -87,6 +87,9 @@ function columnValue(label: string, row: ReceiptTableRow): string {
   if (label === "Source quarry") {
     return row.quarryName;
   }
+  if (label === "Vehicle No.") {
+    return row.vehicleNo ?? "—";
+  }
   if (label === "Actual received volume") {
     return volumeText(row);
   }

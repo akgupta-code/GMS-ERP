@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { FACTORY_VEHICLE_NO_MAX_LENGTH } from "@/constants/factory-form";
 import { DIMENSION_PATTERN, MAX_DECIMAL_LENGTH } from "@/lib/validations/decimal";
 
 const RECEIVED_AT_PATTERN = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/;
@@ -22,6 +23,18 @@ const notes = z
 
 const receivedAt = z.string().regex(RECEIVED_AT_PATTERN, "Enter a valid received date + time.");
 
+// Optional and free text: trimmed and uppercased; an empty value is stored as no number.
+const vehicleNo = z
+  .string()
+  .trim()
+  .refine(
+    (value) => Array.from(value).length <= FACTORY_VEHICLE_NO_MAX_LENGTH,
+    `Keep the Vehicle No. within ${FACTORY_VEHICLE_NO_MAX_LENGTH} characters.`
+  )
+  .transform((value) => (value === "" ? null : value.toUpperCase()))
+  .nullable()
+  .optional();
+
 const line = z.strictObject({
   blockCode: z.string().regex(BLOCK_CODE_PATTERN, "Select a valid block code."),
   height: dimension,
@@ -35,6 +48,7 @@ const common = {
   notes,
   quarryId: uuid,
   receivedAt,
+  vehicleNo,
 };
 
 export const receiptCreateSchema = z.strictObject({

@@ -21,7 +21,7 @@ const employeeFieldKeys: Record<FactorySectionId, readonly string[]> = {
   lots: ["lotName", "stocked"],
   pieces: ["block", "dressed", "machine", "cuts"],
   processing: ["stage", "started", "machine"],
-  receiving: ["quarry", "carrier", "received"],
+  receiving: ["quarry", "carrier", "received", "vehicleNo"],
   sales: ["lot", "sold"],
   sawing: ["piece", "machine", "in", "out", "thickness", "kerf", "length", "width", "count"],
   slabs: ["length", "width", "thickness"],
@@ -62,7 +62,13 @@ const employeeSummaryLabels: Record<FactorySectionId, readonly string[]> = {
     "Dressing wastage",
   ],
   processing: ["Slab UINs", "Process stage", "Consumables", "Good slabs", "Scrapped slabs"],
-  receiving: ["Block codes", "Source quarry", "Received date + time", "Actual received volume"],
+  receiving: [
+    "Block codes",
+    "Source quarry",
+    "Received date + time",
+    "Vehicle No.",
+    "Actual received volume",
+  ],
   sales: [
     "Sale booking",
     "Lots",

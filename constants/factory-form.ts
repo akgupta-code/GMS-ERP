@@ -7,6 +7,7 @@ export const COLOR_OPERATION_FIELD: OperationField = {
 
 export const FACTORY_NOTES_MAX_LENGTH = 1000;
 export const FACTORY_NOTES_ROWS = 3;
+export const FACTORY_VEHICLE_NO_MAX_LENGTH = 20;
 
 export const DRESSING_PIECE_FIELDS: OperationField[] = [
   { key: "length", label: "Length (cm)", type: "number" },

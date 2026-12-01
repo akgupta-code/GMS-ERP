@@ -31,6 +31,8 @@ export interface ReceiptDetailView {
   receivedAt?: string;
   /** `money` text, or `—` when the reader may not see the delivery charge. */
   transportCharge?: string;
+  /** The vehicle number, or `—` when none was entered. */
+  vehicleNo?: string;
   /** The summary card's text: the volume, or the pending marker. */
   volumeText?: string;
 }
@@ -79,6 +81,7 @@ export function receiptDetailView(detail: ReceiptDetail): ReceiptDetailView {
     quarryName: detail.quarryName,
     receivedAt: formatDisplayDateTime(detail.receivedAt),
     transportCharge: detail.transportCharge === null ? "—" : money(Number(detail.transportCharge)),
+    vehicleNo: detail.vehicleNo ?? "—",
     volumeText: detail.measured ? volumeText(detail.volume) : "Pending measurement",
   };
 }
@@ -95,6 +98,7 @@ export function receiptPreview(row: ReceiptTableRow): ReceiptDetailView {
     quarryName: row.quarryName,
     receivedAt: formatDisplayDateTime(row.receivedAt),
     transportCharge: row.transportCharge === null ? "—" : money(Number(row.transportCharge)),
+    vehicleNo: row.vehicleNo ?? "—",
     volumeText: volumeText(row.volume),
   };
 }

@@ -563,6 +563,7 @@ export function mapFactoryRecords(
           notes: receipt.notes,
           quarry: receipt.quarryId,
           received: receipt.receivedAt,
+          ...(receipt.vehicleNo === undefined ? {} : { vehicleNo: receipt.vehicleNo ?? "" }),
           ...(receipt.transportCharge === null
             ? {}
             : { appliedTransportRate: receipt.transportCharge }),

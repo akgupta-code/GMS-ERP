@@ -34,6 +34,7 @@ const receiptTableRowSchema = z.object({
   received_at: z.string(),
   total_count: z.number().int().nonnegative(),
   transport_charge: z.string().nullable(),
+  vehicle_no: z.string().nullable(),
   volume: z.string().nullable(),
 });
 
