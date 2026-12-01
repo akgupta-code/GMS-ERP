@@ -12,6 +12,10 @@ import type { DressingMachineTableParams } from "@/types/dressing-machine";
 import type { TableFilters } from "@/types/record-table";
 import type { TableSort } from "@/utils/table-sort";
 
+const SORT_IDS = ["name", "rate"] as const satisfies readonly NonNullable<
+  DressingMachineTableParams["sort"]
+>[];
+
 type DressingSortKey = NonNullable<DressingMachineTableParams["sort"]>;
 
 function sortColumn(sort: TableSort | null): DressingMachineTableParams["sort"] {
@@ -62,6 +66,7 @@ export function DressingCategoryView() {
   return (
     <PagedMasterCategoryView
       category="dressing"
+      sortIds={SORT_IDS}
       useTable={useDressingMasterTable}
     />
   );

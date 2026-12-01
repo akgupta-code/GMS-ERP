@@ -12,6 +12,8 @@ import type { CarrierTableParams } from "@/types/carrier";
 import type { TableFilters } from "@/types/record-table";
 import type { TableSort } from "@/utils/table-sort";
 
+const SORT_IDS = ["name"] as const satisfies readonly NonNullable<CarrierTableParams["sort"]>[];
+
 function sortDirection(sort: TableSort | null): CarrierTableParams["dir"] {
   if (sort === null) {
     return null;
@@ -53,6 +55,7 @@ export function CarrierCategoryView() {
   return (
     <PagedMasterCategoryView
       category="carriers"
+      sortIds={SORT_IDS}
       useTable={useCarrierMasterTable}
     />
   );

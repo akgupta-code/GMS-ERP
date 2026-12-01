@@ -43,6 +43,18 @@ export function isValidActivityPeriod(period: BlockActivityPeriod): boolean {
   );
 }
 
+/** The period a stored choice restores: relative presets resolve against today, dates are kept. */
+export function restoreBlockActivityPeriod(stored: BlockActivityPeriod): BlockActivityPeriod {
+  if (stored.preset === "month" || stored.preset === "custom") return stored;
+  return getBlockActivityPeriod(stored.preset);
+}
+
+/** What a chosen period stores: dates only for a month or custom range, so relative presets stay current. */
+export function storedBlockActivityPeriod(period: BlockActivityPeriod): BlockActivityPeriod {
+  if (period.preset === "month" || period.preset === "custom") return period;
+  return { preset: period.preset, range: null };
+}
+
 export function formatActivityRange(range: ActivityDateRange): string {
   const from = parseActivityDate(range.from);
   const to = parseActivityDate(range.to);

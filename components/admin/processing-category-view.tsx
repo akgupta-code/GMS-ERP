@@ -12,6 +12,10 @@ import type { ProcessingLineTableParams } from "@/types/processing-line";
 import type { TableFilters } from "@/types/record-table";
 import type { TableSort } from "@/utils/table-sort";
 
+const SORT_IDS = ["name"] as const satisfies readonly NonNullable<
+  ProcessingLineTableParams["sort"]
+>[];
+
 function sortDirection(sort: TableSort | null): ProcessingLineTableParams["dir"] {
   if (sort === null) {
     return null;
@@ -59,6 +63,7 @@ export function ProcessingCategoryView() {
   return (
     <PagedMasterCategoryView
       category="processing"
+      sortIds={SORT_IDS}
       useTable={useProcessingMasterTable}
     />
   );

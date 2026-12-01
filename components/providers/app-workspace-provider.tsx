@@ -10,6 +10,7 @@ import {
   initializeFormDraftPersistence,
   resetFormDraftStoreForUser,
 } from "@/lib/stores/form-drafts";
+import { clearSessionState, loadSessionState } from "@/lib/stores/session-state-store";
 import { resetTablePreferencesForUser } from "@/lib/stores/table-preferences-store";
 import {
   resetTableSettingsForUser,
@@ -35,6 +36,9 @@ export function AppWorkspaceProvider({
 
   useEffect(() => {
     setSessionEnded(false);
+    // Session choices load first: a table's sorted read is enabled by the table-settings store
+    // below, so the stored sort must already be in place when that read starts.
+    loadSessionState(userId);
     if (setActiveStorageUser(userId)) {
       resetTableSettingsForUser();
       resetTablePreferencesForUser();
@@ -47,6 +51,7 @@ export function AppWorkspaceProvider({
   useEffect(() => {
     const { data } = supabase.auth.onAuthStateChange((event, session) => {
       if (event === "SIGNED_OUT" || (session?.user.id && session.user.id !== userId)) {
+        clearSessionState();
         setSessionEnded(true);
         window.location.replace("/login");
       }
@@ -69,6 +74,7 @@ export function AppWorkspaceProvider({
       try {
         const outcome = await revalidateWorkspaceSession(userId, fetchSessionRevalidation);
         if (cancelled || outcome === "keep") return;
+        clearSessionState();
         setSessionEnded(true);
         window.location.replace("/login");
       } finally {

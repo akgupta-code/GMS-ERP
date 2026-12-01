@@ -1,6 +1,6 @@
 "use client";
 
-import { type MouseEvent, useCallback, useMemo, useState } from "react";
+import { type MouseEvent, useCallback, useMemo } from "react";
 import { useRole } from "@/components/providers/role-provider";
 import { useSessionUserId } from "@/components/providers/session-user-provider";
 import { Table, TableRow } from "@/components/tables/shared/customizable-table";
@@ -14,6 +14,7 @@ import { Button } from "@/components/ui/button";
 import { TableBody, TableCaption, TableCell, TableHead, TableHeader } from "@/components/ui/table";
 import { RECORD_SECTION_CONFIG } from "@/constants/record-sections";
 import { useServerTableState } from "@/hooks/use-server-table-state";
+import { useSessionTableSort } from "@/hooks/use-session-table-sort";
 import { DEFAULT_PAGE_SIZE, type FactoryRecord } from "@/lib/factory/data";
 import { formatFactoryCode } from "@/lib/factory/factory-codes";
 import { decimal, money } from "@/lib/factory/factory-operations";
@@ -41,6 +42,7 @@ import { isNumericRecordTableColumn, isTableLoading } from "@/utils/record-table
 import { type TableSort, toggleTableSort } from "@/utils/table-sort";
 
 const SECTION = "sales";
+const SORT_IDS = ["date", "id", "material", "party"] as const;
 
 /** A sale is written only by dispatching its booking, so every row is read-only. */
 function saleRowData(row: SaleTableRow): RecordRowData {
@@ -239,7 +241,7 @@ export function SalesTable(props: SalesTableProps) {
   const { role } = useRole();
   const config = RECORD_SECTION_CONFIG.sales;
   const { filters } = props;
-  const [sort, setSort] = useState<TableSort | null>(null);
+  const [sort, setSort] = useSessionTableSort("sales-table", SORT_IDS);
   const optionsQuery = useSaleFilterOptions(userId);
   const tableQuery = useSaleTable(
     userId,
@@ -276,7 +278,7 @@ export function SalesTable(props: SalesTableProps) {
       setSort((current) => toggleTableSort(current, key));
       props.onFiltersChange({ ...props.filters, page: 1 });
     },
-    [props.filters, props.onFiltersChange]
+    [props.filters, props.onFiltersChange, setSort]
   );
   const selectRow = useCallback(
     (event: MouseEvent<HTMLElement>) => {

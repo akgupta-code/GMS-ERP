@@ -1,6 +1,6 @@
 "use client";
 
-import { type ReactNode, useCallback, useState } from "react";
+import { type ReactNode, useCallback } from "react";
 import { RecordFiltersSheet } from "@/components/sheets/record-filters-sheet";
 import { AppliedRecordFilters } from "@/components/tables/shared/applied-record-filters";
 import { Table, TableRow } from "@/components/tables/shared/customizable-table";
@@ -16,6 +16,7 @@ import {
   TableHeader,
 } from "@/components/ui/table";
 import { useRecordFilters } from "@/hooks/use-record-filters";
+import { useSessionTableSort } from "@/hooks/use-session-table-sort";
 import { decimal } from "@/lib/factory/factory-operations";
 import { useScrapFilterOptions } from "@/queries/scrap/use-scrap-filter-options";
 import { useScrapStock } from "@/queries/scrap/use-scrap-stock";
@@ -29,6 +30,8 @@ import {
 } from "@/utils/record-filters";
 import { isTableLoading } from "@/utils/record-table";
 import { type TableSort, toggleTableSort } from "@/utils/table-sort";
+
+const SORT_IDS = ["quarry", "colour", "count", "area"] as const;
 
 function stockSort(sort: TableSort | null): {
   dir: ScrapSortDirection | null;
@@ -98,10 +101,10 @@ export function ScrapInventoryTable({ userId }: ScrapInventoryTableProps) {
     prefix: "stock.",
     section: "scrap-stock",
   });
-  const [sort, setSort] = useState<TableSort | null>(null);
+  const [sort, setSort] = useSessionTableSort("scrap-inventory-table", SORT_IDS);
   const toggleSort = useCallback(
     (key: string) => setSort((current) => toggleTableSort(current, key)),
-    []
+    [setSort]
   );
   const optionsQuery = useScrapFilterOptions(userId);
   const keys = getRecordFacetKeys("scrap-stock", false);

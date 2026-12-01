@@ -28,7 +28,6 @@ import { useLotImages } from "@/queries/lots/use-lot-images";
 import type { FactoryWriteTarget } from "@/types/factory-edit-record";
 import type { LotWriteTargets } from "@/types/lot-form-context";
 import { pluralize } from "@/utils/pluralize";
-import { resetTableFilters } from "@/utils/record-table";
 import { getWorkspaceEntryPath } from "@/utils/workspace-route";
 
 interface LotsWorkspaceProps {
@@ -56,7 +55,7 @@ export function LotsWorkspace({ bookingsPath = BOOKINGS_PATH }: LotsWorkspacePro
   // whole record set, and a save writes the row and version that read returned.
   const editSource = useLotEditSource(userId, lotImages);
   const workspace = useFactoryRecordEditor("lots", { editSource });
-  const { role, setDetailsOpen, setFilters, setSelectedId } = workspace;
+  const { role, setDetailsOpen, setSelectedId } = workspace;
   // The cards above the table already read the pending blocks; the organise action checks them.
   const { data: inventoryOverview } = useInventoryOverview(userId);
   const { complete: completeAdd, requestIdFor: addRequestIdFor } = useCommandRequestId();
@@ -128,13 +127,12 @@ export function LotsWorkspace({ bookingsPath = BOOKINGS_PATH }: LotsWorkspacePro
       completeAdd();
       setOrganisingBlock(null);
       setSelectedId(lotCode);
-      setFilters(resetTableFilters);
       toast.add({
         title: `${pluralize(input.selectedIds.length, "slab")} added to ${formatFactoryCode(lotCode)}`,
         type: "success",
       });
     },
-    [addLotSlabs, addRequestIdFor, completeAdd, role, setFilters, setSelectedId]
+    [addLotSlabs, addRequestIdFor, completeAdd, role, setSelectedId]
   );
   const openTransfer = useCallback(
     (lot: FactoryRecord) => {
@@ -164,13 +162,12 @@ export function LotsWorkspace({ bookingsPath = BOOKINGS_PATH }: LotsWorkspacePro
       completeTransfer();
       setTransferLotId(null);
       setSelectedId(destinationCode);
-      setFilters(resetTableFilters);
       toast.add({
         title: `${pluralize(input.selectedIds.length, "slab")} moved to ${formatFactoryCode(destinationCode)}`,
         type: "success",
       });
     },
-    [completeTransfer, moveLotSlabs, role, setFilters, setSelectedId, transferRequestIdFor]
+    [completeTransfer, moveLotSlabs, role, setSelectedId, transferRequestIdFor]
   );
   const startMeasurement = useCallback(
     (lot: FactoryRecord) => {

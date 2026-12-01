@@ -12,6 +12,10 @@ import type { TableFilters } from "@/types/record-table";
 import type { TransportRateTableParams } from "@/types/transport-rate";
 import type { TableSort } from "@/utils/table-sort";
 
+const SORT_IDS = ["carrierId", "quarryId", "rate"] as const satisfies readonly NonNullable<
+  TransportRateTableParams["sort"]
+>[];
+
 type TransportSortKey = NonNullable<TransportRateTableParams["sort"]>;
 
 function sortColumn(sort: TableSort | null): TransportRateTableParams["sort"] {
@@ -59,6 +63,7 @@ export function TransportCategoryView() {
   return (
     <PagedMasterCategoryView
       category="transport"
+      sortIds={SORT_IDS}
       useTable={useTransportMasterTable}
     />
   );

@@ -12,6 +12,10 @@ import type { ConsumableTableParams } from "@/types/consumable";
 import type { TableFilters } from "@/types/record-table";
 import type { TableSort } from "@/utils/table-sort";
 
+const SORT_IDS = ["type", "name", "unit", "rate"] as const satisfies readonly NonNullable<
+  ConsumableTableParams["sort"]
+>[];
+
 type StockSortKey = NonNullable<ConsumableTableParams["sort"]>;
 
 function sortColumn(sort: TableSort | null): ConsumableTableParams["sort"] {
@@ -57,6 +61,6 @@ function useStockMasterTable(
 /** The consumables master page over the paged server read. */
 export function StockCategoryView() {
   return (
-    <PagedMasterCategoryView category="stock" useTable={useStockMasterTable} />
+    <PagedMasterCategoryView category="stock" sortIds={SORT_IDS} useTable={useStockMasterTable} />
   );
 }

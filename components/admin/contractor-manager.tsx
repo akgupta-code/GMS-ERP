@@ -24,8 +24,11 @@ import {
 } from "@/components/ui/empty";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "@/components/ui/toast";
+import { SESSION_STATE_KEYS } from "@/constants/session-state";
+import { useSessionState } from "@/hooks/use-session-state";
 import { createRecordId } from "@/lib/factory/create-record-id";
 import type { MasterRecord } from "@/lib/masters/master-data";
+import { contractorMonthSchema, contractorTabSchema } from "@/lib/validations/session-state";
 import type { ContractorPayment } from "@/types/contractor";
 
 export function ContractorManager() {
@@ -69,7 +72,11 @@ function ContractorWorkspace({
   } = useContractorData();
   const activeContractor = contractors.find((item) => !item.contractor?.archivedOn) ?? null;
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [tab, setTab] = useState("ledger");
+  const [tab, setTab] = useSessionState(
+    SESSION_STATE_KEYS.contractorsTab,
+    contractorTabSchema,
+    "ledger"
+  );
   const workspaceRef = useRef<HTMLDivElement>(null);
   const accountHeadingRef = useRef<HTMLHeadingElement>(null);
   const focusAccount = useRef<boolean>(false);
@@ -78,7 +85,11 @@ function ContractorWorkspace({
   const [paymentDraftCycle, setPaymentDraftCycle] = useState(0);
   const [editingPayment, setEditingPayment] = useState<ContractorPayment | null>(null);
   const [deletingPayment, setDeletingPayment] = useState<ContractorPayment | null>(null);
-  const [month, setMonth] = useState<string | null>(null);
+  const [month, setMonth] = useSessionState(
+    SESSION_STATE_KEYS.contractorsMonth,
+    contractorMonthSchema,
+    null
+  );
   const selected = contractors.find((item) => item.id === selectedId) ?? activeContractor;
   useEffect(() => {
     const shouldFocus = focusAccount.current;
@@ -88,22 +99,29 @@ function ContractorWorkspace({
   const ledger = useMemo(() => (selected ? buildLedger(selected) : null), [selected, buildLedger]);
   const addContractor = useCallback(() => setEditing(null), []);
   const closeEditor = useCallback(() => setEditing(undefined), []);
-  const selectContractor = useCallback((id: string) => {
-    focusAccount.current = true;
-    setMonth(null);
-    setTab("ledger");
-    setSelectedId(id);
-    workspaceRef.current?.scrollTo({ top: 0 });
-  }, []);
+  const selectContractor = useCallback(
+    (id: string) => {
+      focusAccount.current = true;
+      setMonth(null);
+      setTab("ledger");
+      setSelectedId(id);
+      workspaceRef.current?.scrollTo({ top: 0 });
+    },
+    [setMonth, setTab]
+  );
   const showActiveContractor = useCallback(() => {
     focusAccount.current = true;
     setMonth(null);
     setTab("ledger");
     setSelectedId(null);
-  }, []);
-  const changeTab = useCallback((value: unknown) => {
-    if (typeof value === "string") setTab(value);
-  }, []);
+  }, [setMonth, setTab]);
+  const changeTab = useCallback(
+    (value: unknown) => {
+      const parsed = contractorTabSchema.safeParse(value);
+      if (parsed.success) setTab(parsed.data);
+    },
+    [setTab]
+  );
   const openPayment = useCallback(() => {
     setEditingPayment(null);
     setPaymentDraftCycle((cycle) => cycle + 1);
@@ -126,7 +144,7 @@ function ContractorWorkspace({
   const editSelected = useCallback(() => {
     if (selected) setEditing(selected);
   }, [selected]);
-  const changeMonth = useCallback((value: string) => setMonth(value), []);
+  const changeMonth = useCallback((value: string) => setMonth(value), [setMonth]);
 
   const saveMaster = useCallback(
     async (record: MasterRecord) => {
@@ -145,7 +163,7 @@ function ContractorWorkspace({
       }
       setEditing(undefined);
     },
-    [editing, role, saveContractor, saving]
+    [editing, role, saveContractor, saving, setMonth, setTab]
   );
 
   const savePayment = useCallback(

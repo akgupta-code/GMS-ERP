@@ -22,6 +22,7 @@ import { MASTER_SEARCH_HELP } from "@/constants/search-help";
 import { useMasterRecordMutations } from "@/hooks/use-master-record-mutations";
 import { useRecordFilters } from "@/hooks/use-record-filters";
 import { useServerTablePaging } from "@/hooks/use-server-table-paging";
+import { useSessionTableSort } from "@/hooks/use-session-table-sort";
 import {
   type MasterCategory,
   type MasterRecord,
@@ -55,19 +56,25 @@ export type UseMasterTableRead = (
 
 interface PagedMasterCategoryViewProps {
   category: MasterCategory;
+  /** The columns the category's server read sorts by. */
+  sortIds: readonly [string, ...string[]];
   useTable: UseMasterTableRead;
 }
 
 /**
  * A master category over its paged server read. Search is submitted (Search or Enter) and
- * travels in the URL with the page; a sort is a column the database orders by.
+ * travels in the URL with the page; a sort is a column the database orders by, kept for the session.
  */
-export function PagedMasterCategoryView({ category, useTable }: PagedMasterCategoryViewProps) {
+export function PagedMasterCategoryView({
+  category,
+  sortIds,
+  useTable,
+}: PagedMasterCategoryViewProps) {
   const userId = useSessionUserId();
   const { role } = useRole();
   const mutations = useMasterRecordMutations(category);
   const [filters, setFilters] = useRecordFilters();
-  const [sort, setSort] = useState<TableSort | null>(null);
+  const [sort, setSort] = useSessionTableSort(`master:${category}`, sortIds);
   const [editor, setEditor] = useState<{ record?: MasterRecord } | null>(null);
   const [deleting, setDeleting] = useState<MasterRecord | null>(null);
   const config = masterConfig[category];
@@ -127,7 +134,7 @@ export function PagedMasterCategoryView({ category, useTable }: PagedMasterCateg
       setSort((current) => toggleTableSort(current, key));
       setFilters((current) => ({ ...current, page: 1 }));
     },
-    [setFilters]
+    [setFilters, setSort]
   );
   const retry = useCallback(() => {
     tableQuery.refetch().catch(() => undefined);

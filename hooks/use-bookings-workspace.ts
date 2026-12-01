@@ -36,7 +36,6 @@ import type { FactoryEditSource } from "@/types/factory-edit-record";
 import type { FactoryFormContext } from "@/types/factory-form-context";
 import type { SaleBookingDetail } from "@/types/sale-booking-detail";
 import type { SaleBookingFormContext, SaleBookingFormContextParams } from "@/types/sale-bookings";
-import { resetTableFilters } from "@/utils/record-table";
 
 interface BookingEditor {
   /** The booking an edit or a dispatch works on, `BKG-n`; absent for a create. */
@@ -246,7 +245,7 @@ function isDraftProviderEnabled(
 export function useBookingsWorkspace({ lotsPath = LOTS_PATH }: BookingsWorkspaceOptions = {}) {
   const workspace = useRecordWorkspace("bookings");
   const queryClient = useQueryClient();
-  const { isLoading, role, selectedId, setDetailsOpen, setFilters, setSelectedId } = workspace;
+  const { isLoading, role, selectedId, setDetailsOpen, setSelectedId } = workspace;
   const userId = useSessionUserId();
   const {
     cancelBooking: cancelBookingCommand,
@@ -379,7 +378,6 @@ export function useBookingsWorkspace({ lotsPath = LOTS_PATH }: BookingsWorkspace
       });
       if (!editingId) completeCreate();
       setSelectedId(result.selectedId);
-      setFilters((current) => resetTableFilters(current, "bookings"));
       setEditor(null);
       toast.add({
         title: result.pendingChange
@@ -396,7 +394,6 @@ export function useBookingsWorkspace({ lotsPath = LOTS_PATH }: BookingsWorkspace
       form.data,
       formBooking?.revision,
       saveBookingCommand,
-      setFilters,
       setSelectedId,
     ]
   );

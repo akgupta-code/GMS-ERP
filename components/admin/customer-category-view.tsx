@@ -12,6 +12,10 @@ import type { CustomerTableParams } from "@/types/customer";
 import type { TableFilters } from "@/types/record-table";
 import type { TableSort } from "@/utils/table-sort";
 
+const SORT_IDS = ["name", "customerType", "agencyName"] as const satisfies readonly NonNullable<
+  CustomerTableParams["sort"]
+>[];
+
 type CustomerSortKey = NonNullable<CustomerTableParams["sort"]>;
 
 function sortColumn(sort: TableSort | null): CustomerTableParams["sort"] {
@@ -59,6 +63,7 @@ export function CustomerCategoryView() {
   return (
     <PagedMasterCategoryView
       category="customers"
+      sortIds={SORT_IDS}
       useTable={useCustomerMasterTable}
     />
   );

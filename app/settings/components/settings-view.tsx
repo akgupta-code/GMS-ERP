@@ -10,7 +10,10 @@ import { ModuleCard } from "@/components/shared/module-card";
 import { RoleChip } from "@/components/tables/shared/role-chip";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { SESSION_STATE_KEYS } from "@/constants/session-state";
 import { env } from "@/env";
+import { useSessionState } from "@/hooks/use-session-state";
+import { adminSettingsTabSchema, employeeSettingsTabSchema } from "@/lib/validations/session-state";
 import type { MembershipRole } from "@/types/membership";
 
 interface SettingsViewProps {
@@ -23,9 +26,19 @@ interface SettingsViewProps {
 export function SettingsView({ currentUserId, email, hasTotp, role }: SettingsViewProps) {
   const [creatingInvite, setCreatingInvite] = useState(false);
   const openInvite = useCallback(() => setCreatingInvite(true), []);
+  // A tab the role may not open (people and invites are admin-only) reads as the profile tab.
+  const tabSchema = role === "admin" ? adminSettingsTabSchema : employeeSettingsTabSchema;
+  const [tab, setTab] = useSessionState(SESSION_STATE_KEYS.settingsTab, tabSchema, "profile");
+  const changeTab = useCallback(
+    (value: unknown) => {
+      const parsed = tabSchema.safeParse(value);
+      if (parsed.success) setTab(parsed.data);
+    },
+    [setTab, tabSchema]
+  );
 
   return (
-    <Tabs className="w-full max-w-4xl gap-6" defaultValue="profile">
+    <Tabs className="w-full max-w-4xl gap-6" onValueChange={changeTab} value={tab}>
       <TabsList aria-label="Settings sections" className="erp-settings-tabs">
         <TabsTrigger value="profile">My profile</TabsTrigger>
         {role === "admin" && <TabsTrigger value="people">People</TabsTrigger>}

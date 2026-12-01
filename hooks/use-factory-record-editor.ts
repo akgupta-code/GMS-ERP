@@ -22,7 +22,6 @@ import type {
 import type { MembershipRole } from "@/types/membership";
 import { formDraftResumeError, formDraftSourceSnapshot } from "@/utils/form-drafts";
 import { pluralize } from "@/utils/pluralize";
-import { resetTableFilters } from "@/utils/record-table";
 
 interface FactoryEditor {
   /** The row's saved draft and write target; absent while a new record is drafted. */
@@ -90,7 +89,7 @@ export function useFactoryRecordEditor(
   options: FactoryRecordEditorOptions = {}
 ) {
   const workspace = useRecordWorkspace(section);
-  const { role, selectedId, setDetailsOpen, setFilters, setSelectedId } = workspace;
+  const { role, selectedId, setDetailsOpen, setSelectedId } = workspace;
   const editSource = options.editSource ?? NO_EDIT_SOURCE;
   const [editor, setEditor] = useState<FactoryEditor | null>(null);
   const editingRecord = editor?.record;
@@ -145,7 +144,6 @@ export function useFactoryRecordEditor(
       const isPurchaseBatch = section === "blocks" && !editingRecord && Boolean(draft.purchaseId);
       setSelectedId(result.selectedId);
       setEditor(null);
-      setFilters(resetTableFilters);
       toast.add({
         title: isPurchaseBatch
           ? `${formatFactoryCode(result.purchaseId ?? draft.id)} saved · ${pluralize(draft.lines.length, "block")}`
@@ -153,7 +151,7 @@ export function useFactoryRecordEditor(
         type: "success",
       });
     },
-    [editSource, editingDraft, editingRecord, role, saveRecords, section, setFilters, setSelectedId]
+    [editSource, editingDraft, editingRecord, role, saveRecords, section, setSelectedId]
   );
   const resumeFormDraft = useCallback(
     async (entry: FormDraftEntry) => {

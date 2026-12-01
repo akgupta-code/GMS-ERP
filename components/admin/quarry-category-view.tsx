@@ -12,6 +12,14 @@ import type { QuarryTableParams } from "@/types/quarry";
 import type { TableFilters } from "@/types/record-table";
 import type { TableSort } from "@/utils/table-sort";
 
+const SORT_IDS = [
+  "name",
+  "abbreviation",
+  "openingBlockNumber",
+  "openingBlockYear",
+  "colours",
+] as const satisfies readonly NonNullable<QuarryTableParams["sort"]>[];
+
 type QuarrySortKey = NonNullable<QuarryTableParams["sort"]>;
 
 function sortColumn(sort: TableSort | null): QuarryTableParams["sort"] {
@@ -62,6 +70,7 @@ export function QuarryCategoryView() {
   return (
     <PagedMasterCategoryView
       category="quarries"
+      sortIds={SORT_IDS}
       useTable={useQuarryMasterTable}
     />
   );

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useMemo } from "react";
 import { useRole } from "@/components/providers/role-provider";
 import { useSessionUserId } from "@/components/providers/session-user-provider";
 import { DataAreaError } from "@/components/shared/data-area-error";
@@ -10,13 +10,20 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { TableBody, TableCell, TableHead, TableHeader } from "@/components/ui/table";
 import { BlockActivityPeriodPicker } from "@/components/workspaces/blocks/block-activity-period-picker";
 import { ProductionMetrics } from "@/components/workspaces/production/production-metrics";
+import { SESSION_STATE_KEYS } from "@/constants/session-state";
+import { useSessionState } from "@/hooks/use-session-state";
 import { decimal, money } from "@/lib/factory/factory-operations";
+import { blockActivityPeriodSchema } from "@/lib/validations/session-state";
 import { useBlocksOverview } from "@/queries/blocks-overview/use-blocks-overview";
 import type {
   BlocksOverviewCarrier,
   BlocksOverview as BlocksOverviewData,
 } from "@/types/blocks-overview";
-import { getBlockActivityPeriod } from "@/utils/block-activity-period";
+import type { BlockActivityPeriod } from "@/types/production-reports";
+import {
+  restoreBlockActivityPeriod,
+  storedBlockActivityPeriod,
+} from "@/utils/block-activity-period";
 import { errorMessage } from "@/utils/error-message";
 import { isTableLoading } from "@/utils/record-table";
 
@@ -42,16 +49,27 @@ const EMPTY_OVERVIEW: BlocksOverviewData = {
 
 const NO_CARRIERS: BlocksOverviewCarrier[] = [];
 
+const DEFAULT_BLOCK_PERIOD: BlockActivityPeriod = { preset: "this-month", range: null };
+
 export function BlocksOverview({ loading = false }: BlocksOverviewProps) {
   const { role } = useRole();
   const userId = useSessionUserId();
-  const [period, setPeriod] = useState(() => getBlockActivityPeriod("this-month"));
-  const overview = useBlocksOverview(userId, period.range);
+  const [storedPeriod, setStoredPeriod, periodReady] = useSessionState(
+    SESSION_STATE_KEYS.blocksPeriod,
+    blockActivityPeriodSchema,
+    DEFAULT_BLOCK_PERIOD
+  );
+  const period = useMemo(() => restoreBlockActivityPeriod(storedPeriod), [storedPeriod]);
+  const setPeriod = useCallback(
+    (next: BlockActivityPeriod) => setStoredPeriod(storedBlockActivityPeriod(next)),
+    [setStoredPeriod]
+  );
+  const overview = useBlocksOverview(userId, period.range, periodReady);
   const { refetch } = overview;
   const retry = useCallback(async () => {
     await refetch();
   }, [refetch]);
-  const pending = loading || isTableLoading(overview);
+  const pending = loading || !periodReady || isTableLoading(overview);
   const data = overview.data ?? EMPTY_OVERVIEW;
   const { activity, carriers: carrierRows, gantryAvailable, stock } = data;
   const { quarries } = activity;
@@ -71,7 +89,11 @@ export function BlocksOverview({ loading = false }: BlocksOverviewProps) {
     <section aria-label="Block overview" className="flex flex-col gap-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="ml-auto flex flex-wrap items-end gap-2">
-          <BlockActivityPeriodPicker onChange={setPeriod} value={period} />
+          {periodReady ? (
+            <BlockActivityPeriodPicker onChange={setPeriod} value={period} />
+          ) : (
+            <Skeleton aria-hidden="true" className="h-8 w-40" />
+          )}
         </div>
       </div>
       <ProductionMetrics

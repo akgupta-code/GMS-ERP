@@ -16,6 +16,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { unsubscribePushDevice } from "@/lib/push/client";
+import { clearSessionState } from "@/lib/stores/session-state-store";
 import { createBrowserSupabaseClient } from "@/lib/supabase/client";
 
 export function RootProfileMenu() {
@@ -26,6 +27,7 @@ export function RootProfileMenu() {
   const signOut = useCallback(async () => {
     // A shared device must stop receiving this administrator's approvals after sign-out.
     if (role === "admin") await unsubscribePushDevice();
+    clearSessionState();
     await supabase.auth.signOut();
     router.replace("/login");
     router.refresh();

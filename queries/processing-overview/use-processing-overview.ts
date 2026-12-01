@@ -10,9 +10,11 @@ import type { ProcessingOverviewPeriod } from "@/types/processing-overview";
 export function useProcessingOverview(
   userId: string,
   period: ProcessingOverviewPeriod,
-  today: string | null
+  today: string | null,
+  enabled = true
 ) {
   return useQuery({
+    enabled,
     placeholderData: keepPreviousData,
     queryFn: ({ signal }) => fetchProcessingOverview(userId, period, today, signal),
     queryKey: processingOverviewKeys.period(userId, period, today),

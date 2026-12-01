@@ -2,11 +2,14 @@
 
 import { format, isValid, parseISO } from "date-fns";
 import { ChevronDownIcon, ChevronRightIcon } from "lucide-react";
-import { useCallback, useMemo } from "react";
+import { type SyntheticEvent, useCallback, useMemo } from "react";
 import { useContractorData } from "@/components/providers/contractor-data-provider";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { SESSION_STATE_KEYS } from "@/constants/session-state";
+import { useSessionState } from "@/hooks/use-session-state";
 import type { MasterRecord } from "@/lib/masters/master-data";
+import { contractorHistoryOpenSchema } from "@/lib/validations/session-state";
 
 interface ContractorHistoryProps {
   contractors: MasterRecord[];
@@ -16,6 +19,15 @@ interface ContractorHistoryProps {
 
 export function ContractorHistory({ contractors, onSelect, selectedId }: ContractorHistoryProps) {
   const { ledger: buildLedger } = useContractorData();
+  const [open, setOpen] = useSessionState(
+    SESSION_STATE_KEYS.contractorsHistory,
+    contractorHistoryOpenSchema,
+    false
+  );
+  const changeOpen = useCallback(
+    (event: SyntheticEvent<HTMLDetailsElement>) => setOpen(event.currentTarget.open),
+    [setOpen]
+  );
   const previous = useMemo(
     () =>
       contractors
@@ -29,7 +41,7 @@ export function ContractorHistory({ contractors, onSelect, selectedId }: Contrac
   if (!previous.length) return null;
   const unsettled = previous.filter(({ ledger }) => ledger.balance !== 0 || ledger.issues.length);
   return (
-    <details className="group/history shrink-0 border bg-card">
+    <details className="group/history shrink-0 border bg-card" onToggle={changeOpen} open={open}>
       <summary className="flex min-h-12 cursor-pointer list-none items-center gap-3 px-4 py-3 outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
         <span className="min-w-0 flex-1 font-medium text-sm">
           Previous contractors ({previous.length})

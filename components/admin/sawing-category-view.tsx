@@ -12,6 +12,10 @@ import type { TableFilters } from "@/types/record-table";
 import type { SawingMachineTableParams } from "@/types/sawing-machine";
 import type { TableSort } from "@/utils/table-sort";
 
+const SORT_IDS = ["name", "area"] as const satisfies readonly NonNullable<
+  SawingMachineTableParams["sort"]
+>[];
+
 type SawingSortKey = NonNullable<SawingMachineTableParams["sort"]>;
 
 function sortColumn(sort: TableSort | null): SawingMachineTableParams["sort"] {
@@ -57,6 +61,6 @@ function useSawingMasterTable(
 /** The sawing machines master page over the paged server read. */
 export function SawingCategoryView() {
   return (
-    <PagedMasterCategoryView category="sawing" useTable={useSawingMasterTable} />
+    <PagedMasterCategoryView category="sawing" sortIds={SORT_IDS} useTable={useSawingMasterTable} />
   );
 }

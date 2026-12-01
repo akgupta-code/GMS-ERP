@@ -1,6 +1,6 @@
 "use client";
 
-import { type MouseEvent, type ReactNode, useCallback, useMemo, useState } from "react";
+import { type MouseEvent, type ReactNode, useCallback, useMemo } from "react";
 import { useRole } from "@/components/providers/role-provider";
 import { useSessionUserId } from "@/components/providers/session-user-provider";
 import { MetricValueSkeleton } from "@/components/shared/metric-value-skeleton";
@@ -17,6 +17,7 @@ import { TableBody, TableCaption, TableCell, TableHead, TableHeader } from "@/co
 import { RECORD_SECTION_CONFIG } from "@/constants/record-sections";
 import { BOOKING_FINANCIAL_COLUMNS, SALE_BOOKING_COLUMNS } from "@/constants/sale-bookings";
 import { useServerTableState } from "@/hooks/use-server-table-state";
+import { useSessionTableSort } from "@/hooks/use-session-table-sort";
 import { DEFAULT_PAGE_SIZE, type FactoryRecord, type RecordStatus } from "@/lib/factory/data";
 import { formatFactoryCode } from "@/lib/factory/factory-codes";
 import { decimal, formatSaleAllowance, money } from "@/lib/factory/factory-operations";
@@ -45,6 +46,7 @@ import {
 import { type TableSort, toggleTableSort } from "@/utils/table-sort";
 
 const ACTIVE_BOOKING_STATUSES = ["Booked", "Partially dispatched", "Awaiting approval"] as const;
+const SORT_IDS = ["date", "id", "material", "party", "status"] as const;
 
 interface SaleBookingRecord extends FactoryRecord {
   /** The server-computed cells this row renders. */
@@ -310,7 +312,7 @@ export function SaleBookingTable(props: SaleBookingTableProps) {
   const input: RecordTableInput = { ...props, section: "bookings" };
   const config = RECORD_SECTION_CONFIG.bookings;
   const { filters, onFiltersChange } = props;
-  const [sort, setSort] = useState<TableSort | null>(null);
+  const [sort, setSort] = useSessionTableSort("sale-booking-table", SORT_IDS);
   const optionsQuery = useSaleBookingFilterOptions(userId);
   const tableQuery = useSaleBookingTable(
     userId,
@@ -365,7 +367,7 @@ export function SaleBookingTable(props: SaleBookingTableProps) {
       setSort((current) => toggleTableSort(current, id));
       onFiltersChange({ ...filters, page: 1 });
     },
-    [filters, onFiltersChange]
+    [filters, onFiltersChange, setSort]
   );
 
   const errorText = bookingErrorText(tableLoading, tableQuery.error, optionsQuery.error);

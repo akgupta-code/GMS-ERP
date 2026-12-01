@@ -1,20 +1,22 @@
 "use client";
 
 import { format } from "date-fns";
-import { useCallback, useState } from "react";
+import { useCallback } from "react";
 import { useSessionUserId } from "@/components/providers/session-user-provider";
 import { DataAreaError } from "@/components/shared/data-area-error";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { PROCESSING_STAGES, type ProcessingStage } from "@/constants/consumables";
 import { PROCESSING_STAGE_LABELS } from "@/constants/production-reports";
+import { SESSION_STATE_KEYS } from "@/constants/session-state";
+import { useSessionState } from "@/hooks/use-session-state";
 import { formatFactoryCode } from "@/lib/factory/factory-codes";
 import { decimal } from "@/lib/factory/factory-operations";
+import { processingRecentRangeSchema } from "@/lib/validations/session-state";
 import { useProcessingOverview } from "@/queries/processing-overview/use-processing-overview";
 import type {
   ProcessingOverviewBlock,
   ProcessingOverviewPendingBlock,
-  ProcessingOverviewPeriod,
   ProcessingOverviewStage,
 } from "@/types/processing-overview";
 import { errorMessage } from "@/utils/error-message";
@@ -151,21 +153,26 @@ export function ProcessingOverview({
   onStart,
 }: ProcessingOverviewProps) {
   const userId = useSessionUserId();
-  const [recentRange, setRecentRange] = useState<ProcessingOverviewPeriod>("latest");
+  const [recentRange, setRecentRange, recentReady] = useSessionState(
+    SESSION_STATE_KEYS.processingRecentRange,
+    processingRecentRangeSchema,
+    "latest"
+  );
   const today = format(new Date(), "yyyy-MM-dd");
   const overview = useProcessingOverview(
     userId,
     recentRange,
-    recentRange === "today" ? today : null
+    recentRange === "today" ? today : null,
+    recentReady
   );
   const { refetch } = overview;
   const retry = useCallback(async () => {
     await refetch();
   }, [refetch]);
-  const isPending = loading || isTableLoading(overview);
+  const isPending = loading || !recentReady || isTableLoading(overview);
   const stages = overview.data?.stages ?? EMPTY_STAGES;
-  const showRecent = useCallback(() => setRecentRange("latest"), []);
-  const showToday = useCallback(() => setRecentRange("today"), []);
+  const showRecent = useCallback(() => setRecentRange("latest"), [setRecentRange]);
+  const showToday = useCallback(() => setRecentRange("today"), [setRecentRange]);
   if (overview.error) {
     return (
       <DataAreaError
@@ -179,27 +186,31 @@ export function ProcessingOverview({
       <section aria-label="Recent processing" className="flex flex-col gap-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="font-heading font-semibold text-lg">Recent processing</h2>
-          <fieldset aria-label="Processing period" className="flex w-fit gap-0.5 bg-muted p-0.5">
-            <legend className="sr-only">Processing period</legend>
-            <Button
-              aria-pressed={recentRange === "latest"}
-              onClick={showRecent}
-              size="sm"
-              type="button"
-              variant={recentRange === "latest" ? "outline" : "ghost"}
-            >
-              Latest 3 blocks
-            </Button>
-            <Button
-              aria-pressed={recentRange === "today"}
-              onClick={showToday}
-              size="sm"
-              type="button"
-              variant={recentRange === "today" ? "outline" : "ghost"}
-            >
-              Today
-            </Button>
-          </fieldset>
+          {recentReady ? (
+            <fieldset aria-label="Processing period" className="flex w-fit gap-0.5 bg-muted p-0.5">
+              <legend className="sr-only">Processing period</legend>
+              <Button
+                aria-pressed={recentRange === "latest"}
+                onClick={showRecent}
+                size="sm"
+                type="button"
+                variant={recentRange === "latest" ? "outline" : "ghost"}
+              >
+                Latest 3 blocks
+              </Button>
+              <Button
+                aria-pressed={recentRange === "today"}
+                onClick={showToday}
+                size="sm"
+                type="button"
+                variant={recentRange === "today" ? "outline" : "ghost"}
+              >
+                Today
+              </Button>
+            </fieldset>
+          ) : (
+            <Skeleton aria-hidden="true" className="h-8 w-56" />
+          )}
         </div>
         <div className="grid gap-4 xl:grid-cols-3">
           {stages.map(({ recent, stage }) => (

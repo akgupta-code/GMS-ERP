@@ -1,6 +1,6 @@
 "use client";
 
-import { type FormEvent, type MouseEvent, useCallback, useMemo, useState } from "react";
+import { type FormEvent, type MouseEvent, useCallback, useMemo } from "react";
 import { useRole } from "@/components/providers/role-provider";
 import { useSessionUserId } from "@/components/providers/session-user-provider";
 import { RecordStatusBadge } from "@/components/shared/record-status-badge";
@@ -18,6 +18,7 @@ import { TableBody, TableCaption, TableCell, TableHead, TableHeader } from "@/co
 import { RECORD_SECTION_CONFIG } from "@/constants/record-sections";
 import { usePurchaseFocus } from "@/hooks/use-purchase-focus";
 import { useServerTableState } from "@/hooks/use-server-table-state";
+import { useSessionTableSort } from "@/hooks/use-session-table-sort";
 import { blockPurchasePreview } from "@/lib/factory/block-purchase-detail-view";
 import {
   DEFAULT_PAGE_SIZE,
@@ -61,6 +62,7 @@ import { type TableSort, toggleTableSort } from "@/utils/table-sort";
 
 const CELL_SPACING = "py-2.5";
 const EMPTY_ROWS: BlockPurchaseTableRow[] = [];
+const SORT_IDS = ["id", "material", "party", "date", "status"] as const;
 
 interface BlockPurchaseRecord extends FactoryRecord {
   /** The server-computed cells this row renders, including its purchase grouping. */
@@ -420,7 +422,7 @@ export function BlockPurchaseTable(props: BlockPurchaseTableProps) {
   const userId = useSessionUserId();
   const { role } = useRole();
   const config = RECORD_SECTION_CONFIG.blocks;
-  const [sort, setSort] = useState<TableSort | null>(null);
+  const [sort, setSort] = useSessionTableSort("block-purchase-table", SORT_IDS);
   const optionsQuery = useBlockPurchaseFilterOptions(userId);
   const tableQuery = useBlockPurchaseTable(
     userId,
@@ -498,7 +500,7 @@ export function BlockPurchaseTable(props: BlockPurchaseTableProps) {
       clearPurchaseFocus();
       changeFilters({ ...props.filters, page: 1 });
     },
-    [changeFilters, clearPurchaseFocus, props.filters]
+    [changeFilters, clearPurchaseFocus, props.filters, setSort]
   );
 
   const recordById = useMemo(

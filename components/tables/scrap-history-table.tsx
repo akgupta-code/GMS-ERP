@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback } from "react";
 import { SlabReferenceList } from "@/components/shared/slab-reference-list";
 import { Table, TableRow } from "@/components/tables/shared/customizable-table";
 import { RecordTableBody } from "@/components/tables/shared/record-table-body";
@@ -10,6 +10,7 @@ import { TablePagination } from "@/components/tables/shared/table-pagination";
 import { TableBody, TableCaption, TableCell, TableHead, TableHeader } from "@/components/ui/table";
 import { useRecordFilters } from "@/hooks/use-record-filters";
 import { useServerTableState } from "@/hooks/use-server-table-state";
+import { useSessionTableSort } from "@/hooks/use-session-table-sort";
 import { DEFAULT_PAGE_SIZE } from "@/lib/factory/data";
 import { decimal } from "@/lib/factory/factory-operations";
 import { useScrapFilterOptions } from "@/queries/scrap/use-scrap-filter-options";
@@ -27,6 +28,7 @@ import { isTableLoading } from "@/utils/record-table";
 import { type TableSort, toggleTableSort } from "@/utils/table-sort";
 
 const SECTION = "scrap-history";
+const SORT_IDS = ["recorded", "area"] as const;
 const CONFIG: RecordTableControlsConfig = {
   dateLabel: "Scrap recorded on",
   label: "Scrap history",
@@ -93,7 +95,7 @@ interface ScrapHistoryTableProps {
 
 export function ScrapHistoryTable({ userId }: ScrapHistoryTableProps) {
   const [filters, setFilters] = useRecordFilters({ section: SECTION });
-  const [sort, setSort] = useState<TableSort | null>(null);
+  const [sort, setSort] = useSessionTableSort("scrap-history-table", SORT_IDS);
   const optionsQuery = useScrapFilterOptions(userId);
   const history = useScrapHistory(
     userId,
@@ -121,7 +123,7 @@ export function ScrapHistoryTable({ userId }: ScrapHistoryTableProps) {
       setSort((current) => toggleTableSort(current, key));
       setFilters((current) => ({ ...current, page: 1 }));
     },
-    [setFilters]
+    [setFilters, setSort]
   );
   const readError = history.error ?? optionsQuery.error;
   const errorText = readError
