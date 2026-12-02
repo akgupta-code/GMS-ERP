@@ -2,7 +2,7 @@
 
 import { cn } from "cn";
 import { format } from "date-fns";
-import { CheckIcon, ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
+import { ArrowLeftIcon, CheckIcon, ChevronRightIcon } from "lucide-react";
 import { type FormEvent, useCallback, useId, useLayoutEffect, useRef, useState } from "react";
 import type { DateRange } from "react-day-picker";
 import { DatePicker, MonthGrid } from "@/components/forms/fields/date-picker";
@@ -209,14 +209,14 @@ export function BlockActivityPeriodForm({
   const editorHeader = (
     <div className="flex items-center gap-2">
       <Button
-        aria-label="Back"
+        aria-label="Back to periods"
         data-back
         onClick={goBack}
         size="icon-sm"
         type="button"
         variant="ghost"
       >
-        <ChevronLeftIcon aria-hidden="true" />
+        <ArrowLeftIcon aria-hidden="true" />
       </Button>
       <h2 className="font-medium text-sm">{editorTitle}</h2>
     </div>

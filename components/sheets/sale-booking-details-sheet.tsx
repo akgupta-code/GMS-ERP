@@ -1,7 +1,7 @@
 "use client";
 
 import { BanIcon, MoreHorizontalIcon, PencilIcon, TruckIcon } from "lucide-react";
-import { type KeyboardEvent, type RefObject, useCallback, useState } from "react";
+import { type KeyboardEvent, type ReactNode, type RefObject, useCallback, useState } from "react";
 import { CancelSaleBookingDialog } from "@/components/modals/cancel-sale-booking-dialog";
 import { useRole } from "@/components/providers/role-provider";
 import { useSessionUserId } from "@/components/providers/session-user-provider";
@@ -9,6 +9,7 @@ import { RecordDetailFields } from "@/components/shared/record-detail-fields";
 import { RecordStatusBadge } from "@/components/shared/record-status-badge";
 import { SlabReferenceList } from "@/components/shared/slab-reference-list";
 import { SummaryValues } from "@/components/shared/summary-values";
+import { DetailFooter } from "@/components/sheets/shared/detail-footer";
 import {
   DetailNotes,
   type DetailRow,
@@ -258,15 +259,18 @@ function BookingDispatchReview({
 }
 
 interface SaleBookingDetailsSheetProps
-  extends Omit<RecordDetailsInput, "onMoveSlabs" | "onStartMeasurement" | "section"> {
+  extends Omit<RecordDetailsInput, "onEdit" | "onMoveSlabs" | "onStartMeasurement" | "section"> {
+  extraActions?: ReactNode;
   onCancelBooking?: () => void | Promise<void>;
   onClose?: () => void;
   onDelete?: (record: FactoryRecord) => void;
   onDispatch?: () => void;
+  onEdit?: () => void;
   onManageBooking?: () => void;
   onReview?: (approve: boolean) => void | Promise<void>;
   onReviewDispatch?: (approve: boolean) => void | Promise<void>;
   onWithdrawDispatch?: () => void | Promise<void>;
+  readOnly?: boolean;
   /** The control that opened the sheet; focus returns to it when the sheet closes. */
   returnFocus?: RefObject<HTMLElement | null>;
   workspace?: "bookings" | "dispatches";
@@ -360,10 +364,11 @@ function BookingPendingDispatch({
 }
 
 interface BookingDetailsActionsProps {
+  extraActions?: ReactNode;
   onCancel?: () => void;
   onDelete?: () => void;
   onDispatch?: () => void;
-  onEdit: () => void;
+  onEdit?: () => void;
   onManageBooking?: () => void;
   view: SaleBookingDetailView;
 }
@@ -371,7 +376,7 @@ interface BookingDetailsActionsProps {
 interface BookingMoreMenuProps {
   canEdit: boolean;
   onCancel?: () => void;
-  onEdit: () => void;
+  onEdit?: () => void;
   onManageBooking?: () => void;
   reference: string;
   view: SaleBookingDetailView;
@@ -412,7 +417,7 @@ function BookingMoreMenu({
               Manage sale booking
             </DropdownMenuItem>
           ) : null}
-          {canEdit ? (
+          {canEdit && onEdit ? (
             <DropdownMenuItem className="whitespace-nowrap" onClick={onEdit}>
               <PencilIcon aria-hidden="true" />
               Edit remaining booking
@@ -435,6 +440,7 @@ function BookingMoreMenu({
 }
 
 function BookingDetailsActions({
+  extraActions,
   onCancel,
   onDelete,
   onDispatch,
@@ -449,11 +455,14 @@ function BookingDetailsActions({
   // A cancelled booking keeps only its delete: the edit, dispatch and cancel actions need an active booking.
   const active = isActiveStatus(status);
   const canDispatch = active && view.canDispatch === true && onDispatch !== undefined;
-  const canEdit = active && !(onManageBooking || view.pendingChange || view.hasPendingDispatch);
+  const canEdit =
+    active &&
+    onEdit !== undefined &&
+    !(onManageBooking || view.pendingChange || view.hasPendingDispatch);
   const hasSecondaryActions =
     active && (canEdit || onCancel !== undefined || onManageBooking !== undefined);
   const canDelete = onDelete !== undefined;
-  if (!(canDispatch || hasSecondaryActions || canDelete)) return null;
+  if (!(canDispatch || hasSecondaryActions || canDelete || extraActions)) return null;
   return (
     <div className="erp-record-details-footer">
       <div className="erp-details-action-row flex w-full min-w-0 items-center justify-end gap-2">
@@ -478,6 +487,7 @@ function BookingDetailsActions({
             view={view}
           />
         ) : null}
+        {extraActions}
       </div>
     </div>
   );
@@ -580,15 +590,17 @@ function BookingFacts({ role, view }: BookingFactsProps) {
 interface BookingDetailsBodyProps {
   cancelOpen: boolean;
   error: string | null;
+  extraActions?: ReactNode;
   onCancel?: () => void;
   onCancelBooking?: () => void | Promise<void>;
   onDelete?: () => void;
   onDispatch?: () => void;
-  onEdit: () => void;
+  onEdit?: () => void;
   onManageBooking?: () => void;
   onReview?: (approve: boolean) => void | Promise<void>;
   onReviewDispatch?: (approve: boolean) => void | Promise<void>;
   onWithdrawDispatch?: () => void | Promise<void>;
+  readOnly?: boolean;
   role: AccessRole;
   setCancelOpen: (open: boolean) => void;
   view: SaleBookingDetailView;
@@ -599,6 +611,7 @@ interface BookingDetailsBodyProps {
 function BookingDetailsBody({
   cancelOpen,
   error,
+  extraActions,
   onCancel,
   onCancelBooking,
   onDelete,
@@ -608,6 +621,7 @@ function BookingDetailsBody({
   onReview,
   onReviewDispatch,
   onWithdrawDispatch,
+  readOnly = false,
   role,
   setCancelOpen,
   view,
@@ -632,15 +646,15 @@ function BookingDetailsBody({
         <BookingFacts role={role} view={view} />
         <BookingRemainingSelection showPricing={showPricing} view={view} />
         <BookingPendingDispatch
-          onReview={onReviewDispatch}
-          onWithdraw={onWithdrawDispatch}
+          onReview={readOnly ? undefined : onReviewDispatch}
+          onWithdraw={readOnly ? undefined : onWithdrawDispatch}
           showPricing={showPricing}
           view={view}
         />
         {view.pendingChange ? (
           <BookingChangeReview
             change={view.pendingChange}
-            onReview={onReview}
+            onReview={readOnly ? undefined : onReview}
             showPricing={showPricing}
           />
         ) : null}
@@ -672,15 +686,21 @@ function BookingDetailsBody({
         )}
         {error !== null && <FieldError role="alert">{error}</FieldError>}
       </div>
-      <BookingDetailsActions
-        onCancel={onCancel}
-        onDelete={onDelete}
-        onDispatch={onDispatch}
-        onEdit={onEdit}
-        onManageBooking={onManageBooking}
-        view={view}
-      />
-      {view.reference !== undefined &&
+      {readOnly ? (
+        <DetailFooter extraActions={extraActions} />
+      ) : (
+        <BookingDetailsActions
+          extraActions={extraActions}
+          onCancel={onCancel}
+          onDelete={onDelete}
+          onDispatch={onDispatch}
+          onEdit={onEdit}
+          onManageBooking={onManageBooking}
+          view={view}
+        />
+      )}
+      {!readOnly &&
+      view.reference !== undefined &&
       view.revision !== undefined &&
       onCancelBooking !== undefined ? (
         <CancelSaleBookingDialog
@@ -696,6 +716,7 @@ function BookingDetailsBody({
 }
 
 export function SaleBookingDetailsSheet({
+  extraActions,
   onCancelBooking,
   onClose,
   onDelete,
@@ -705,6 +726,7 @@ export function SaleBookingDetailsSheet({
   onReview,
   onReviewDispatch,
   onWithdrawDispatch,
+  readOnly = false,
   record,
   reference,
   returnFocus,
@@ -763,15 +785,17 @@ export function SaleBookingDetailsSheet({
         <BookingDetailsBody
           cancelOpen={cancelOpen}
           error={error}
-          onCancel={onCancelBooking ? openCancel : undefined}
+          extraActions={extraActions}
+          onCancel={onCancelBooking && !readOnly ? openCancel : undefined}
           onCancelBooking={onCancelBooking}
           onDelete={deleteRecord}
-          onDispatch={onDispatch}
-          onEdit={onEdit}
-          onManageBooking={onManageBooking}
+          onDispatch={readOnly ? undefined : onDispatch}
+          onEdit={readOnly ? undefined : onEdit}
+          onManageBooking={readOnly ? undefined : onManageBooking}
           onReview={onReview ? review : undefined}
           onReviewDispatch={onReviewDispatch ? reviewDispatch : undefined}
           onWithdrawDispatch={onWithdrawDispatch ? withdrawDispatch : undefined}
+          readOnly={readOnly}
           role={role}
           setCancelOpen={setCancelOpen}
           view={view}

@@ -18,24 +18,19 @@ import { RECORD_SECTION_CONFIG } from "@/constants/record-sections";
 import { BOOKING_FINANCIAL_COLUMNS, SALE_BOOKING_COLUMNS } from "@/constants/sale-bookings";
 import { useServerTableState } from "@/hooks/use-server-table-state";
 import { useSessionTableSort } from "@/hooks/use-session-table-sort";
-import { DEFAULT_PAGE_SIZE, type FactoryRecord, type RecordStatus } from "@/lib/factory/data";
+import type { FactoryRecord } from "@/lib/factory/data";
 import { formatFactoryCode } from "@/lib/factory/factory-codes";
 import { decimal, formatSaleAllowance, money } from "@/lib/factory/factory-operations";
+import { bookingRecord, type SaleBookingRecord } from "@/lib/factory/record-mappers";
 import { formatTableRecordDate } from "@/lib/factory/record-sections";
-import { saleBookingPreview } from "@/lib/factory/sale-booking-detail-view";
+import { saleBookingTableParams } from "@/lib/factory/record-table-params";
 import type { AccessRole } from "@/lib/shell/access";
 import { cn } from "@/lib/utils";
 import { useSaleBookingFilterOptions } from "@/queries/sale-bookings/use-sale-booking-filter-options";
 import { useSaleBookingTable } from "@/queries/sale-bookings/use-sale-booking-table";
 import { useSaleBookingTotals } from "@/queries/sale-bookings/use-sale-booking-totals";
-import type { RecordTableInput, TableFilters } from "@/types/record-table";
-import type {
-  SaleBookingFilterOptions,
-  SaleBookingTableParams,
-  SaleBookingTableRow,
-  SaleBookingTableSortKey,
-  SaleBookingTotals,
-} from "@/types/sale-bookings";
+import type { RecordTableInput } from "@/types/record-table";
+import type { SaleBookingFilterOptions, SaleBookingTotals } from "@/types/sale-bookings";
 import { errorMessage } from "@/utils/error-message";
 import { formatDisplayDate } from "@/utils/format-date";
 import {
@@ -43,58 +38,9 @@ import {
   isNumericRecordTableColumn,
   isTableLoading,
 } from "@/utils/record-table";
-import { type TableSort, toggleTableSort } from "@/utils/table-sort";
+import { toggleTableSort } from "@/utils/table-sort";
 
-const ACTIVE_BOOKING_STATUSES = ["Booked", "Partially dispatched", "Awaiting approval"] as const;
 const SORT_IDS = ["date", "id", "material", "party", "status"] as const;
-
-interface SaleBookingRecord extends FactoryRecord {
-  /** The server-computed cells this row renders. */
-  row: SaleBookingTableRow;
-}
-
-/**
- * The booking row the table actions, the phone list and the sheet read. Everything they act on
- * travels with the server row, so none of them walks the provider's booking list.
- */
-function bookingRecord(row: SaleBookingTableRow): SaleBookingRecord {
-  return {
-    date: row.bookedOn,
-    id: row.id,
-    material: row.material,
-    party: row.customerName,
-    quantity: String(row.quantity),
-    related: row.lots
-      .map((lot) => `${formatFactoryCode(lot.code)}${lot.name ? ` · ${lot.name}` : ""}`)
-      .join(", "),
-    row,
-    rowData: {
-      capabilities: {
-        canDelete: row.canDelete,
-        canEdit: row.canEdit,
-        pendingDispatch: row.pendingDispatch,
-      },
-      // The details sheet's first paint, from the row's own figures.
-      detailPreview: saleBookingPreview(row),
-      // The dispatch action's state, as the detail read computes it.
-      dispatch: {
-        canDispatch: row.canDispatch,
-        label: row.dispatchLabel,
-        visible: row.status !== "Cancelled" && row.status !== "Dispatched",
-      },
-      summary: {
-        dispatched: String(row.dispatchedSlabs),
-        kind: "booking",
-        readiness: null,
-        remaining: String(row.remainingSlabs),
-        remainingArea: decimal(Number(row.remainingBilledSqft)),
-      },
-      // The delete writes the booking's uuid at the revision the row was read at.
-      target: { id: row.bookingId, version: row.revision },
-    },
-    status: row.status as RecordStatus,
-  };
-}
 
 /** The column cells `getBookingProgressSummary` shows, from the row's own figures. */
 function bookingCells(record: SaleBookingRecord): Map<string, string> {
@@ -107,46 +53,6 @@ function bookingCells(record: SaleBookingRecord): Map<string, string> {
     ["Allowance", row.allowance === null ? "—" : formatSaleAllowance(Number(row.allowance))],
     ["Avg. selling price", row.priced ? money(Number(row.averageRate ?? 0), 2) : "Pending pricing"],
   ]);
-}
-
-function statusFacetValues(status: string): string[] {
-  if (status === "all") {
-    return [];
-  }
-  if (status === "active") {
-    return [...ACTIVE_BOOKING_STATUSES];
-  }
-  return [status];
-}
-
-function sortDirection(sort: TableSort | null): "asc" | "desc" | null {
-  if (sort === null) {
-    return null;
-  }
-  return sort.direction === "ascending" ? "asc" : "desc";
-}
-
-function saleBookingParams(
-  filters: TableFilters,
-  q: string,
-  sort: TableSort | null
-): SaleBookingTableParams {
-  return {
-    dir: sortDirection(sort),
-    facets: {
-      colour: filters.facets?.colour ?? [],
-      customer: filters.facets?.customer ?? [],
-      pricing: filters.facets?.pricing ?? [],
-      quarry: filters.facets?.quarry ?? [],
-      status: statusFacetValues(filters.status),
-    },
-    from: filters.from || null,
-    page: filters.page,
-    pageSize: filters.pageSize ?? DEFAULT_PAGE_SIZE,
-    q,
-    sort: sort === null ? null : (sort.id as SaleBookingTableSortKey),
-    to: filters.to || null,
-  };
 }
 
 /** The facet values the filter sheet lists, from the server's unfiltered option set. */
@@ -327,7 +233,7 @@ export function SaleBookingTable(props: SaleBookingTableProps) {
   const optionsQuery = useSaleBookingFilterOptions(userId);
   const tableQuery = useSaleBookingTable(
     userId,
-    saleBookingParams(filters, filters.search.trim(), sort)
+    saleBookingTableParams(filters, filters.search.trim(), sort)
   );
   const tableLoading = isTableLoading(tableQuery) || optionsQuery.isPending;
   const table = useServerTableState({

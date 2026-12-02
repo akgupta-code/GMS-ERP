@@ -7,6 +7,7 @@ import { readBody } from "@/lib/api/read-body";
 import { createErrorResponse, createSuccessResponse } from "@/lib/api-utils";
 import { authorizeMember } from "@/lib/auth/require-member";
 import { hasSameOrigin } from "@/lib/auth/require-same-origin";
+import { removeLotImageObjects } from "@/lib/lot-images/storage";
 import { lotCode, lotToPayload } from "@/lib/mappers/lot";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { lotUpdateSchema } from "@/lib/validations/lot-input";
@@ -54,6 +55,21 @@ export async function PATCH(request: Request, { params }: LotRouteContext) {
 
   const supabase = await createServerSupabaseClient();
 
+  // The objects the lot holds before the write. Only the ones the saved set drops are removed, and
+  // only after the write succeeds, so a stale or refused edit deletes nothing.
+  const { data: storedBefore, error: storedError } = await supabase.rpc("list_lot_image_paths", {
+    p_lot_id: lotId,
+  });
+  if (storedError || storedBefore === null) {
+    logDatabaseError({
+      error: storedError ?? { message: "list_lot_image_paths returned no data" },
+      method: request.method,
+      route: "/api/lots/[lotId]",
+      userId: authorization.session.userId,
+    });
+    return noStore(createErrorResponse("DATABASE_ERROR", "Lot could not be saved.", 500));
+  }
+
   const { data, error } = await supabase.rpc("update_lot", {
     p_expected_version: parsed.data.expectedVersion,
     p_lot_id: lotId,
@@ -84,6 +100,22 @@ export async function PATCH(request: Request, { params }: LotRouteContext) {
       userId: authorization.session.userId,
     });
     return noStore(createErrorResponse("DATABASE_ERROR", "Lot could not be saved.", 500));
+  }
+
+  const keptPaths = new Set(
+    parsed.data.images.flatMap((image) =>
+      image.storagePath === undefined ? [] : [image.storagePath]
+    )
+  );
+  const droppedPaths = (storedBefore as string[]).filter((path) => !keptPaths.has(path));
+  const removal = await removeLotImageObjects(droppedPaths);
+  if (removal) {
+    logDatabaseError({
+      error: removal,
+      method: request.method,
+      route: "/api/lots/[lotId]",
+      userId: authorization.session.userId,
+    });
   }
   return noStore(
     createSuccessResponse({

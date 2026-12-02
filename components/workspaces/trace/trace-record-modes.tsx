@@ -2,10 +2,12 @@
 
 import { XIcon } from "lucide-react";
 import type { ComponentType } from "react";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { TracePicker, type TracePickerConfig } from "@/components/workspaces/trace/trace-picker";
 import type { PagedOptionFetcher } from "@/hooks/use-paged-option-search";
 import { formatFactoryCode } from "@/lib/factory/factory-codes";
+import { recordModeConfig } from "@/lib/trace/modes";
 import { useTraceBlockSearch } from "@/queries/trace/use-trace-block-search";
 import { useTraceLotSearch } from "@/queries/trace/use-trace-lot-search";
 import type { TracePickerOption, TraceRecordMode } from "@/types/trace";
@@ -67,7 +69,8 @@ function makePicker(
   };
 }
 
-const RECORD_PICKERS: Record<TraceRecordMode, ComponentType<RecordPickerProps>> = {
+/** The records a toggle view can pick from; a stage record has no picker and is entered from rows. */
+const RECORD_PICKERS: Partial<Record<TraceRecordMode, ComponentType<RecordPickerProps>>> = {
   block: makePicker(useTraceBlockSearch, blockPicker),
   lot: makePicker(useTraceLotSearch, lotPicker),
 };
@@ -78,6 +81,7 @@ interface TraceRecordModeControlsProps {
   mode: TraceRecordMode;
   onChange: (code: string) => void;
   onClear: () => void;
+  onClearStage: () => void;
   userId: string;
 }
 
@@ -87,25 +91,48 @@ export function TraceRecordModeControls({
   mode,
   onChange,
   onClear,
+  onClearStage,
   userId,
 }: TraceRecordModeControlsProps) {
-  const { [mode]: Picker } = RECORD_PICKERS;
+  const config = recordModeConfig(mode);
+  const Picker = RECORD_PICKERS[mode];
+  if (config.picker && Picker) {
+    return (
+      <div className="flex w-full min-w-0 max-w-sm items-center gap-1">
+        <div className="min-w-0 flex-1">
+          <Picker onChange={onChange} userId={userId} value={code} />
+        </div>
+        {hasCode ? (
+          <Button
+            aria-label={`Clear ${mode}`}
+            onClick={onClear}
+            size="icon-sm"
+            type="button"
+            variant="ghost"
+          >
+            <XIcon />
+          </Button>
+        ) : null}
+      </div>
+    );
+  }
+  if (!hasCode) return null;
   return (
     <div className="flex w-full min-w-0 max-w-sm items-center gap-1">
-      <div className="min-w-0 flex-1">
-        <Picker onChange={onChange} userId={userId} value={code} />
-      </div>
-      {hasCode ? (
-        <Button
-          aria-label={`Clear ${mode}`}
-          onClick={onClear}
-          size="icon-sm"
-          type="button"
-          variant="ghost"
-        >
-          <XIcon />
-        </Button>
-      ) : null}
+      <Badge className="min-w-0 max-w-full gap-1.5 truncate" variant="secondary">
+        <span className="shrink-0">{config.label}</span>
+        <span aria-hidden="true">·</span>
+        <span className="truncate">{code}</span>
+      </Badge>
+      <Button
+        aria-label={`Clear ${config.label}`}
+        onClick={onClearStage}
+        size="icon-sm"
+        type="button"
+        variant="ghost"
+      >
+        <XIcon />
+      </Button>
     </div>
   );
 }

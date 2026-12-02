@@ -9,7 +9,7 @@ import {
   RulerIcon,
   Trash2Icon,
 } from "lucide-react";
-import { useCallback } from "react";
+import { type ReactNode, useCallback } from "react";
 import { LotImageDialog } from "@/components/modals/lot-image-dialog";
 import { useRole } from "@/components/providers/role-provider";
 import { useSessionUserId } from "@/components/providers/session-user-provider";
@@ -21,6 +21,7 @@ import {
 import { RecordDetailFields } from "@/components/shared/record-detail-fields";
 import { RecordOperationLines } from "@/components/shared/record-operation-lines";
 import { RecordStatusBadge } from "@/components/shared/record-status-badge";
+import { DetailFooter } from "@/components/sheets/shared/detail-footer";
 import { type DetailRow, DetailRows, DetailValue } from "@/components/sheets/shared/detail-view";
 import {
   type InventoryDimensionBreakdown,
@@ -55,8 +56,11 @@ import type { RecordDetailsInput } from "@/types/record-details";
 import { errorMessage } from "@/utils/error-message";
 import { isLotFullyReserved } from "@/utils/lot-availability";
 
-interface InventoryDetailsProps extends Omit<RecordDetailsInput, "section"> {
+interface InventoryDetailsProps extends Omit<RecordDetailsInput, "section" | "onEdit"> {
+  extraActions?: ReactNode;
   onDelete?: (record: FactoryRecord) => void;
+  onEdit?: () => void;
+  readOnly?: boolean;
 }
 
 interface LotDetailGroupProps {
@@ -165,8 +169,9 @@ function LotDetailGroup({ rows, slabCounts = [], title }: LotDetailGroupProps) {
 }
 
 interface InventoryDetailsActionsProps {
+  extraActions?: ReactNode;
   onDelete?: (record: FactoryRecord) => void;
-  onEdit: () => void;
+  onEdit?: () => void;
   onMoveSlabs?: (record: FactoryRecord) => void;
   onStartMeasurement?: (record: FactoryRecord) => void;
   record: FactoryRecord;
@@ -195,6 +200,10 @@ function LotAvailabilityMessage({ soldOut, status }: LotAvailabilityMessageProps
   );
 }
 
+function hasAnyAction(extraActions: ReactNode, actions: boolean[]): boolean {
+  return extraActions !== undefined || actions.some(Boolean);
+}
+
 /** The row's own flag (administrator and the server's leaf test) decides; null for every other reader. */
 function removeAction(
   canDelete: boolean,
@@ -206,6 +215,7 @@ function removeAction(
 }
 
 function InventoryDetailsActions({
+  extraActions,
   onDelete,
   record,
   view,
@@ -241,15 +251,18 @@ function InventoryDetailsActions({
   // The move itself needs the detail's count; until it lands the entry stays disabled.
   const moveDisabled = view.movableCount === undefined || view.movableCount === 0;
 
-  const hasAction = [
-    canStartMeasurement,
-    isSoldOut,
-    showReserved,
-    canMoveSlabs,
-    canEdit,
-    removeRecord !== null,
-  ].some(Boolean);
-  if (!hasAction) return null;
+  if (
+    !hasAnyAction(extraActions, [
+      canStartMeasurement,
+      isSoldOut,
+      showReserved,
+      canMoveSlabs,
+      canEdit,
+      removeRecord !== null,
+    ])
+  ) {
+    return null;
+  }
 
   return (
     <div className="erp-record-details-footer">
@@ -291,7 +304,7 @@ function InventoryDetailsActions({
                     Move slabs
                   </DropdownMenuItem>
                 ) : null}
-                {canEdit ? (
+                {canEdit && onEdit ? (
                   <DropdownMenuItem onClick={onEdit}>
                     <PencilIcon aria-hidden="true" />
                     Edit record
@@ -301,18 +314,21 @@ function InventoryDetailsActions({
             </DropdownMenuContent>
           </DropdownMenu>
         ) : null}
+        {extraActions}
       </div>
     </div>
   );
 }
 
 function InventoryDetails({
+  extraActions,
   onDelete,
   record,
   reference,
   onEdit,
   onStartMeasurement,
   onMoveSlabs,
+  readOnly = false,
 }: InventoryDetailsProps) {
   const { role } = useRole();
   const master = useDraftMasters("lots", record?.operation);
@@ -323,8 +339,8 @@ function InventoryDetails({
   const retry = useCallback(async () => {
     await refetch();
   }, [refetch]);
-  // Image bodies arrive from their own read; the list and table carry only a count.
-  const { data: imagesByLot } = useLotImages(userId);
+  // Image bodies arrive from this lot's own read; the list and table carry only a count.
+  const { data: lotImagesData } = useLotImages(userId, code ?? "");
   const detail = detailQuery.data;
   const preview = record ? recordDetailPreview<LotDetailView>(record) : undefined;
   const view =
@@ -343,7 +359,7 @@ function InventoryDetails({
   ];
   const storageRows: DetailRow[] = [["Moved to stockyard", view.stockedAt, true]];
   const pricingRows: DetailRow[] = [["Quoted price / sq. ft.", view.quotedPrice]];
-  const lotImages = imagesByLot?.find((images) => images.lotCode === code)?.images ?? [];
+  const lotImages = lotImagesData ?? [];
 
   return (
     <div className="erp-record-details flex flex-col gap-6">
@@ -414,8 +430,9 @@ function InventoryDetails({
           />
         ) : null}
       </div>
-      {record ? (
+      {record && !readOnly ? (
         <InventoryDetailsActions
+          extraActions={extraActions}
           onDelete={onDelete}
           onEdit={onEdit}
           onMoveSlabs={onMoveSlabs}
@@ -423,22 +440,24 @@ function InventoryDetails({
           record={record}
           view={view}
         />
-      ) : null}
+      ) : (
+        <DetailFooter extraActions={extraActions} />
+      )}
     </div>
   );
 }
 
-interface InventoryDetailsSheetProps extends Omit<RecordDetailsInput, "section"> {
-  onDelete?: (record: FactoryRecord) => void;
-}
+interface InventoryDetailsSheetProps extends InventoryDetailsProps {}
 
 export function InventoryDetailsSheet({
+  extraActions,
   onDelete,
   record,
   reference,
   onEdit,
   onStartMeasurement,
   onMoveSlabs,
+  readOnly,
 }: InventoryDetailsSheetProps) {
   return (
     <SheetContent className="erp-mobile-overlay erp-details-sheet">
@@ -447,10 +466,12 @@ export function InventoryDetailsSheet({
       </SheetHeader>
       <div className="erp-details-content min-h-0 flex-1 overflow-y-auto p-5">
         <InventoryDetails
+          extraActions={extraActions}
           onDelete={onDelete}
           onEdit={onEdit}
           onMoveSlabs={onMoveSlabs}
           onStartMeasurement={onStartMeasurement}
+          readOnly={readOnly}
           record={record}
           reference={reference}
         />

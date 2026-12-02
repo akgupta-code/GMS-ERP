@@ -1,9 +1,11 @@
 "use client";
 
 import { PencilIcon, Trash2Icon } from "lucide-react";
+import type { ReactNode } from "react";
 import { useRole } from "@/components/providers/role-provider";
 import { useSessionUserId } from "@/components/providers/session-user-provider";
 import { RecordStatusBadge } from "@/components/shared/record-status-badge";
+import { DetailFooter } from "@/components/sheets/shared/detail-footer";
 import {
   DetailNotes,
   type DetailRow,
@@ -28,8 +30,11 @@ import { type AccessRole, canDeleteRecord, canEditSection } from "@/lib/shell/ac
 import { useBlockPurchaseDetail } from "@/queries/purchases/use-block-purchase-detail";
 import type { RecordDetailsInput } from "@/types/record-details";
 
-interface BlockPurchaseDetailsProps extends Omit<RecordDetailsInput, "section"> {
+interface BlockPurchaseDetailsProps extends Omit<RecordDetailsInput, "section" | "onEdit"> {
+  extraActions?: ReactNode;
   onDelete?: (record: FactoryRecord) => void;
+  onEdit?: () => void;
+  readOnly?: boolean;
 }
 
 const PENDING_BATCH_CODES = ["pending-1", "pending-2", "pending-3"];
@@ -165,7 +170,14 @@ function PurchaseBatchSummary({ role, view }: BlockPurchaseViewProps) {
   );
 }
 
-function BlockPurchaseDetails({ onDelete, onEdit, record, reference }: BlockPurchaseDetailsProps) {
+function BlockPurchaseDetails({
+  extraActions,
+  onDelete,
+  onEdit,
+  readOnly = false,
+  record,
+  reference,
+}: BlockPurchaseDetailsProps) {
   const { role } = useRole();
   const userId = useSessionUserId();
   const code = reference ?? record?.id;
@@ -176,6 +188,7 @@ function BlockPurchaseDetails({ onDelete, onEdit, record, reference }: BlockPurc
     BLOCK_PURCHASE_DETAIL_SKELETON;
   // The sheet opened from a row: the row's own flag (admin and the server's leaf test) decides.
   const removeRecord =
+    !readOnly &&
     record &&
     onDelete &&
     canDeleteRecord(role) &&
@@ -204,8 +217,8 @@ function BlockPurchaseDetails({ onDelete, onEdit, record, reference }: BlockPurc
         <PurchaseBatchSummary role={role} view={view} />
         <DetailNotes notes={view.notes} />
       </div>
-      <div className="erp-record-details-footer flex flex-wrap gap-2">
-        {canEditSection(role, "blocks") ? (
+      <DetailFooter extraActions={extraActions}>
+        {!readOnly && onEdit && canEditSection(role, "blocks") ? (
           <Button className="w-fit" onClick={onEdit} size="sm" variant="outline">
             <PencilIcon data-icon="inline-start" />
             Edit record
@@ -217,19 +230,19 @@ function BlockPurchaseDetails({ onDelete, onEdit, record, reference }: BlockPurc
             Delete record
           </Button>
         ) : null}
-      </div>
+      </DetailFooter>
     </div>
   );
 }
 
-interface BlockPurchaseDetailsSheetProps extends Omit<RecordDetailsInput, "section"> {
-  onDelete?: (record: FactoryRecord) => void;
-}
+interface BlockPurchaseDetailsSheetProps extends BlockPurchaseDetailsProps {}
 
 // The parent retains the sheet root so route changes do not recreate its history lifecycle.
 export function BlockPurchaseDetailsSheet({
+  extraActions,
   onDelete,
   onEdit,
+  readOnly,
   record,
   reference,
 }: BlockPurchaseDetailsSheetProps) {
@@ -240,8 +253,10 @@ export function BlockPurchaseDetailsSheet({
       </SheetHeader>
       <div className="erp-details-content min-h-0 flex-1 overflow-y-auto p-5">
         <BlockPurchaseDetails
+          extraActions={extraActions}
           onDelete={onDelete}
           onEdit={onEdit}
+          readOnly={readOnly}
           record={record}
           reference={reference}
         />

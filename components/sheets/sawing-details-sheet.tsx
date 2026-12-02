@@ -1,9 +1,11 @@
 "use client";
 
 import { PencilIcon, Trash2Icon } from "lucide-react";
+import type { ReactNode } from "react";
 import { useRole } from "@/components/providers/role-provider";
 import { useSessionUserId } from "@/components/providers/session-user-provider";
 import { RecordOperationLines } from "@/components/shared/record-operation-lines";
+import { DetailFooter } from "@/components/sheets/shared/detail-footer";
 import {
   DetailNotes,
   type DetailRow,
@@ -29,8 +31,11 @@ import { useSawingDetail } from "@/queries/sawing/use-sawing-detail";
 import type { RecordDetailsInput } from "@/types/record-details";
 import { pluralize } from "@/utils/pluralize";
 
-interface SawingDetailsProps extends Omit<RecordDetailsInput, "section"> {
+interface SawingDetailsProps extends Omit<RecordDetailsInput, "section" | "onEdit"> {
+  extraActions?: ReactNode;
   onDelete?: (record: FactoryRecord) => void;
+  onEdit?: () => void;
+  readOnly?: boolean;
 }
 
 interface SawingCostProps {
@@ -83,7 +88,14 @@ function SawingSlabCodes({ codes }: { codes?: string[] }) {
   );
 }
 
-function SawingDetails({ onDelete, record, reference, onEdit }: SawingDetailsProps) {
+function SawingDetails({
+  extraActions,
+  onDelete,
+  onEdit,
+  readOnly = false,
+  record,
+  reference,
+}: SawingDetailsProps) {
   const { role } = useRole();
   const master = useDraftMasters("sawing", record?.operation);
   const userId = useSessionUserId();
@@ -97,7 +109,7 @@ function SawingDetails({ onDelete, record, reference, onEdit }: SawingDetailsPro
   const canEdit = flags?.canEdit ?? false;
   // The sheet opened from a row: the row's own flag (admin and the server's leaf test) decides.
   const removeRecord =
-    record && onDelete && canDeleteRecord(role) && flags?.canDelete === true
+    !readOnly && record && onDelete && canDeleteRecord(role) && flags?.canDelete === true
       ? () => onDelete(record)
       : null;
   const runRows: DetailRow[] = [
@@ -155,8 +167,8 @@ function SawingDetails({ onDelete, record, reference, onEdit }: SawingDetailsPro
         ) : null}
         <SawingSlabCodes codes={view.slabCodes} />
       </div>
-      <div className="erp-record-details-footer flex flex-wrap gap-2">
-        {canEdit ? (
+      <DetailFooter extraActions={extraActions}>
+        {!readOnly && onEdit && canEdit ? (
           <Button className="w-fit" onClick={onEdit} size="sm" variant="outline">
             <PencilIcon data-icon="inline-start" />
             Edit record
@@ -168,18 +180,18 @@ function SawingDetails({ onDelete, record, reference, onEdit }: SawingDetailsPro
             Delete record
           </Button>
         ) : null}
-      </div>
+      </DetailFooter>
     </div>
   );
 }
 
-interface SawingDetailsSheetProps extends Omit<RecordDetailsInput, "section"> {
-  onDelete?: (record: FactoryRecord) => void;
-}
+interface SawingDetailsSheetProps extends SawingDetailsProps {}
 
 export function SawingDetailsSheet({
+  extraActions,
   onDelete,
   onEdit,
+  readOnly,
   record,
   reference,
 }: SawingDetailsSheetProps) {
@@ -189,7 +201,14 @@ export function SawingDetailsSheet({
         <SheetTitle>{sectionConfig.sawing.singular} details</SheetTitle>
       </SheetHeader>
       <div className="erp-details-content min-h-0 flex-1 overflow-y-auto p-5">
-        <SawingDetails onDelete={onDelete} onEdit={onEdit} record={record} reference={reference} />
+        <SawingDetails
+          extraActions={extraActions}
+          onDelete={onDelete}
+          onEdit={onEdit}
+          readOnly={readOnly}
+          record={record}
+          reference={reference}
+        />
       </div>
     </SheetContent>
   );

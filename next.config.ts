@@ -12,8 +12,14 @@ const securityHeaders = [
   { key: "X-Robots-Tag", value: "noindex, nofollow" },
 ];
 
+// Optional comma-separated LAN origins for `next dev` only (set in .env.local). Keeps personal addresses out of the shipped repo.
+const DEV_ALLOWED_ORIGINS = (process.env.NEXT_DEV_ALLOWED_ORIGINS ?? "")
+  .split(",")
+  .map((origin) => origin.trim())
+  .filter(Boolean);
+
 const nextConfig: NextConfig = {
-  allowedDevOrigins: ["192.168.1.13"],
+  allowedDevOrigins: DEV_ALLOWED_ORIGINS.length > 0 ? DEV_ALLOWED_ORIGINS : undefined,
   async headers() {
     return [
       {

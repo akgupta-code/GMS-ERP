@@ -1,8 +1,10 @@
 "use client";
 
 import { PencilIcon, Trash2Icon } from "lucide-react";
+import type { ReactNode } from "react";
 import { useRole } from "@/components/providers/role-provider";
 import { useSessionUserId } from "@/components/providers/session-user-provider";
+import { DetailFooter } from "@/components/sheets/shared/detail-footer";
 import {
   DetailNotes,
   type DetailRow,
@@ -28,8 +30,11 @@ import { canDeleteRecord, canEditSection } from "@/lib/shell/access";
 import { useReceiptDetail } from "@/queries/receipts/use-receipt-detail";
 import type { RecordDetailsInput } from "@/types/record-details";
 
-interface ReceivingDetailsProps extends Omit<RecordDetailsInput, "section"> {
+interface ReceivingDetailsProps extends Omit<RecordDetailsInput, "section" | "onEdit"> {
+  extraActions?: ReactNode;
   onDelete?: (record: FactoryRecord) => void;
+  onEdit?: () => void;
+  readOnly?: boolean;
 }
 
 const PENDING_BLOCK_LINES = ["pending-1", "pending-2"];
@@ -82,7 +87,14 @@ function ReceivedBlockMeasurements({ lines }: { lines?: ReceiptLineView[] }) {
   );
 }
 
-function ReceivingDetails({ onDelete, record, reference, onEdit }: ReceivingDetailsProps) {
+function ReceivingDetails({
+  extraActions,
+  onDelete,
+  onEdit,
+  readOnly = false,
+  record,
+  reference,
+}: ReceivingDetailsProps) {
   const { role } = useRole();
   const userId = useSessionUserId();
   const code = reference ?? record?.id;
@@ -93,6 +105,7 @@ function ReceivingDetails({ onDelete, record, reference, onEdit }: ReceivingDeta
     RECEIPT_DETAIL_SKELETON;
   // The sheet opened from a row: the row's own flag (admin and the server's leaf test) decides.
   const removeRecord =
+    !readOnly &&
     record &&
     onDelete &&
     canDeleteRecord(role) &&
@@ -134,8 +147,8 @@ function ReceivingDetails({ onDelete, record, reference, onEdit }: ReceivingDeta
         <ReceivedBlockMeasurements lines={view.lines} />
         <DetailNotes notes={view.notes} />
       </div>
-      <div className="erp-record-details-footer flex flex-wrap gap-2">
-        {canEditSection(role, "receiving") ? (
+      <DetailFooter extraActions={extraActions}>
+        {!readOnly && onEdit && canEditSection(role, "receiving") ? (
           <Button className="w-fit" onClick={onEdit} size="sm" variant="outline">
             <PencilIcon data-icon="inline-start" />
             Edit record
@@ -147,7 +160,7 @@ function ReceivingDetails({ onDelete, record, reference, onEdit }: ReceivingDeta
             Delete record
           </Button>
         ) : null}
-      </div>
+      </DetailFooter>
     </div>
   );
 }
@@ -156,8 +169,10 @@ interface ReceivingDetailsSheetProps extends ReceivingDetailsProps {}
 
 // The receiving workspace owns the history-aware sheet root.
 export function ReceivingDetailsSheet({
+  extraActions,
   onDelete,
   onEdit,
+  readOnly,
   record,
   reference,
 }: ReceivingDetailsSheetProps) {
@@ -168,8 +183,10 @@ export function ReceivingDetailsSheet({
       </SheetHeader>
       <div className="erp-details-content min-h-0 flex-1 overflow-y-auto p-5">
         <ReceivingDetails
+          extraActions={extraActions}
           onDelete={onDelete}
           onEdit={onEdit}
+          readOnly={readOnly}
           record={record}
           reference={reference}
         />

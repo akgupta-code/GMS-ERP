@@ -10,10 +10,14 @@ import type { SaleBookingTableParams } from "@/types/sale-bookings";
  * another member's decision, so the page polls every 30 seconds while the read says one exists
  * anywhere in the bookings, as the old list query did.
  */
-export function useSaleBookingTable(userId: string, params: SaleBookingTableParams) {
+export function useSaleBookingTable(
+  userId: string,
+  params: SaleBookingTableParams,
+  enabled = true
+) {
   const ready = useTableSettingsReady();
   return useQuery({
-    enabled: ready,
+    enabled: ready && enabled,
     placeholderData: keepPreviousData,
     queryFn: ({ signal }) => fetchSaleBookingTable(userId, params, signal),
     queryKey: saleBookingsKeys.table(userId, params),

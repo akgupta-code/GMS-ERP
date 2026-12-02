@@ -27,7 +27,6 @@ import type { LotTransferInput } from "@/lib/validations/lot-transfer";
 import { useInventoryOverview } from "@/queries/inventory-overview/use-inventory-overview";
 import { useDeleteLot } from "@/queries/lots/use-delete-lot";
 import { useLotEditSource } from "@/queries/lots/use-lot-edit-source";
-import { useLotImages } from "@/queries/lots/use-lot-images";
 import type { FactoryWriteTarget } from "@/types/factory-edit-record";
 import type { LotWriteTargets } from "@/types/lot-form-context";
 import { pluralize } from "@/utils/pluralize";
@@ -52,11 +51,9 @@ function LotsScrapControls({ children }: { children: (onScrap: () => void) => Re
 export function LotsWorkspace({ bookingsPath = BOOKINGS_PATH }: LotsWorkspaceProps) {
   const userId = useSessionUserId();
   const { addLotSlabs, transferLotSlabs: moveLotSlabs } = useLotSlabCommands();
-  // The lot form edits its images, so its draft opens with the bodies the route already reads.
-  const { data: lotImages } = useLotImages(userId);
-  // The editor reads the lot it opens from the lot form context, so it never needs the provider's
-  // whole record set, and a save writes the row and version that read returned.
-  const editSource = useLotEditSource(userId, lotImages);
+  // The editor reads the lot it opens from the lot form context and its images, so it never needs
+  // the provider's whole record set, and a save writes the row and version that read returned.
+  const editSource = useLotEditSource(userId);
   const workspace = useFactoryRecordEditor("lots", { editSource });
   const { role, setDetailsOpen, setSelectedId } = workspace;
   const deleteLot = useDeleteLot(userId);

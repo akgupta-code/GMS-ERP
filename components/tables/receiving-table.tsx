@@ -8,6 +8,7 @@ import { RecordEmptyState } from "@/components/tables/shared/record-empty-state"
 import { RecordTableBody } from "@/components/tables/shared/record-table-body";
 import { RecordTableControls } from "@/components/tables/shared/record-table-controls";
 import { TablePagination } from "@/components/tables/shared/table-pagination";
+import { TraceSectionMenuItem } from "@/components/tables/shared/trace-row-menu-item";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -19,74 +20,22 @@ import {
 import { TableBody, TableCaption, TableCell, TableHead, TableHeader } from "@/components/ui/table";
 import { RECORD_SECTION_CONFIG } from "@/constants/record-sections";
 import { useServerTableState } from "@/hooks/use-server-table-state";
-import { DEFAULT_PAGE_SIZE, type FactoryRecord } from "@/lib/factory/data";
+import type { FactoryRecord } from "@/lib/factory/data";
 import { formatFactoryCode, formatFactoryCodeList } from "@/lib/factory/factory-codes";
-import { decimal, money } from "@/lib/factory/factory-operations";
-import { receiptPreview } from "@/lib/factory/receipt-detail-view";
-import {
-  type AccessRole,
-  canDeleteRecord,
-  canEditSection,
-  getSectionColumns,
-} from "@/lib/shell/access";
+import { money } from "@/lib/factory/factory-operations";
+import { receiptRecord, receiptVolumeText } from "@/lib/factory/record-mappers";
+import { receiptTableParams } from "@/lib/factory/record-table-params";
+import { canDeleteRecord, canEditSection, getSectionColumns } from "@/lib/shell/access";
 import { cn } from "@/lib/utils";
 import { useReceiptFilterOptions } from "@/queries/receipts/use-receipt-filter-options";
 import { useReceiptTable } from "@/queries/receipts/use-receipt-table";
-import type { ReceiptFilterOptions, ReceiptTableParams, ReceiptTableRow } from "@/types/receipt";
-import type { RecordRowMobileSummary } from "@/types/record-rows";
+import type { ReceiptFilterOptions, ReceiptTableRow } from "@/types/receipt";
 import type { RecordTableControlsInput, TableFilters } from "@/types/record-table";
 import { errorMessage } from "@/utils/error-message";
 import { formatCompactDisplayDateTime, formatDisplayDateTime } from "@/utils/format-date";
 import { isNumericRecordTableColumn, isTableLoading } from "@/utils/record-table";
 
 const SECTION = "receiving";
-
-/** `getReceivingVolumeText`: the summed volume, or the pending marker while a block is unmeasured. */
-function volumeText(row: ReceiptTableRow): string {
-  if (row.volume === null) {
-    return "Pending measurement";
-  }
-  const suffix = row.legacyDimensions ? " · Includes legacy dimensions" : "";
-  return `${decimal(Number(row.volume), 3)} m³${suffix}`;
-}
-
-/** The phone list's summary line: the block codes and the receipt's actual volume. */
-function receiptSummary(row: ReceiptTableRow): RecordRowMobileSummary {
-  return {
-    kind: "text",
-    text: `${formatFactoryCodeList(row.blockCodes.join(", "))} · Actual ${volumeText(row)}`,
-  };
-}
-
-/** The record the phone list renders, built from the server row's block lines. */
-function mobileRecord(row: ReceiptTableRow, role: AccessRole): FactoryRecord {
-  return {
-    date: row.receivedAt.slice(0, 10),
-    id: row.id,
-    material: row.material,
-    operation: {
-      id: row.id,
-      lines: row.lines.map((line) => ({
-        id: line.blockCode,
-        values: { height: line.height, length: line.length, width: line.width },
-      })),
-      selectedIds: row.blockCodes,
-      values: { received: row.receivedAt },
-    },
-    party: row.carrierName,
-    quantity: String(row.blockCodes.length),
-    related: row.quarryName,
-    rowData: {
-      capabilities: {
-        canDelete: canDeleteRecord(role) && row.canDelete,
-        canEdit: canEditSection(role, SECTION),
-      },
-      detailPreview: receiptPreview(row),
-      summary: receiptSummary(row),
-      target: { id: row.receiptId, version: row.version },
-    },
-  };
-}
 
 /** One receipt's operation column, computed by the read exactly as the summary cell prints it. */
 function columnValue(label: string, row: ReceiptTableRow): string {
@@ -100,28 +49,12 @@ function columnValue(label: string, row: ReceiptTableRow): string {
     return row.vehicleNo ?? "—";
   }
   if (label === "Actual received volume") {
-    return volumeText(row);
+    return receiptVolumeText(row);
   }
   if (label === "Transport charge") {
     return row.transportCharge === null ? "—" : money(Number(row.transportCharge));
   }
   return "—";
-}
-
-function receiptParams(filters: TableFilters, q: string): ReceiptTableParams {
-  return {
-    facets: {
-      carrier: filters.facets?.carrier ?? [],
-      colour: filters.facets?.colour ?? [],
-      measurement: filters.facets?.measurement ?? [],
-      quarry: filters.facets?.quarry ?? [],
-    },
-    from: filters.from || null,
-    page: filters.page,
-    pageSize: filters.pageSize ?? DEFAULT_PAGE_SIZE,
-    q,
-    to: filters.to || null,
-  };
 }
 
 /** The facet values the filter sheet lists, from the server's unfiltered option set. */
@@ -241,6 +174,7 @@ function ReceivingRow({
                 <EyeIcon aria-hidden="true" />
                 View record
               </DropdownMenuItem>
+              <TraceSectionMenuItem code={row.id} section="receiving" />
               {canEdit ? (
                 <DropdownMenuItem data-record={row.id} onClick={onEdit}>
                   <PencilIcon aria-hidden="true" />
@@ -288,7 +222,7 @@ export function ReceivingTable({
   const { role } = useRole();
   const config = RECORD_SECTION_CONFIG[SECTION];
   const optionsQuery = useReceiptFilterOptions(userId);
-  const tableQuery = useReceiptTable(userId, receiptParams(filters, filters.search.trim()));
+  const tableQuery = useReceiptTable(userId, receiptTableParams(filters, filters.search.trim()));
   const tableLoading = isTableLoading(tableQuery) || optionsQuery.isPending;
   const table = useServerTableState({
     config,
@@ -302,7 +236,7 @@ export function ReceivingTable({
   });
   const rows = tableQuery.data?.receipts ?? [];
   const loading = tableQuery.isPending || optionsQuery.isPending;
-  const pageRecords = useMemo(() => rows.map((row) => mobileRecord(row, role)), [rows, role]);
+  const pageRecords = useMemo(() => rows.map((row) => receiptRecord(row, role)), [rows, role]);
   const recordById = useMemo(
     () => new Map(pageRecords.map((record) => [record.id, record])),
     [pageRecords]

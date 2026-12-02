@@ -1,10 +1,10 @@
 import "server-only";
 import type { FactoryRecord, RecordStatus } from "@/lib/factory/data";
 import type { LotCreateInput, LotUpdateInput } from "@/lib/validations/lot-input";
+import type { LotImage } from "@/types/lot-image";
 import type {
   Lot,
   LotAdmission,
-  LotImages,
   LotPage,
   LotStatus,
   LotTableGroup,
@@ -59,12 +59,14 @@ export interface LotCompactSlabRow {
 }
 
 export interface LotImageReadRow {
+  byte_size: number | null;
+  content_type: string | null;
   image_id: string;
-  lot_number: number;
   name: string;
   note: string;
   position: number;
-  src: string;
+  src: string | null;
+  storage_path: string | null;
 }
 
 interface LotTableGroupRow {
@@ -141,12 +143,11 @@ export function mapLotCompactSlabs(rows: LotCompactSlabRow[]): FactoryRecord[] {
  */
 export function lotToPayload(input: LotCreateInput | LotUpdateInput) {
   return {
-    images: input.images.map((item) => ({
-      id: item.id,
-      name: item.name,
-      note: item.note,
-      src: item.src,
-    })),
+    images: input.images.map((item) =>
+      item.storagePath === undefined
+        ? { id: item.id, name: item.name, note: item.note, src: item.src }
+        : { id: item.id, name: item.name, note: item.note, storage_path: item.storagePath }
+    ),
     name: input.name,
     notes: input.notes,
     quoted_price: input.quotedPrice ?? null,
@@ -229,16 +230,24 @@ export function mapLotTableRows(rows: LotTableReadRow[]): LotTableRow[] {
   }));
 }
 
-/** The read is ordered by `lot_number, position`, so grouping keeps the stored order. */
-export function groupLotImages(rows: LotImageReadRow[]): LotImages[] {
-  const byLot = new Map<number, LotImages>();
-  for (const row of rows) {
-    let group = byLot.get(row.lot_number);
-    if (!group) {
-      group = { images: [], lotCode: lotCode(row.lot_number) };
-      byLot.set(row.lot_number, group);
+/**
+ * A stored image is shown through its signed URL, and a legacy image through the data URL it still
+ * holds. The read is ordered by `position`, so the stored order is kept.
+ */
+export function lotImagesFromRows(
+  rows: LotImageReadRow[],
+  signedUrls: ReadonlyMap<string, string>
+): LotImage[] {
+  return rows.map((row): LotImage => {
+    if (row.storage_path === null) {
+      return { id: row.image_id, name: row.name, note: row.note, src: row.src ?? "" };
     }
-    group.images.push({ id: row.image_id, name: row.name, note: row.note, src: row.src });
-  }
-  return [...byLot.values()];
+    return {
+      id: row.image_id,
+      name: row.name,
+      note: row.note,
+      src: signedUrls.get(row.storage_path) ?? "",
+      storagePath: row.storage_path,
+    };
+  });
 }

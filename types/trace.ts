@@ -1,10 +1,14 @@
+import type { BlockActivityPeriod } from "@/types/production-reports";
+
 /** The record a trace node stands for. */
 export type TraceNodeKind =
   | "block"
   | "receipt"
+  | "dressing"
   | "piece"
   | "sawing"
   | "processing"
+  | "slab"
   | "lot"
   | "scrap"
   | "booking"
@@ -18,12 +22,32 @@ export interface TraceMetric {
   value: number | string;
 }
 
+/** A module record a trace can start from; the toggle shows only block and lot of these. */
+export type TraceRecordMode =
+  | "block"
+  | "lot"
+  | "receipt"
+  | "dressing"
+  | "sawing"
+  | "processing"
+  | "slab"
+  | "scrap"
+  | "booking"
+  | "sale";
+
+export interface TraceNodeRecord {
+  code: string;
+  kind: TraceRecordMode;
+}
+
 export interface TraceNode {
   id: string;
   kind: TraceNodeKind;
   metrics: TraceMetric[];
   /** The value the module page's table search should use; null for a module-only node. */
   query: string | null;
+  /** The module record this node stands for, when a trace can start from it; null otherwise. */
+  record: TraceNodeRecord | null;
   /** The record code the node card prints; block and piece codes are formatted on render. */
   ref: string;
   /** A record status from the shared vocabulary when the kind has one. */
@@ -38,9 +62,13 @@ export interface TraceEdge {
   target: string;
 }
 
-/** One trace picture: the root summary for the stat strip and the canvas's nodes and edges. */
+/**
+ * One trace picture: the root summary for the stat strip and the canvas's nodes and edges. `focus`
+ * is the node the trace started from; it is `root` in every read.
+ */
 export interface TraceGraph {
   edges: TraceEdge[];
+  focus: string;
   nodes: TraceNode[];
   root: TraceNode;
 }
@@ -68,6 +96,7 @@ export interface TracePickerOption {
 export interface TraceFlowNode {
   id: string;
   label: string;
+  value: number;
 }
 
 export interface TraceFlowLink {
@@ -106,5 +135,10 @@ export interface TraceQuarryFlow {
   volume: TraceFlowPanel;
 }
 
-export type TraceMode = "block" | "lot" | "quarry";
-export type TraceRecordMode = Exclude<TraceMode, "quarry">;
+export type TraceMode = "quarry" | TraceRecordMode;
+
+/** The quarry scope a trace remembers: a quarry id ("" for all quarries) and its period. */
+export interface TraceQuarrySelection {
+  period: BlockActivityPeriod;
+  quarry: string;
+}

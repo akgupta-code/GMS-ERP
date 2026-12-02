@@ -20,7 +20,15 @@ export const factoryDraftSchema = z.object({
   lines: z.array(lineSchema),
   lotIds: z.array(z.string()).optional(),
   lotImages: z
-    .array(z.object({ id: z.string(), name: z.string(), note: z.string(), src: z.string() }))
+    .array(
+      z.object({
+        id: z.string(),
+        name: z.string(),
+        note: z.string(),
+        src: z.string(),
+        storagePath: z.string().optional(),
+      })
+    )
     .optional(),
   lotPrices: stringValuesSchema.optional(),
   measurements: z

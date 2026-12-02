@@ -1,9 +1,11 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { useRole } from "@/components/providers/role-provider";
 import { useSessionUserId } from "@/components/providers/session-user-provider";
 import { RecordStatusBadge } from "@/components/shared/record-status-badge";
 import { SummaryValues } from "@/components/shared/summary-values";
+import { DetailFooter } from "@/components/sheets/shared/detail-footer";
 import {
   DetailNotes,
   type DetailRow,
@@ -33,6 +35,7 @@ import type { AccessRole } from "@/lib/shell/access";
 import { useSaleDetail } from "@/queries/sales/use-sale-detail";
 
 interface SalesDetailsProps {
+  extraActions?: ReactNode;
   record?: FactoryRecord;
   reference?: string;
 }
@@ -145,7 +148,7 @@ function DispatchHistory({ role, view }: SaleSectionProps) {
   );
 }
 
-function SalesDetails({ record, reference }: SalesDetailsProps) {
+function SalesDetails({ extraActions, record, reference }: SalesDetailsProps) {
   const { role } = useRole();
   const userId = useSessionUserId();
   const code = reference ?? record?.id;
@@ -212,28 +215,27 @@ function SalesDetails({ record, reference }: SalesDetailsProps) {
         <MeasurementSheet role={role} view={view} />
         <DispatchHistory role={role} view={view} />
       </div>
-      <div className="erp-record-details-footer">
-        {/* A sale exists only through a booking dispatch, so its record is never edited here. */}
-      </div>
+      <DetailFooter extraActions={extraActions} />
     </div>
   );
 }
 
 interface SalesDetailsSheetProps {
+  extraActions?: ReactNode;
   /** The row the details sheet was opened from, so the preview can paint before the read lands. */
   record?: FactoryRecord;
   /** The sale reference when the sheet opens without its row, `SAL-n`. */
   reference?: string;
 }
 
-export function SalesDetailsSheet({ record, reference }: SalesDetailsSheetProps) {
+export function SalesDetailsSheet({ extraActions, record, reference }: SalesDetailsSheetProps) {
   return (
     <SheetContent className="erp-mobile-overlay erp-details-sheet">
       <SheetHeader>
         <SheetTitle>{sectionConfig.sales.singular} details</SheetTitle>
       </SheetHeader>
       <div className="erp-details-content min-h-0 flex-1 overflow-y-auto p-5">
-        <SalesDetails record={record} reference={reference} />
+        <SalesDetails extraActions={extraActions} record={record} reference={reference} />
       </div>
     </SheetContent>
   );

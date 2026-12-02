@@ -20,6 +20,7 @@ export const navigationGroups = [
   { icon: FactoryIcon, id: "production", label: "Production" },
   { icon: HandshakeIcon, id: "sales", label: "Stockyard" },
   { icon: Settings2Icon, id: "admin", label: "Administration" },
+  { icon: WorkflowIcon, id: "insights", label: "Insights" },
 ] as const;
 
 export type NavigationGroup = (typeof navigationGroups)[number]["id"];
@@ -30,12 +31,12 @@ const navigationItems = [
   { group: "production", icon: ScissorsIcon, section: "pieces" },
   { group: "production", icon: FactoryIcon, section: "sawing" },
   { group: "production", icon: SparklesIcon, section: "processing" },
+  { group: "insights", icon: WorkflowIcon, section: "trace" },
   { group: "sales", icon: LayersIcon, section: "lots" },
   { group: "sales", icon: ClipboardListIcon, section: "bookings" },
   { group: "sales", icon: HandshakeIcon, section: "sales" },
   { group: "sales", icon: Grid2X2Icon, section: "slabs" },
   { group: "sales", icon: RecycleIcon, section: "scrap" },
-  { group: "production", icon: WorkflowIcon, section: "trace" },
 ] as const satisfies ReadonlyArray<{
   section: WorkspaceSection;
   group: NavigationGroup;

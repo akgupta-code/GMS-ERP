@@ -7,8 +7,15 @@ import { asRecordStatus, formatTraceMetric, formatTraceNodeTitle } from "@/lib/t
 import type { TraceFlowNode } from "@/lib/trace/layout";
 import { cn } from "@/lib/utils";
 
+/** The card's frame: a selected node rings, the focus is tinted, and any other node hovers. */
+function frameClass(selected: boolean, focused: boolean): string {
+  if (selected) return "border-primary ring-2 ring-primary/30";
+  if (focused) return "border-primary bg-primary/5 ring-1 ring-primary/40";
+  return "border-border hover:border-primary/60";
+}
+
 export function TraceNode({ data, selected }: NodeProps<TraceFlowNode>) {
-  const { direction, node } = data;
+  const { direction, focused, node } = data;
   const horizontal = direction === "LR";
   const status = asRecordStatus(node.status);
   const title = formatTraceNodeTitle(node);
@@ -25,9 +32,7 @@ export function TraceNode({ data, selected }: NodeProps<TraceFlowNode>) {
         aria-label={showKindLabel ? `${label} ${title}` : title}
         className={cn(
           "trace-node flex h-full w-full flex-col gap-1 border bg-card px-3 py-2.5 text-left text-xs shadow-sm transition-colors",
-          selected
-            ? "border-primary ring-2 ring-primary/30"
-            : "border-border hover:border-primary/60"
+          frameClass(selected, focused)
         )}
         onClick={data.onSelect}
         type="button"

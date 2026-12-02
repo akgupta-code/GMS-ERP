@@ -1,11 +1,14 @@
 import dagre from "@dagrejs/dagre";
 import type { Edge, Node } from "@xyflow/react";
+import type { TraceBounds } from "@/lib/trace/viewport";
 import type { TraceGraph, TraceNode } from "@/types/trace";
 
 export type TraceDirection = "LR" | "TB";
 
 export interface TraceFlowNodeData {
   direction: TraceDirection;
+  /** The node the trace started from; it is drawn with the focus emphasis. */
+  focused: boolean;
   node: TraceNode;
   onSelect: () => void;
   [key: string]: unknown;
@@ -38,7 +41,12 @@ export function layoutTrace(
   graph: TraceGraph,
   direction: TraceDirection,
   onSelect: (node: TraceNode) => void
-): { nodes: TraceFlowNode[]; edges: TraceFlowEdge[] } {
+): {
+  bounds: TraceBounds;
+  edges: TraceFlowEdge[];
+  focus: TraceBounds | null;
+  nodes: TraceFlowNode[];
+} {
   const layout = new dagre.graphlib.Graph();
   layout.setDefaultEdgeLabel(() => ({}));
   layout.setGraph({
@@ -62,18 +70,35 @@ export function layoutTrace(
   dagre.layout(layout);
 
   const kinds = new Map(graph.nodes.map((node) => [node.id, node.kind]));
+  let minX = Number.POSITIVE_INFINITY;
+  let minY = Number.POSITIVE_INFINITY;
+  let maxX = Number.NEGATIVE_INFINITY;
+  let maxY = Number.NEGATIVE_INFINITY;
+  let focus: TraceBounds | null = null;
   const nodes: TraceFlowNode[] = graph.nodes.map((node) => {
     const position = layout.node(node.id);
     const height = heights.get(node.id) ?? NODE_BASE_HEIGHT;
+    const x = position.x - width / 2;
+    const y = position.y - height / 2;
+    minX = Math.min(minX, x);
+    minY = Math.min(minY, y);
+    maxX = Math.max(maxX, x + width);
+    maxY = Math.max(maxY, y + height);
+    const focused = node.id === graph.focus;
+    if (focused) focus = { height, width, x, y };
     return {
-      data: { direction, node, onSelect: () => onSelect(node) },
+      data: { direction, focused, node, onSelect: () => onSelect(node) },
       height,
       id: node.id,
-      position: { x: position.x - width / 2, y: position.y - height / 2 },
+      position: { x, y },
       type: "trace",
       width,
     };
   });
+  const bounds: TraceBounds =
+    nodes.length === 0
+      ? { height: 0, width: 0, x: 0, y: 0 }
+      : { height: maxY - minY, width: maxX - minX, x: minX, y: minY };
 
   const edges: TraceFlowEdge[] = graph.edges.map((edge) => {
     const targetKind = kinds.get(edge.target);
@@ -90,5 +115,5 @@ export function layoutTrace(
     };
   });
 
-  return { edges, nodes };
+  return { bounds, edges, focus, nodes };
 }

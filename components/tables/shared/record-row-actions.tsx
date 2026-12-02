@@ -1,13 +1,6 @@
-import {
-  EyeIcon,
-  MoreHorizontalIcon,
-  PencilIcon,
-  RulerIcon,
-  Trash2Icon,
-  WorkflowIcon,
-} from "lucide-react";
-import Link from "next/link";
+import { EyeIcon, MoreHorizontalIcon, PencilIcon, RulerIcon, Trash2Icon } from "lucide-react";
 import { type MouseEvent, useCallback } from "react";
+import { TraceSectionMenuItem } from "@/components/tables/shared/trace-row-menu-item";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -16,7 +9,6 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { TRACE_PATH } from "@/constants/erp-navigation";
 import type { FactoryRecord } from "@/lib/factory/data";
 import { formatFactoryCode } from "@/lib/factory/factory-codes";
 import { resolveRecordRowFlags } from "@/lib/factory/record-rows";
@@ -31,11 +23,6 @@ interface RecordRowActionsProps {
   record: FactoryRecord;
   role: AccessRole;
   section: RecordSection;
-}
-
-/** The Trace item is a link inside the menu; its click must not reach the row's own handler. */
-function stopRowClick(event: MouseEvent<HTMLAnchorElement>) {
-  event.stopPropagation();
 }
 
 export function RecordRowActions({
@@ -78,32 +65,7 @@ export function RecordRowActions({
             <EyeIcon aria-hidden="true" />
             View record
           </DropdownMenuItem>
-          {section === "blocks" && (
-            <DropdownMenuItem
-              render={
-                <Link
-                  href={`${TRACE_PATH}?block=${encodeURIComponent(record.id)}`}
-                  onClick={stopRowClick}
-                />
-              }
-            >
-              <WorkflowIcon aria-hidden="true" />
-              Trace block
-            </DropdownMenuItem>
-          )}
-          {section === "lots" && (
-            <DropdownMenuItem
-              render={
-                <Link
-                  href={`${TRACE_PATH}?lot=${encodeURIComponent(record.id)}`}
-                  onClick={stopRowClick}
-                />
-              }
-            >
-              <WorkflowIcon aria-hidden="true" />
-              Trace lot
-            </DropdownMenuItem>
-          )}
+          <TraceSectionMenuItem code={record.id} section={section} />
           {flags.canEdit === true && (
             <DropdownMenuItem data-record={record.id} onClick={onEdit}>
               <PencilIcon aria-hidden="true" />

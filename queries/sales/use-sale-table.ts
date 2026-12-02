@@ -8,10 +8,10 @@ import type { SaleTableParams } from "@/types/sales";
  * One page of the sales register for the active search, facets, date range, sort and page. The
  * previous page stays on screen while the next request loads.
  */
-export function useSaleTable(userId: string, params: SaleTableParams) {
+export function useSaleTable(userId: string, params: SaleTableParams, enabled = true) {
   const ready = useTableSettingsReady();
   return useQuery({
-    enabled: ready,
+    enabled: ready && enabled,
     placeholderData: keepPreviousData,
     queryFn: ({ signal }) => fetchSaleTable(userId, params, signal),
     queryKey: salesKeys.table(userId, params),

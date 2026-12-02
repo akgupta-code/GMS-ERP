@@ -8,10 +8,10 @@ import type { ReceiptTableParams } from "@/types/receipt";
  * One page of the receipts table for the active search, facets, date range and page. The
  * previous page stays on screen while the next request loads.
  */
-export function useReceiptTable(userId: string, params: ReceiptTableParams) {
+export function useReceiptTable(userId: string, params: ReceiptTableParams, enabled = true) {
   const ready = useTableSettingsReady();
   return useQuery({
-    enabled: ready,
+    enabled: ready && enabled,
     placeholderData: keepPreviousData,
     queryFn: ({ signal }) => fetchReceiptTable(userId, params, signal),
     queryKey: receiptKeys.tablePage(userId, params),

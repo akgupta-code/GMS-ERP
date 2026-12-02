@@ -8,6 +8,7 @@ import { RecordEmptyState } from "@/components/tables/shared/record-empty-state"
 import { RecordTableBody } from "@/components/tables/shared/record-table-body";
 import { RecordTableControls } from "@/components/tables/shared/record-table-controls";
 import { TablePagination } from "@/components/tables/shared/table-pagination";
+import { TraceSectionMenuItem } from "@/components/tables/shared/trace-row-menu-item";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -24,24 +25,20 @@ import {
 import { RECORD_SECTION_CONFIG } from "@/constants/record-sections";
 import { useServerTableState } from "@/hooks/use-server-table-state";
 import {
-  DEFAULT_PAGE_SIZE,
   type FactoryRecord,
   formatFactoryRecordDate,
   formatFactoryRecordDateFull,
 } from "@/lib/factory/data";
-import { dressingPreview } from "@/lib/factory/dressing-detail-view";
 import { formatFactoryCode } from "@/lib/factory/factory-codes";
 import { decimal, money } from "@/lib/factory/factory-operations";
+import { dressingRecord } from "@/lib/factory/record-mappers";
 import { resolveRecordRowFlags } from "@/lib/factory/record-rows";
-import { type AccessRole, canDeleteRecord, getSectionColumns } from "@/lib/shell/access";
+import { dressingTableParams } from "@/lib/factory/record-table-params";
+import { type AccessRole, getSectionColumns } from "@/lib/shell/access";
 import { cn } from "@/lib/utils";
 import { useDressingFilterOptions } from "@/queries/dressing/use-dressing-filter-options";
 import { useDressingTable } from "@/queries/dressing/use-dressing-table";
-import type {
-  DressingFilterOptions,
-  DressingTableParams,
-  DressingTableRow,
-} from "@/types/dressing";
+import type { DressingFilterOptions, DressingTableRow } from "@/types/dressing";
 import type { RecordTableControlsInput, TableFilters } from "@/types/record-table";
 import { errorMessage } from "@/utils/error-message";
 import { isNumericRecordTableColumn, isTableLoading } from "@/utils/record-table";
@@ -53,22 +50,6 @@ const CELL_SPACING = "py-2.5";
 function tableLoadError(loading: boolean, readError: unknown): string | null {
   if (loading) return null;
   return readError ? errorMessage(readError, "Dressing entries could not be loaded.") : null;
-}
-
-function dressingParams(filters: TableFilters, q: string): DressingTableParams {
-  return {
-    facets: {
-      colour: filters.facets?.colour ?? [],
-      inputType: filters.facets?.inputType ?? [],
-      machine: filters.facets?.machine ?? [],
-      quarry: filters.facets?.quarry ?? [],
-    },
-    from: filters.from || null,
-    page: filters.page,
-    pageSize: filters.pageSize ?? DEFAULT_PAGE_SIZE,
-    q,
-    to: filters.to || null,
-  };
 }
 
 /** The facet values the filter sheet lists, from the server's unfiltered option set. */
@@ -134,29 +115,6 @@ function DressingSummaryValue({ label, summary }: DressingSummaryValueProps) {
       {secondary ? <span className="text-muted-foreground text-xs">{secondary}</span> : null}
     </div>
   );
-}
-
-/** The record the row's actions and the phone list read, built from the server's own row. */
-function dressingRecord(row: DressingTableRow, role: AccessRole): FactoryRecord {
-  return {
-    date: row.dressedAt.slice(0, 10),
-    id: row.dressingCode,
-    material: row.colour,
-    operation: {
-      id: row.dressingCode,
-      lines: [],
-      selectedIds: [],
-      values: { block: row.inputCode, dressed: row.dressedAt },
-    },
-    party: row.inputCode,
-    quantity: String(row.outputCount),
-    related: row.machines,
-    rowData: {
-      capabilities: { canDelete: canDeleteRecord(role) && row.canDelete },
-      detailPreview: dressingPreview(row),
-      target: { id: row.dressingId, version: row.version },
-    },
-  };
 }
 
 interface DressingRowProps {
@@ -253,6 +211,7 @@ function DressingRow({
                 <EyeIcon aria-hidden="true" />
                 View record
               </DropdownMenuItem>
+              <TraceSectionMenuItem code={row.dressingCode} section="pieces" />
               {canEdit ? (
                 <DropdownMenuItem data-record={row.dressingCode} onClick={onEdit}>
                   <PencilIcon aria-hidden="true" />
@@ -300,7 +259,7 @@ export function DressingTable({
   const { role } = useRole();
   const config = RECORD_SECTION_CONFIG.pieces;
   const optionsQuery = useDressingFilterOptions(userId);
-  const table = useDressingTable(userId, dressingParams(filters, filters.search.trim()));
+  const table = useDressingTable(userId, dressingTableParams(filters, filters.search.trim()));
   const tableLoading = isTableLoading(table) || optionsQuery.isPending;
   const state = useServerTableState({
     config,

@@ -9,24 +9,24 @@ import type {
   TraceRecordMode,
 } from "@/types/trace";
 
-const ROUTE_SEGMENT: Record<TraceRecordMode, string> = { block: "blocks", lot: "lots" };
-
-/** One trace graph; the caller's `signal` cancels a stale read when another record is picked. */
+/** One record's trace graph; the caller's `signal` cancels a stale read when another record is picked. */
 export function fetchTrace(
-  mode: TraceRecordMode,
+  kind: TraceRecordMode,
   userId: string,
   code: string,
   signal: AbortSignal
 ): Promise<TraceGraph> {
-  return fetchClient(`/api/trace/${ROUTE_SEGMENT[mode]}/${encodeURIComponent(code)}`, {
+  return fetchClient(`/api/trace/records/${kind}/${encodeURIComponent(code)}`, {
     cache: "no-store",
     headers: { "X-Expected-User-Id": userId },
     signal,
   });
 }
 
+type PickerKind = "block" | "lot";
+
 function fetchTraceOptions<T>(
-  mode: TraceRecordMode,
+  mode: PickerKind,
   userId: string,
   search: string,
   page: number,
@@ -39,7 +39,7 @@ function fetchTraceOptions<T>(
     search,
   });
   return fetchClient<PagedOptions<T>>(
-    `/api/trace/${ROUTE_SEGMENT[mode]}/search?${params.toString()}`,
+    `/api/trace/${mode === "block" ? "blocks" : "lots"}/search?${params.toString()}`,
     {
       cache: "no-store",
       headers: { "X-Expected-User-Id": userId },

@@ -38,7 +38,9 @@ function formatValue(value: number, digits: number): string {
 }
 
 function percent(value: number, total: number): string {
-  return `${total > 0 ? Math.round((value / total) * 100) : 0}%`;
+  if (total <= 0) return "0%";
+  const share = (value / total) * 100;
+  return share > 0 && share < 1 ? `${share.toFixed(1)}%` : `${Math.round(share)}%`;
 }
 
 function truncate(text: string, length = 18): string {
@@ -196,24 +198,21 @@ export default function FlowSankey({ digits, label, panel, unit }: FlowSankeyPro
       ]);
     return generator({
       links: panel.links.map((link) => ({ ...link })),
-      nodes: panel.nodes.map((node) => ({ ...node })),
+      nodes: panel.nodes.map((node) => ({ ...node, fixedValue: node.value })),
     });
   }, [panel, size]);
 
   const clearActive = useCallback(() => setActive(null), []);
   const activate = useCallback((id: string) => setActive(id), []);
 
-  if (panel.nodes.length === 0) {
-    return (
-      <div className="flex h-full items-center justify-center text-muted-foreground text-xs">
-        No data in this period.
-      </div>
-    );
-  }
-
   return (
     <div className="h-full w-full" ref={wrapperRef}>
-      {graph ? (
+      {panel.nodes.length === 0 ? (
+        <div className="flex h-full items-center justify-center text-muted-foreground text-xs">
+          No data in this period.
+        </div>
+      ) : null}
+      {panel.nodes.length > 0 && graph ? (
         <TooltipProvider>
           <svg
             aria-label={`${label} flow`}

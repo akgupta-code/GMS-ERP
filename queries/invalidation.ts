@@ -96,7 +96,7 @@ const READ_KEYS = {
   /** `lot_form_context`, `lot_transfer_context`: the lot's whole chain. */
   lotForms: (userId: string) =>
     [lotsKeys.formContexts(userId), lotsKeys.transferContexts(userId)] as const,
-  /** `list_lot_images`: the gallery's image bodies. */
+  /** `list_lot_images_for`: one lot's image bodies, under every lot's key. */
   lotImages: (userId: string) => [lotsKeys.images(userId)] as const,
   /**
    * `lot_piece_candidates`, `lot_piece_slabs` and `lot_destination_options`: the lot form pickers'
@@ -176,9 +176,8 @@ const READ_KEYS = {
     [slabKeys.list(userId), slabKeys.details(userId), slabKeys.filterOptions(userId)] as const,
   /** `get_stage_counts`: every stage's pending count. */
   stageCounts: (userId: string) => [stageCountKeys.current(userId)] as const,
-  /** `get_block_trace`, `get_lot_trace` and `get_quarry_flow`: every trace for the member. */
-  trace: (userId: string) =>
-    [traceKeys.blocks(userId), traceKeys.lots(userId), traceKeys.quarries(userId)] as const,
+  /** `get_record_trace` and `get_quarry_flow`: every trace for the member. */
+  trace: (userId: string) => [traceKeys.records(userId), traceKeys.quarries(userId)] as const,
   /** `list_transport_rates` and the paged `query_transport_rates` under its list prefix. */
   transportRates: (userId: string) => [transportRateKeys.lists(userId)] as const,
 } satisfies Record<string, (userId: string) => readonly QueryKey[]>;

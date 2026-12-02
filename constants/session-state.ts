@@ -10,4 +10,9 @@ export const SESSION_STATE_KEYS = {
   contractorsTab: "contractors.tab",
   processingRecentRange: "processing.recentRange",
   settingsTab: "settings.tab",
+  traceBlock: "trace.block",
+  traceLot: "trace.lot",
+  traceMode: "trace.mode",
+  traceQuarry: "trace.quarry",
+  traceStage: "trace.stage",
 } as const;

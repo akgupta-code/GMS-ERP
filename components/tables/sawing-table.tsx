@@ -20,52 +20,23 @@ import {
 import { RECORD_SECTION_CONFIG } from "@/constants/record-sections";
 import { useServerTableState } from "@/hooks/use-server-table-state";
 import {
-  DEFAULT_PAGE_SIZE,
   type FactoryRecord,
   formatFactoryRecordDate,
   formatFactoryRecordDateFull,
 } from "@/lib/factory/data";
 import { formatFactoryCode } from "@/lib/factory/factory-codes";
 import { decimal, formatDurationHours, money, wastageText } from "@/lib/factory/factory-operations";
-import { sawingPreview } from "@/lib/factory/sawing-detail-view";
-import { type AccessRole, canDeleteRecord, getSectionColumns } from "@/lib/shell/access";
+import { type SawingRecord, sawingRecord } from "@/lib/factory/record-mappers";
+import { sawingTableParams } from "@/lib/factory/record-table-params";
+import { type AccessRole, getSectionColumns } from "@/lib/shell/access";
 import { cn } from "@/lib/utils";
 import { useSawingFilterOptions } from "@/queries/sawing/use-sawing-filter-options";
 import { useSawingTable } from "@/queries/sawing/use-sawing-table";
 import type { RecordTableControlsInput, TableFilters } from "@/types/record-table";
-import type { SawingFilterOptions, SawingTableParams, SawingTableRow } from "@/types/sawing";
+import type { SawingFilterOptions, SawingTableRow } from "@/types/sawing";
 import { errorMessage } from "@/utils/error-message";
 import { pluralize } from "@/utils/pluralize";
 import { isNumericRecordTableColumn, isTableLoading } from "@/utils/record-table";
-
-interface SawingRecord extends FactoryRecord {
-  /** The server-computed cells this row renders. */
-  row: SawingTableRow;
-}
-
-function sawingRecord(row: SawingTableRow, role: AccessRole): SawingRecord {
-  return {
-    date: row.sawedIn.slice(0, 10),
-    id: row.id,
-    material: row.colourName,
-    // The mobile list reads the piece and the IN date from the operation.
-    operation: {
-      id: row.id,
-      lines: [],
-      selectedIds: [],
-      values: { in: row.sawedIn, piece: row.pieceCode },
-    },
-    party: row.machineName,
-    quantity: String(row.slabCount),
-    related: row.pieceCode,
-    row,
-    rowData: {
-      capabilities: { canDelete: canDeleteRecord(role) && row.canDelete },
-      detailPreview: sawingPreview(row),
-      target: { id: row.sawingId, version: row.version },
-    },
-  };
-}
 
 function sawingSummary(row: SawingTableRow): Map<string, string> {
   const inputVolume = Number(row.inputVolume);
@@ -81,22 +52,6 @@ function sawingSummary(row: SawingTableRow): Map<string, string> {
     summary.push(["Sawing cost", money(Number(row.sawingCost))]);
   }
   return new Map(summary);
-}
-
-function sawingParams(filters: TableFilters, q: string): SawingTableParams {
-  return {
-    facets: {
-      colour: filters.facets?.colour ?? [],
-      machine: filters.facets?.machine ?? [],
-      outputVariance: filters.facets?.outputVariance ?? [],
-      quarry: filters.facets?.quarry ?? [],
-    },
-    from: filters.from || null,
-    page: filters.page,
-    pageSize: filters.pageSize ?? DEFAULT_PAGE_SIZE,
-    q,
-    to: filters.to || null,
-  };
 }
 
 /** The facet values the filter sheet lists, from the server's unfiltered option set. */
@@ -305,7 +260,7 @@ export function SawingTable(props: SawingTableProps) {
   const config = RECORD_SECTION_CONFIG.sawing;
   const { filters } = props;
   const optionsQuery = useSawingFilterOptions(userId);
-  const tableQuery = useSawingTable(userId, sawingParams(filters, filters.search.trim()));
+  const tableQuery = useSawingTable(userId, sawingTableParams(filters, filters.search.trim()));
   const tableLoading = isTableLoading(tableQuery) || optionsQuery.isPending;
   const table = useServerTableState({
     config,

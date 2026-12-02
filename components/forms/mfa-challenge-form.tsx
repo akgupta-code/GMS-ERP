@@ -1,6 +1,7 @@
 "use client";
 
 import { REGEXP_ONLY_DIGITS } from "input-otp";
+import { ArrowLeftIcon } from "lucide-react";
 import { type FormEvent, useCallback, useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
@@ -94,6 +95,7 @@ export function MfaChallengeForm({
           Verify and sign in
         </Button>
         <Button disabled={busy} onClick={back} type="button" variant="ghost">
+          <ArrowLeftIcon data-icon="inline-start" />
           Back to sign in
         </Button>
       </FieldGroup>

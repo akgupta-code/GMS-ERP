@@ -3,6 +3,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useMemo } from "react";
 import { fetchLotFormContext } from "@/fetchers/lot-form-context";
+import { fetchLotImages } from "@/fetchers/lots";
 import { ApiError } from "@/lib/api-utils";
 import type { FactoryRecord } from "@/lib/factory/data";
 import type { FactoryRecords } from "@/lib/factory/factory-operations";
@@ -10,7 +11,7 @@ import { formRecords } from "@/lib/factory/form-context";
 import { lotsKeys } from "@/queries/lots/keys";
 import type { FactoryEditRecord, FactoryEditSource } from "@/types/factory-edit-record";
 import type { LotFormContextRead } from "@/types/lot-form-context";
-import type { LotImages } from "@/types/lots";
+import type { LotImage } from "@/types/lot-image";
 import { formDraftResumeError } from "@/utils/form-drafts";
 
 /** Null for a row that no longer exists, so the editor reports it instead of the read failing. */
@@ -19,37 +20,28 @@ function missingRow(error: unknown) {
 }
 
 /**
- * The read's lot rows plus their image bodies, which the form context leaves out (it carries the
- * count only). The lot form edits the images, so its draft must open with the stored ones.
+ * Attaches one lot's stored images to its record. The form context carries only the count, and the
+ * lot form edits the images, so its draft opens with them.
  */
-function withImages(records: FactoryRecords, images: readonly LotImages[]): FactoryRecords {
+function withImages(records: FactoryRecords, lotCode: string, images: LotImage[]): FactoryRecords {
   return {
     ...records,
     lots: records.lots.map((record): FactoryRecord => {
-      if (!record.operation) return record;
-      return {
-        ...record,
-        operation: {
-          ...record.operation,
-          lotImages: images.find((entry) => entry.lotCode === record.id)?.images ?? [],
-        },
-      };
+      if (!record.operation || record.id !== lotCode) return record;
+      return { ...record, operation: { ...record.operation, lotImages: images } };
     }),
   };
 }
 
 /**
- * The lot editor's reads from `lot_form_context`: one `LOT-n` in, the lot's saved draft and write
- * target out. The read fills the form's own cache entry, so the form opens from it without a
- * second request, and every read is fresh so a save carries the version it expects.
+ * The lot editor's reads: one `LOT-n` in, the lot's saved draft, its images and its write target
+ * out. The form context and the images are read fresh on every open, so a save carries the version
+ * it expects and signed image URLs that have not expired.
  *
  * `resumeError` is the shared `formDraftResumeError` over the row this read returns, so every
  * message is the one the app already shows.
  */
-export function useLotEditSource(
-  userId: string,
-  images: readonly LotImages[] | undefined
-): FactoryEditSource {
+export function useLotEditSource(userId: string): FactoryEditSource {
   const queryClient = useQueryClient();
   return useMemo(() => {
     const readContext = async (reference: string): Promise<LotFormContextRead | null> => {
@@ -64,15 +56,23 @@ export function useLotEditSource(
         throw error;
       }
     };
+    const readImages = (reference: string) =>
+      queryClient.fetchQuery({
+        queryFn: ({ signal }) => fetchLotImages(userId, reference, signal),
+        queryKey: lotsKeys.lotImages(userId, reference),
+        staleTime: 0,
+      });
     const readRecords = async (reference: string) => {
       const read = await readContext(reference);
-      return read === null ? formRecords() : withImages(formRecords(read.records), images ?? []);
+      if (read === null) return formRecords();
+      return withImages(formRecords(read.records), reference, await readImages(reference));
     };
     return {
       load: async (reference): Promise<FactoryEditRecord | null> => {
         const read = await readContext(reference);
         if (!read?.edit) return null;
-        const record = withImages(formRecords(read.records), images ?? []).lots.find(
+        const images = await readImages(reference);
+        const record = withImages(formRecords(read.records), reference, images).lots.find(
           (item) => item.id === reference
         );
         if (!record?.operation) return null;
@@ -89,5 +89,5 @@ export function useLotEditSource(
           entry.sourceId === undefined ? formRecords() : await readRecords(entry.sourceId)
         ),
     };
-  }, [images, queryClient, userId]);
+  }, [queryClient, userId]);
 }

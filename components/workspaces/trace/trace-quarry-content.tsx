@@ -4,6 +4,7 @@ import dynamic from "next/dynamic";
 import type { ReactNode } from "react";
 import { DataAreaError } from "@/components/shared/data-area-error";
 import { TraceBlockTable } from "@/components/tables/trace-block-table";
+import { Empty, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { ProductionMetrics } from "@/components/workspaces/production/production-metrics";
@@ -26,7 +27,21 @@ interface TraceQuarryContentProps {
   onRetry: () => void;
 }
 
-function QuarryPanel({ children, title }: { children: ReactNode; title: string }) {
+interface QuarryPanelProps {
+  children: ReactNode;
+  emptyLabel: string | null;
+  title: string;
+}
+
+function QuarryPanel({ children, emptyLabel, title }: QuarryPanelProps) {
+  if (emptyLabel !== null) {
+    return (
+      <section className="flex items-center justify-between gap-3 border bg-card px-4 py-3">
+        <h2 className="font-heading font-semibold text-base">{title}</h2>
+        <p className="min-w-0 truncate text-muted-foreground text-xs">{emptyLabel}</p>
+      </section>
+    );
+  }
   return (
     <section className="flex min-h-0 flex-col gap-3 border bg-card p-4">
       <h2 className="font-heading font-semibold text-lg">{title}</h2>
@@ -68,25 +83,43 @@ export function TraceQuarryContent({
     { label: "Sold", unit: "sq ft", value: flow.metrics.soldSqft },
   ].map((metric) => ({ label: metric.label, value: formatTraceMetric(metric) }));
 
+  const empty = flow.metrics.blocks === 0;
+
   return (
     <div aria-busy={isPlaceholderData} className="relative flex flex-col gap-6">
-      <ProductionMetrics items={metrics} loading={isPlaceholderData} />
-      <div
-        className={cn(
-          "grid gap-4 md:grid-cols-2",
-          isPlaceholderData && "pointer-events-none opacity-60"
-        )}
-      >
-        <QuarryPanel title="Volume (m³)">
-          <FlowSankey digits={3} label="Volume" panel={flow.volume} unit="m³" />
-        </QuarryPanel>
-        <QuarryPanel title="Area (sq ft)">
-          <FlowSankey digits={2} label="Area" panel={flow.area} unit="sq ft" />
-        </QuarryPanel>
-      </div>
-      <div className={cn(isPlaceholderData && "pointer-events-none opacity-60")}>
-        <TraceBlockTable blocks={flow.blocks} />
-      </div>
+      {empty ? (
+        <Empty className="border bg-card">
+          <EmptyHeader>
+            <EmptyTitle>No blocks in this period</EmptyTitle>
+          </EmptyHeader>
+        </Empty>
+      ) : (
+        <>
+          <ProductionMetrics items={metrics} loading={isPlaceholderData} />
+          <div
+            className={cn(
+              "grid items-start gap-4 md:grid-cols-2",
+              isPlaceholderData && "pointer-events-none opacity-60"
+            )}
+          >
+            <QuarryPanel
+              emptyLabel={flow.volume.nodes.length === 0 ? "No volume in this period" : null}
+              title="Volume (m³)"
+            >
+              <FlowSankey digits={3} label="Volume" panel={flow.volume} unit="m³" />
+            </QuarryPanel>
+            <QuarryPanel
+              emptyLabel={flow.area.nodes.length === 0 ? "No sawn area in this period" : null}
+              title="Area (sq ft)"
+            >
+              <FlowSankey digits={2} label="Area" panel={flow.area} unit="sq ft" />
+            </QuarryPanel>
+          </div>
+          <div className={cn(isPlaceholderData && "pointer-events-none opacity-60")}>
+            <TraceBlockTable blocks={flow.blocks} />
+          </div>
+        </>
+      )}
       {isPlaceholderData ? (
         <div className="absolute top-0 right-0 z-10">
           <Spinner aria-label="Loading quarry flow" className="text-muted-foreground" />

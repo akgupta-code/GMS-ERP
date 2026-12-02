@@ -21,9 +21,9 @@ export function formatTraceMetric(metric: TraceMetric): string {
     ? decimal(metric.value, digits)
     : `${decimal(metric.value, digits)} ${metric.unit}`;
 }
-/** A node's title: block and piece codes get the user-facing `#` form, references stay as stored. */
+/** A node's title: block, piece and slab codes get the user-facing `#` form, references stay as stored. */
 export function formatTraceNodeTitle(node: TraceNode): string {
-  return node.kind === "block" || node.kind === "piece"
+  return node.kind === "block" || node.kind === "piece" || node.kind === "slab"
     ? formatFactoryCode(node.title)
     : node.title;
 }

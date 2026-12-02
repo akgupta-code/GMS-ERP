@@ -27,8 +27,10 @@ export const lotsKeys = {
     [...lotsKeys.formContexts(userId), lotCode] as const,
   /** Every open lot form's candidates and preview rows. */
   formContexts: (userId: string) => [...lotsKeys.all, "form-context", userId] as const,
+  /** One lot's images; the prefix `images(userId)` is what the lot write invalidates. */
   images: (userId: string) => [...lotsKeys.all, "images", userId] as const,
   list: (userId: string) => [...lotsKeys.all, "list", userId] as const,
+  lotImages: (userId: string, lotCode: string) => [...lotsKeys.images(userId), lotCode] as const,
   /** Every lot form picker page and picked piece. */
   picker: (userId: string) => [...lotsKeys.all, "picker", userId] as const,
   /**

@@ -1,25 +1,33 @@
+import { LOT_IMAGE_BUCKET, LOT_IMAGE_MAX_BYTES } from "@/constants/lot-images";
 import { logDatabaseError } from "@/lib/api/log-database-error";
 import { createErrorResponse, createSuccessResponse } from "@/lib/api-utils";
 import { authorizeMember } from "@/lib/auth/require-member";
 import { hasSameOrigin } from "@/lib/auth/require-same-origin";
-import { groupLotImages, type LotImageReadRow } from "@/lib/mappers/lot";
-import { createServerSupabaseClient } from "@/lib/supabase/server";
+import {
+  newLotImagePath,
+  removeLotImageObjects,
+  signLotImagePaths,
+  sniffLotImage,
+} from "@/lib/lot-images/storage";
+import { supabaseAdmin } from "@/lib/supabase/admin";
+
+const ROUTE = "/api/lot-images";
 
 function noStore<T extends Response>(response: T): T {
   response.headers.set("Cache-Control", "private, no-store");
   return response;
 }
 
-function isSameOriginRead(request: Request): boolean {
-  const origin = request.headers.get("origin");
-  if (origin !== null) return origin === new URL(request.url).origin && hasSameOrigin(request);
-  return request.headers.get("sec-fetch-site") === "same-origin";
-}
-
-/** Every image body for every lot; requested only on `/lots`, in one unpaged read. */
-export async function GET(request: Request) {
-  if (!isSameOriginRead(request))
+/**
+ * Stores one compressed image before the lot write that names it. The body is the raw image
+ * (`Content-Type` set by the client), so the server checks the bytes themselves. The lot write
+ * stores the returned path, not the bytes.
+ */
+export async function POST(request: Request) {
+  if (!hasSameOrigin(request) || request.headers.get("origin") !== new URL(request.url).origin) {
     return noStore(createErrorResponse("FORBIDDEN", "Not authorized.", 403));
+  }
+  // Images are only ever saved with a lot, so the upload uses the guard of a lot write.
   const authorization = await authorizeMember();
   if (authorization.error) return noStore(authorization.error);
   if (request.headers.get("X-Expected-User-Id") !== authorization.session.userId) {
@@ -28,25 +36,54 @@ export async function GET(request: Request) {
     );
   }
 
-  const supabase = await createServerSupabaseClient();
-  const [{ data, error }, recheck] = await Promise.all([
-    supabase.rpc("list_lot_images"),
-    authorizeMember(),
-  ]);
-  if (recheck.error) return noStore(recheck.error);
-  if (recheck.session.userId !== authorization.session.userId) {
-    return noStore(createErrorResponse("FORBIDDEN", "Not authorized.", 403));
+  const declaredLength = Number(request.headers.get("content-length") ?? 0);
+  if (declaredLength > LOT_IMAGE_MAX_BYTES) {
+    return noStore(createErrorResponse("VALIDATION_ERROR", "Choose a smaller image.", 413));
+  }
+  const bytes = new Uint8Array(await request.arrayBuffer());
+  if (bytes.byteLength === 0) {
+    return noStore(createErrorResponse("VALIDATION_ERROR", "Choose an image to add."));
+  }
+  if (bytes.byteLength > LOT_IMAGE_MAX_BYTES) {
+    return noStore(createErrorResponse("VALIDATION_ERROR", "Choose a smaller image.", 413));
+  }
+  const image = sniffLotImage(bytes);
+  if (image === null) {
+    return noStore(createErrorResponse("VALIDATION_ERROR", "Choose a JPEG, PNG or WebP image."));
   }
 
-  if (error || data === null) {
+  const path = newLotImagePath(image.extension);
+  const { error: uploadError } = await supabaseAdmin.storage
+    .from(LOT_IMAGE_BUCKET)
+    .upload(path, bytes, { contentType: image.contentType, upsert: false });
+  if (uploadError) {
     logDatabaseError({
-      error: error ?? { message: "list_lot_images returned no data" },
+      error: { message: uploadError.message },
       method: request.method,
-      route: "/api/lot-images",
+      route: ROUTE,
       userId: authorization.session.userId,
     });
-    return noStore(createErrorResponse("DATABASE_ERROR", "Lot images could not be loaded.", 500));
+    return noStore(createErrorResponse("SERVER_ERROR", "Image could not be saved.", 500));
   }
 
-  return noStore(createSuccessResponse(groupLotImages(data as unknown as LotImageReadRow[])));
+  // The object exists before the lot write names it. If its URL cannot be signed, the upload is
+  // undone here, because nothing else knows the path.
+  const url = await signLotImagePaths([path]).then(
+    (signed) => signed.get(path),
+    () => undefined
+  );
+  if (url === undefined) {
+    const removal = await removeLotImageObjects([path]);
+    if (removal) {
+      logDatabaseError({
+        error: removal,
+        method: request.method,
+        route: ROUTE,
+        userId: authorization.session.userId,
+      });
+    }
+    return noStore(createErrorResponse("SERVER_ERROR", "Image could not be saved.", 500));
+  }
+
+  return noStore(createSuccessResponse({ storagePath: path, url }));
 }

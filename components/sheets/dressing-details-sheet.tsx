@@ -1,8 +1,10 @@
 "use client";
 
 import { PencilIcon, Trash2Icon } from "lucide-react";
+import type { ReactNode } from "react";
 import { useRole } from "@/components/providers/role-provider";
 import { useSessionUserId } from "@/components/providers/session-user-provider";
+import { DetailFooter } from "@/components/sheets/shared/detail-footer";
 import {
   DetailNotes,
   type DetailRow,
@@ -29,8 +31,11 @@ import { useDressingDetail } from "@/queries/dressing/use-dressing-detail";
 import type { RecordDetailsInput } from "@/types/record-details";
 import { pluralize } from "@/utils/pluralize";
 
-interface DressingDetailsProps extends Omit<RecordDetailsInput, "section"> {
+interface DressingDetailsProps extends Omit<RecordDetailsInput, "section" | "onEdit"> {
+  extraActions?: ReactNode;
   onDelete?: (record: FactoryRecord) => void;
+  onEdit?: () => void;
+  readOnly?: boolean;
 }
 
 const PENDING_OUTPUT_ROWS = ["pending-1", "pending-2"];
@@ -113,7 +118,14 @@ function OutputPieces({ view }: { view: DressingDetailView }) {
   );
 }
 
-function DressingDetails({ onDelete, record, reference, onEdit }: DressingDetailsProps) {
+function DressingDetails({
+  extraActions,
+  onDelete,
+  onEdit,
+  readOnly = false,
+  record,
+  reference,
+}: DressingDetailsProps) {
   const { role } = useRole();
   const userId = useSessionUserId();
   const code = reference ?? record?.id;
@@ -132,7 +144,7 @@ function DressingDetails({ onDelete, record, reference, onEdit }: DressingDetail
   const canEdit = flags?.canEdit ?? false;
   // The sheet opened from a row: the row's own flag (admin and the server's leaf test) decides.
   const removeRecord =
-    record && onDelete && canDeleteRecord(role) && flags?.canDelete === true
+    !readOnly && record && onDelete && canDeleteRecord(role) && flags?.canDelete === true
       ? () => onDelete(record)
       : null;
 
@@ -164,8 +176,8 @@ function DressingDetails({ onDelete, record, reference, onEdit }: DressingDetail
         <DetailNotes notes={view.notes} />
         <OutputPieces view={view} />
       </div>
-      <div className="erp-record-details-footer flex flex-wrap gap-2">
-        {canEdit ? (
+      <DetailFooter extraActions={extraActions}>
+        {!readOnly && onEdit && canEdit ? (
           <Button className="w-fit" onClick={onEdit} size="sm" variant="outline">
             <PencilIcon data-icon="inline-start" />
             Edit record
@@ -177,19 +189,19 @@ function DressingDetails({ onDelete, record, reference, onEdit }: DressingDetail
             Delete record
           </Button>
         ) : null}
-      </div>
+      </DetailFooter>
     </div>
   );
 }
 
-interface DressingDetailsSheetProps extends Omit<RecordDetailsInput, "section"> {
-  onDelete?: (record: FactoryRecord) => void;
-}
+interface DressingDetailsSheetProps extends DressingDetailsProps {}
 
 // The dressing workspace owns the history-aware sheet root.
 export function DressingDetailsSheet({
+  extraActions,
   onDelete,
   onEdit,
+  readOnly,
   record,
   reference,
 }: DressingDetailsSheetProps) {
@@ -200,8 +212,10 @@ export function DressingDetailsSheet({
       </SheetHeader>
       <div className="erp-details-content min-h-0 flex-1 overflow-y-auto p-5">
         <DressingDetails
+          extraActions={extraActions}
           onDelete={onDelete}
           onEdit={onEdit}
+          readOnly={readOnly}
           record={record}
           reference={reference}
         />

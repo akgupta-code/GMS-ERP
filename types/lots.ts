@@ -1,7 +1,7 @@
 import type { PageSize } from "@/lib/factory/data";
 import type { LotImage } from "@/types/lot-image";
 
-/** An image body is read through `/api/lot-images`, never inline in the list. */
+/** An image body is read per lot through `/api/lot-images/[lotCode]`, never inline in the list. */
 /** `list_lots` derives the status; `Reserved` and `Sold` arrive with bookings and sales. */
 export type LotStatus = "Available" | "Empty" | "Reserved" | "Scrapped" | "Sold";
 
@@ -25,7 +25,7 @@ export interface Lot {
   /** Quarries frozen when the lot was emptied, otherwise null. */
   emptyQuarry: string | null;
   id: string;
-  /** Number of stored images; bodies arrive from `/api/lot-images`. */
+  /** Number of stored images; bodies arrive from `/api/lot-images/[lotCode]`. */
   imageCount: number;
   /** Server reference, `LOT-n`. */
   lotCode: string;

@@ -1,8 +1,10 @@
 import { z } from "zod";
 import { MONTH_PATTERN } from "@/constants/production-reports";
 import { SESSION_STATE_STORAGE_VERSION } from "@/constants/session-state";
+import { TRACE_RECORD_KINDS, TRACE_STAGE_KINDS } from "@/lib/trace/record-kinds";
 import type { ProcessingOverviewPeriod } from "@/types/processing-overview";
 import type { BlockActivityPeriod, BlockActivityPreset } from "@/types/production-reports";
+import type { TraceMode, TraceQuarrySelection } from "@/types/trace";
 import { getMonthActivityRange, isValidActivityPeriod } from "@/utils/block-activity-period";
 import type { TableSort } from "@/utils/table-sort";
 
@@ -66,6 +68,25 @@ export const adminSettingsTabSchema: z.ZodType<SettingsTab> = z.enum([
 ]);
 
 export const employeeSettingsTabSchema: z.ZodType<SettingsTab> = z.enum(["profile"]);
+
+const TRACE_CODE_PATTERN = /^[A-Za-z0-9/-]{0,200}$/;
+
+export const traceModeSchema: z.ZodType<TraceMode> = z.enum(["quarry", ...TRACE_RECORD_KINDS]);
+
+/** A record code as the trace URL carries it; "" is a cleared selection. */
+export const traceCodeSchema: z.ZodType<string> = z.string().regex(TRACE_CODE_PATTERN);
+
+/** The last stage trace: its record, and the toggle view its chip's clear returns to. */
+export const traceStageSchema = z.object({
+  code: traceCodeSchema,
+  kind: z.enum(TRACE_STAGE_KINDS),
+  returnMode: z.enum(["quarry", "block", "lot"]),
+});
+
+export const traceQuarrySchema: z.ZodType<TraceQuarrySelection> = z.object({
+  period: blockActivityPeriodSchema,
+  quarry: z.union([z.literal(""), z.uuid()]),
+});
 
 /** A table's sort, valid only for the columns the table sorts by. */
 export function tableSortSchema(

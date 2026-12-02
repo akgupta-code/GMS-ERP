@@ -19,119 +19,34 @@ import { RECORD_SECTION_CONFIG } from "@/constants/record-sections";
 import { usePurchaseFocus } from "@/hooks/use-purchase-focus";
 import { useServerTableState } from "@/hooks/use-server-table-state";
 import { useSessionTableSort } from "@/hooks/use-session-table-sort";
-import { blockPurchasePreview } from "@/lib/factory/block-purchase-detail-view";
 import {
-  DEFAULT_PAGE_SIZE,
   type FactoryRecord,
   formatFactoryRecordDate,
   formatFactoryRecordDateFull,
   parsePageNumber,
-  type RecordStatus,
 } from "@/lib/factory/data";
 import { formatFactoryCode } from "@/lib/factory/factory-codes";
-import {
-  decimal,
-  money,
-  numberValue,
-  receivedDimensionsText,
-  receivedVolumeText,
-} from "@/lib/factory/factory-operations";
+import { money } from "@/lib/factory/factory-operations";
 import {
   getPurchaseFocusState,
   getPurchaseGroupLabel,
   type PurchaseRecordGroup,
 } from "@/lib/factory/purchase-record-groups";
-import {
-  type AccessRole,
-  canDeleteRecord,
-  canEditSection,
-  getSectionColumns,
-} from "@/lib/shell/access";
+import { type BlockPurchaseRecord, blockPurchaseRecord } from "@/lib/factory/record-mappers";
+import { blockPurchaseTableParams } from "@/lib/factory/record-table-params";
+import { type AccessRole, getSectionColumns } from "@/lib/shell/access";
 import { cn } from "@/lib/utils";
 import { useBlockPurchaseFilterOptions } from "@/queries/purchases/use-block-purchase-filter-options";
 import { useBlockPurchaseTable } from "@/queries/purchases/use-block-purchase-table";
-import type {
-  BlockPurchaseFilterOptions,
-  BlockPurchaseTableParams,
-  BlockPurchaseTableRow,
-} from "@/types/block-purchases";
-import type { RecordRowMobileSummary } from "@/types/record-rows";
-import type {
-  RecordTableControlsInput,
-  RecordTableInput,
-  TableFilters,
-} from "@/types/record-table";
+import type { BlockPurchaseFilterOptions, BlockPurchaseTableRow } from "@/types/block-purchases";
+import type { RecordTableControlsInput, RecordTableInput } from "@/types/record-table";
 import { errorMessage } from "@/utils/error-message";
 import { isNumericRecordTableColumn, isTableLoading } from "@/utils/record-table";
-import { type TableSort, toggleTableSort } from "@/utils/table-sort";
+import { toggleTableSort } from "@/utils/table-sort";
 
 const CELL_SPACING = "py-2.5";
 const EMPTY_ROWS: BlockPurchaseTableRow[] = [];
 const SORT_IDS = ["id", "material", "party", "date", "status"] as const;
-
-interface BlockPurchaseRecord extends FactoryRecord {
-  /** The server-computed cells this row renders, including its purchase grouping. */
-  row: BlockPurchaseTableRow;
-}
-
-/**
- * The phone list's summary line: the newest receipt's measurements, as `getReceivedBlockLine`
- * printed them. A block no receipt holds reads `Not measured`.
- */
-function receivedSummaryText(row: BlockPurchaseTableRow): string {
-  if (!row.received) return "Not measured";
-  const line = { id: row.blockCode, values: row.received };
-  return `${receivedDimensionsText(line)} · ${receivedVolumeText(line)}`;
-}
-
-function blockPurchaseRecord(row: BlockPurchaseTableRow, role: AccessRole): BlockPurchaseRecord {
-  const values = {
-    billedQuantity: row.billedQuantity ?? "",
-    colour: row.colourName,
-    marked: row.marked,
-    ...(row.price === null ? {} : { price: row.price }),
-    quarry: row.quarryName,
-    unit: row.unit,
-  };
-  const meta =
-    role === "admin"
-      ? `${money(numberValue(values, "price"))}${values.unit === "CBM" ? " / m³" : " lump sum"}`
-      : undefined;
-  const summary: RecordRowMobileSummary = {
-    kind: "text",
-    ...(meta === undefined ? {} : { meta }),
-    text: receivedSummaryText(row),
-  };
-  return {
-    date: row.marked,
-    id: row.blockCode,
-    material: row.colourName,
-    operation: {
-      id: row.blockCode,
-      lines: [],
-      purchaseId: `PUR-${row.purchaseNumber}`,
-      selectedIds: [],
-      values,
-    },
-    party: row.quarryName,
-    quantity:
-      row.unit === "CBM" && row.billedQuantity !== null
-        ? decimal(Number(row.billedQuantity), 3)
-        : "—",
-    related: row.unit,
-    row,
-    rowData: {
-      capabilities: {
-        canDelete: canDeleteRecord(role) && row.canDelete,
-        canEdit: canEditSection(role, "blocks"),
-      },
-      detailPreview: blockPurchasePreview(row),
-      summary,
-      target: { id: row.purchaseId, version: row.version },
-    },
-    status: row.status as RecordStatus,
-  };
-}
 
 interface BlockPurchaseGroup extends Omit<PurchaseRecordGroup, "records"> {
   records: BlockPurchaseRecord[];
@@ -155,32 +70,6 @@ function blockPurchaseGroups(records: BlockPurchaseRecord[]): BlockPurchaseGroup
     groups.set(group.id, group);
   }
   return [...groups.values()];
-}
-
-function blockPurchaseParams(
-  filters: TableFilters,
-  q: string,
-  sort: TableSort | null
-): BlockPurchaseTableParams {
-  let dir: "asc" | "desc" | null = null;
-  if (sort) {
-    dir = sort.direction === "ascending" ? "asc" : "desc";
-  }
-  return {
-    dir,
-    facets: {
-      colour: filters.facets?.colour ?? [],
-      quarry: filters.facets?.quarry ?? [],
-      status: filters.status === "all" ? [] : [filters.status],
-      unit: filters.facets?.unit ?? [],
-    },
-    from: filters.from || null,
-    page: filters.page,
-    pageSize: filters.pageSize ?? DEFAULT_PAGE_SIZE,
-    q,
-    sort: sort?.id ?? null,
-    to: filters.to || null,
-  };
 }
 
 /** The facet values the filter sheet lists, from the server's unfiltered option set. */
@@ -443,7 +332,7 @@ export function BlockPurchaseTable(props: BlockPurchaseTableProps) {
   const optionsQuery = useBlockPurchaseFilterOptions(userId);
   const tableQuery = useBlockPurchaseTable(
     userId,
-    blockPurchaseParams(props.filters, props.filters.search.trim(), sort)
+    blockPurchaseTableParams(props.filters, props.filters.search.trim(), sort)
   );
   const tableLoading = isTableLoading(tableQuery) || optionsQuery.isPending;
   const state = useServerTableState({

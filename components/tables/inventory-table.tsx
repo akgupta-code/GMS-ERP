@@ -18,16 +18,17 @@ import {
 } from "@/constants/record-presentation";
 import { RECORD_SECTION_CONFIG } from "@/constants/record-sections";
 import { useServerTableState } from "@/hooks/use-server-table-state";
-import { DEFAULT_PAGE_SIZE, type FactoryRecord } from "@/lib/factory/data";
+import type { FactoryRecord } from "@/lib/factory/data";
 import { formatFactoryCode } from "@/lib/factory/factory-codes";
 import { decimal, formatQuotedPrice, money } from "@/lib/factory/factory-operations";
-import { lotPreview } from "@/lib/factory/lot-detail-view";
-import { type AccessRole, canEditSection, getSectionColumns } from "@/lib/shell/access";
+import { lotRecord } from "@/lib/factory/record-mappers";
+import { lotTableParams } from "@/lib/factory/record-table-params";
+import { type AccessRole, getSectionColumns } from "@/lib/shell/access";
 import { cn } from "@/lib/utils";
 import { useLotFilterOptions } from "@/queries/lots/use-lot-filter-options";
 import { useLotTable } from "@/queries/lots/use-lot-table";
-import type { LotFilterOptions, LotTableGroup, LotTableParams, LotTableRow } from "@/types/lots";
-import type { RecordTableInput, TableFilters } from "@/types/record-table";
+import type { LotFilterOptions, LotTableGroup, LotTableRow } from "@/types/lots";
+import type { RecordTableInput } from "@/types/record-table";
 import { errorMessage } from "@/utils/error-message";
 import { formatCompactDisplayDateTime, formatDisplayDateTime } from "@/utils/format-date";
 import { isNumericRecordTableColumn, isTableLoading } from "@/utils/record-table";
@@ -104,50 +105,6 @@ function InventorySourceValues({ field, groups }: InventorySourceValuesProps) {
   );
 }
 
-/** The record the row, its menu and the phone list act on, built from the server row itself. */
-function mobileRecord(row: LotTableRow, role: AccessRole): FactoryRecord {
-  return {
-    date: row.stockedAt.slice(0, 10),
-    id: row.id,
-    material: row.material,
-    notes: row.notes,
-    operation: {
-      id: row.id,
-      lines: [],
-      selectedIds: row.slabCodes,
-      values: {
-        lotName: row.name,
-        ...(row.quotedPrice === null ? {} : { quotedPrice: row.quotedPrice }),
-        stocked: row.stockedAt,
-      },
-    },
-    party: "",
-    quantity: String(row.slabCodes.length),
-    related: row.slabCodes.join(", "),
-    // The row's own flags and summary, so the actions and phone list never read the record set.
-    rowData: {
-      capabilities: {
-        canDelete: row.canDelete,
-        canEdit: true,
-        canMoveSlabs: canEditSection(role, "lots"),
-        canStartMeasurement: row.status === "Available",
-      },
-      // The sheet's first paint, built from this row; it never enters the query cache.
-      detailPreview: lotPreview(row),
-      summary: {
-        area: decimal(Number(row.cumulativeArea)),
-        available: String(row.availableSlabs),
-        kind: "lot",
-        quotedPrice: formatQuotedPrice(row.quotedPrice ?? undefined),
-        reserved: String(row.reservedSlabs),
-        total: String(row.totalSlabs),
-      },
-      target: { id: row.lotId, version: row.version },
-    },
-    status: row.status,
-  };
-}
-
 /** `getSectionSummary`'s lot labels, computed from the server row's cells. */
 function lotSummary(row: LotTableRow): Map<string, string> {
   const summary = new Map<string, string>();
@@ -160,29 +117,6 @@ function lotSummary(row: LotTableRow): Map<string, string> {
     summary.set("Avg. cost / sq. ft.", money(Number(row.averageCost), 2));
   }
   return summary;
-}
-
-function lotParams(filters: TableFilters, q: string): LotTableParams {
-  return {
-    facets: {
-      available: filters.facets?.available ?? [],
-      colour: filters.facets?.colour ?? [],
-      quarry: filters.facets?.quarry ?? [],
-      quotedPrice: filters.facets?.quotedPrice ?? [],
-      status: filters.status === "all" ? [] : [filters.status],
-    },
-    from: filters.from || null,
-    page: filters.page,
-    pageSize: filters.pageSize ?? DEFAULT_PAGE_SIZE,
-    q,
-    ranges: {
-      heightMax: filters.heightMax || null,
-      heightMin: filters.heightMin || null,
-      lengthMax: filters.lengthMax || null,
-      lengthMin: filters.lengthMin || null,
-    },
-    to: filters.to || null,
-  };
 }
 
 /** The facet values the filter sheet lists, from the server's unfiltered option set. */
@@ -328,7 +262,7 @@ export function InventoryTable(props: InventoryTableProps) {
   const config = RECORD_SECTION_CONFIG.lots;
   const { filters } = props;
   const optionsQuery = useLotFilterOptions(userId);
-  const tableQuery = useLotTable(userId, lotParams(filters, filters.search.trim()));
+  const tableQuery = useLotTable(userId, lotTableParams(filters, filters.search.trim()));
   const tableLoading = isTableLoading(tableQuery) || optionsQuery.isPending;
   const table = useServerTableState({
     config,
@@ -344,7 +278,7 @@ export function InventoryTable(props: InventoryTableProps) {
   const loading = tableQuery.isPending || optionsQuery.isPending;
   // Every row is the record its own actions, sheet and phone list read, so the table never maps
   // the provider's record set.
-  const pageRecords = useMemo(() => rows.map((row) => mobileRecord(row, role)), [rows, role]);
+  const pageRecords = useMemo(() => rows.map((row) => lotRecord(row, role)), [rows, role]);
   const recordById = useMemo(
     () => new Map(pageRecords.map((record) => [record.id, record])),
     [pageRecords]
@@ -471,7 +405,7 @@ export function InventoryTable(props: InventoryTableProps) {
             <TableBody>
               {rows.map((row) => (
                 <InventoryRow
-                  actionRecord={recordById.get(row.id) ?? mobileRecord(row, role)}
+                  actionRecord={recordById.get(row.id) ?? lotRecord(row, role)}
                   canStart={canStartMeasurement(row)}
                   columns={inventoryColumns}
                   key={row.id}

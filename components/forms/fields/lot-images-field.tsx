@@ -3,6 +3,7 @@
 import { ImagePlusIcon, Trash2Icon } from "lucide-react";
 import Image from "next/image";
 import { type ChangeEvent, type MouseEvent, useCallback, useEffect, useRef, useState } from "react";
+import { useSessionUserId } from "@/components/providers/session-user-provider";
 import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -10,12 +11,13 @@ import { Textarea } from "@/components/ui/textarea";
 import { FACTORY_NOTES_MAX_LENGTH } from "@/constants/factory-form";
 import {
   LOT_IMAGE_JPEG_QUALITY,
+  LOT_IMAGE_MAX_BYTES,
   LOT_IMAGE_MAX_COUNT,
-  LOT_IMAGE_MAX_DATA_LENGTH,
   LOT_IMAGE_MAX_DIMENSION,
   LOT_IMAGE_MAX_INPUT_BYTES,
   LOT_IMAGE_MIME_TYPES,
 } from "@/constants/lot-images";
+import { uploadLotImage } from "@/fetchers/lots";
 import { createRecordId } from "@/lib/factory/create-record-id";
 import type { LotImage } from "@/types/lot-image";
 
@@ -25,7 +27,8 @@ interface LotImagesFieldProps {
   onChange: (change: (images: LotImage[]) => LotImage[]) => void;
 }
 
-function prepareImage(file: File): Promise<string> {
+/** Re-encodes the picked file as a JPEG within the size cap; the server stores the bytes. */
+function prepareImage(file: File): Promise<Blob> {
   return new Promise((resolve, reject) => {
     const url = URL.createObjectURL(file);
     const image = new window.Image();
@@ -44,12 +47,21 @@ function prepareImage(file: File): Promise<string> {
         context.fillStyle = "white";
         context.fillRect(0, 0, canvas.width, canvas.height);
         context.drawImage(image, 0, 0, canvas.width, canvas.height);
-        const src = canvas.toDataURL("image/jpeg", LOT_IMAGE_JPEG_QUALITY);
-        if (src.length > LOT_IMAGE_MAX_DATA_LENGTH) {
-          reject(new Error("Image is too detailed to save locally. Choose a smaller image."));
-          return;
-        }
-        resolve(src);
+        canvas.toBlob(
+          (blob) => {
+            if (blob === null) {
+              reject(new Error("Unable to process this image."));
+              return;
+            }
+            if (blob.size > LOT_IMAGE_MAX_BYTES) {
+              reject(new Error("Image is too large to save. Choose a smaller image."));
+              return;
+            }
+            resolve(blob);
+          },
+          "image/jpeg",
+          LOT_IMAGE_JPEG_QUALITY
+        );
       } catch {
         reject(new Error("Unable to process this image."));
       }
@@ -63,6 +75,7 @@ function prepareImage(file: File): Promise<string> {
 }
 
 export function LotImagesField({ images, onBusyChange, onChange }: LotImagesFieldProps) {
+  const userId = useSessionUserId();
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -107,11 +120,17 @@ export function LotImagesField({ images, onBusyChange, onChange }: LotImagesFiel
       setBusy(true);
       onBusyChange(true);
       try {
-        const src = await prepareImage(file);
-        // The component can unmount while image decoding is pending.
+        const uploaded = await uploadLotImage(userId, await prepareImage(file));
+        // The component can unmount while the upload is pending.
         // biome-ignore lint/suspicious/noUnnecessaryConditions: Effect cleanup can change this ref during the await.
         if (!isMounted()) return;
-        const image = { id: createRecordId(), name: file.name, note: "", src };
+        const image = {
+          id: createRecordId(),
+          name: file.name,
+          note: "",
+          src: uploaded.url,
+          storagePath: uploaded.storagePath,
+        };
         onChange((current) => [...current, image]);
       } catch (cause) {
         if (isMounted())
@@ -124,7 +143,7 @@ export function LotImagesField({ images, onBusyChange, onChange }: LotImagesFiel
         }
       }
     },
-    [isMounted, onBusyChange, onChange]
+    [isMounted, onBusyChange, onChange, userId]
   );
 
   return (

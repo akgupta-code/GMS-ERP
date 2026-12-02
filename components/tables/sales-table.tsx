@@ -15,27 +15,17 @@ import { TableBody, TableCaption, TableCell, TableHead, TableHeader } from "@/co
 import { RECORD_SECTION_CONFIG } from "@/constants/record-sections";
 import { useServerTableState } from "@/hooks/use-server-table-state";
 import { useSessionTableSort } from "@/hooks/use-session-table-sort";
-import { DEFAULT_PAGE_SIZE, type FactoryRecord } from "@/lib/factory/data";
+import type { FactoryRecord } from "@/lib/factory/data";
 import { formatFactoryCode } from "@/lib/factory/factory-codes";
 import { decimal, money } from "@/lib/factory/factory-operations";
-import { salePreview } from "@/lib/factory/sale-detail-view";
+import { saleRecord } from "@/lib/factory/record-mappers";
+import { saleTableParams } from "@/lib/factory/record-table-params";
 import { type AccessRole, getSectionColumns } from "@/lib/shell/access";
 import { cn } from "@/lib/utils";
 import { useSaleFilterOptions } from "@/queries/sales/use-sale-filter-options";
 import { useSaleTable } from "@/queries/sales/use-sale-table";
-import type { RecordRowData } from "@/types/record-rows";
-import type {
-  RecordTableControlsInput,
-  RecordTableInput,
-  TableFilters,
-} from "@/types/record-table";
-import type {
-  SaleFilterOptions,
-  SaleSortDirection,
-  SaleSortKey,
-  SaleTableParams,
-  SaleTableRow,
-} from "@/types/sales";
+import type { RecordTableControlsInput, RecordTableInput } from "@/types/record-table";
+import type { SaleFilterOptions, SaleTableRow } from "@/types/sales";
 import { errorMessage } from "@/utils/error-message";
 import { formatCompactDisplayDate, formatDisplayDate } from "@/utils/format-date";
 import { isNumericRecordTableColumn, isTableLoading } from "@/utils/record-table";
@@ -44,72 +34,8 @@ import { type TableSort, toggleTableSort } from "@/utils/table-sort";
 const SECTION = "sales";
 const SORT_IDS = ["date", "id", "material", "party"] as const;
 
-/** A sale is written only by dispatching its booking, so every row is read-only. */
-function saleRowData(row: SaleTableRow): RecordRowData {
-  return {
-    capabilities: { canEdit: false },
-    detailPreview: salePreview(row),
-  };
-}
-
-/** The record the phone list renders, built from the server row. */
-function mobileRecord(row: SaleTableRow): FactoryRecord {
-  return {
-    date: row.soldOn,
-    id: row.id,
-    material: row.material,
-    operation: {
-      id: row.id,
-      lines: [],
-      selectedIds: [],
-      values: { booking: row.bookingCode, sold: row.soldOn },
-    },
-    party: row.party,
-    quantity: String(row.itemCount),
-    related: row.lotCodes.join(", "),
-    rowData: saleRowData(row),
-    status: "Sold",
-  };
-}
-
-function saleSort(sort: TableSort | null): {
-  dir: SaleSortDirection | null;
-  key: SaleSortKey | null;
-} {
-  if (!sort) {
-    return { dir: null, key: null };
-  }
-  const dir: SaleSortDirection = sort.direction === "ascending" ? "asc" : "desc";
-  if (sort.id === "date" || sort.id === "id" || sort.id === "material" || sort.id === "party") {
-    return { dir, key: sort.id };
-  }
-  return { dir: null, key: null };
-}
-
 function sortDirection(sort: TableSort | null, id: string) {
   return sort?.id === id ? sort.direction : undefined;
-}
-
-function saleParams(
-  filters: TableFilters,
-  q: string,
-  sort: ReturnType<typeof saleSort>
-): SaleTableParams {
-  return {
-    dir: sort.dir,
-    facets: {
-      booking: filters.facets?.booking ?? [],
-      colour: filters.facets?.colour ?? [],
-      customer: filters.facets?.customer ?? [],
-      quarry: filters.facets?.quarry ?? [],
-    },
-    from: filters.from || null,
-    page: filters.page,
-    pageSize: filters.pageSize ?? DEFAULT_PAGE_SIZE,
-    q,
-    sort: sort.key,
-    to: filters.to || null,
-  };
 }
 
 /** The facet values the filter sheet lists, from the server's unfiltered option set. */
@@ -243,10 +169,7 @@ export function SalesTable(props: SalesTableProps) {
   const { filters } = props;
   const [sort, setSort] = useSessionTableSort("sales-table", SORT_IDS);
   const optionsQuery = useSaleFilterOptions(userId);
-  const tableQuery = useSaleTable(
-    userId,
-    saleParams(filters, filters.search.trim(), saleSort(sort))
-  );
+  const tableQuery = useSaleTable(userId, saleTableParams(filters, filters.search.trim(), sort));
   const tableLoading = isTableLoading(tableQuery) || optionsQuery.isPending;
   const table = useServerTableState({
     config,
@@ -260,7 +183,7 @@ export function SalesTable(props: SalesTableProps) {
   });
   const rows = tableQuery.data?.rows ?? [];
   const loading = tableQuery.isPending || optionsQuery.isPending;
-  const pageRecords = useMemo(() => rows.map(mobileRecord), [rows]);
+  const pageRecords = useMemo(() => rows.map(saleRecord), [rows]);
   const pageById = useMemo(
     () => new Map(pageRecords.map((record) => [record.id, record])),
     [pageRecords]
@@ -400,7 +323,7 @@ export function SalesTable(props: SalesTableProps) {
             <TableBody>
               {rows.map((row) => (
                 <SaleBodyRow
-                  actionRecord={pageById.get(row.id) ?? mobileRecord(row)}
+                  actionRecord={pageById.get(row.id) ?? saleRecord(row)}
                   columns={operationColumns}
                   key={row.id}
                   onEdit={editRow}

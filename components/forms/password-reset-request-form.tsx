@@ -1,5 +1,6 @@
 "use client";
 
+import { ArrowLeftIcon } from "lucide-react";
 import { type ChangeEvent, type FormEvent, useCallback, useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
@@ -76,6 +77,7 @@ export function PasswordResetRequestForm({
           Request password reset
         </Button>
         <Button onClick={onBack} type="button" variant="ghost">
+          <ArrowLeftIcon data-icon="inline-start" />
           Back to sign in
         </Button>
       </FieldGroup>

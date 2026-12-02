@@ -770,7 +770,7 @@ export function mapFactoryRecords(
       })),
       id: code,
       lines: [],
-      // Image bodies arrive from `/api/lot-images`; the list read carries only a count.
+      // Image bodies arrive per lot from `/api/lot-images/[lotCode]`; the list read carries only a count.
       lotImages: imagesByLot.get(code) ?? [],
       selectedIds: [...lot.slabCodes],
       values: {

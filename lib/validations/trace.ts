@@ -1,12 +1,15 @@
 import { z } from "zod";
+import { TRACE_RECORD_KINDS } from "@/lib/trace/record-kinds";
 import type { TraceGraph, TraceNodeKind } from "@/types/trace";
 
 const NODE_KINDS = [
   "block",
   "receipt",
+  "dressing",
   "piece",
   "sawing",
   "processing",
+  "slab",
   "lot",
   "scrap",
   "booking",
@@ -20,11 +23,17 @@ const metricSchema = z.object({
   value: z.union([z.number(), z.string()]),
 });
 
+const recordSchema = z.object({
+  code: z.string().min(1),
+  kind: z.enum(TRACE_RECORD_KINDS),
+});
+
 const nodeSchema = z.object({
   id: z.string().min(1),
   kind: z.enum(NODE_KINDS),
   metrics: z.array(metricSchema),
   query: z.string().nullable(),
+  record: recordSchema.nullable(),
   ref: z.string(),
   status: z.string().nullable(),
   subtitle: z.string(),
@@ -40,6 +49,7 @@ const edgeSchema = z.object({
 /** The database's graph body, validated before the route hands it to the page. */
 export const traceGraphSchema: z.ZodType<TraceGraph> = z.object({
   edges: z.array(edgeSchema),
+  focus: z.string().min(1),
   nodes: z.array(nodeSchema),
   root: nodeSchema,
 });
@@ -59,6 +69,7 @@ export const traceLotOptionSchema = z.object({
 const flowNodeSchema = z.object({
   id: z.string(),
   label: z.string(),
+  value: z.number().nonnegative(),
 });
 
 const flowLinkSchema = z.object({

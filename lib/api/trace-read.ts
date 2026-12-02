@@ -6,6 +6,8 @@ import { createErrorResponse, createSuccessResponse } from "@/lib/api-utils";
 import { authorizeMember } from "@/lib/auth/require-member";
 import { hasSameOrigin } from "@/lib/auth/require-same-origin";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { traceGraphSchema } from "@/lib/validations/trace";
+import type { TraceRecordMode } from "@/types/trace";
 
 type TraceSupabase = Awaited<ReturnType<typeof createServerSupabaseClient>>;
 
@@ -120,4 +122,37 @@ export async function readTrace<P, T>({
   }
 
   return createSuccessResponse(success ? success(body.data) : body.data);
+}
+
+export interface RecordTraceValue {
+  code: string;
+  kind: TraceRecordMode;
+}
+
+/**
+ * One record's trace through `get_record_trace`. Every block, lot and stage route answers through
+ * this one handler; `parse` returns the validated record or the route's own refusal, and each
+ * route passes the messages its record uses.
+ */
+export function readRecordTrace({
+  messages,
+  parse,
+  request,
+  route,
+}: {
+  messages: { databaseError: string; notFound: string };
+  parse: () => Promise<TraceParse<RecordTraceValue>> | TraceParse<RecordTraceValue>;
+  request: Request;
+  route: string;
+}): Promise<NextResponse> {
+  return readTrace({
+    databaseErrorMessage: messages.databaseError,
+    notFoundMessage: messages.notFound,
+    parse,
+    read: (supabase, value) =>
+      supabase.rpc("get_record_trace", { p_code: value.code, p_kind: value.kind }),
+    request,
+    route,
+    schema: traceGraphSchema,
+  });
 }

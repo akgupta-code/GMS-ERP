@@ -10,6 +10,7 @@ import { RecordTableBody } from "@/components/tables/shared/record-table-body";
 import { RecordTableControls } from "@/components/tables/shared/record-table-controls";
 import { SortableTableHead } from "@/components/tables/shared/sortable-table-head";
 import { TablePagination } from "@/components/tables/shared/table-pagination";
+import { TraceRowMenuItem } from "@/components/tables/shared/trace-row-menu-item";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -126,6 +127,7 @@ function ScrapRowActions({ entry, onDelete }: ScrapRowActionsProps) {
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
         <DropdownMenuGroup>
+          <TraceRowMenuItem code={`SCR-${entry.number}`} kind="scrap" />
           <DropdownMenuItem onClick={removeEntry} variant="destructive">
             <Trash2Icon aria-hidden="true" />
             Delete record

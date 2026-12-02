@@ -48,6 +48,7 @@ export const ERP_NAVIGATION: ErpNavigation = {
     { id: "production", label: "Production" },
     { id: "sales", label: "Stockyard" },
     { adminOnly: true, id: "admin", label: "Administration" },
+    { id: "insights", label: "Insights" },
   ],
   items: [
     {
@@ -77,13 +78,6 @@ export const ERP_NAVIGATION: ErpNavigation = {
       icon: SparklesIcon,
       label: "Processing",
       section: "processing",
-    },
-    {
-      group: "production",
-      href: TRACE_PATH,
-      icon: WorkflowIcon,
-      label: "Trace",
-      section: "trace",
     },
     {
       group: "sales",
@@ -126,6 +120,13 @@ export const ERP_NAVIGATION: ErpNavigation = {
       icon: Settings2Icon,
       label: "Master Data",
       section: "masters",
+    },
+    {
+      group: "insights",
+      href: TRACE_PATH,
+      icon: WorkflowIcon,
+      label: "Trace",
+      section: "trace",
     },
   ],
 };

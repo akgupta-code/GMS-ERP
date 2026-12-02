@@ -1,6 +1,7 @@
 "use client";
 
 import { format, isValid, parseISO } from "date-fns";
+import { ArrowLeftIcon } from "lucide-react";
 import { type ChangeEvent, type FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import { DatePicker } from "@/components/forms/fields/date-picker";
 import { useContractorData } from "@/components/providers/contractor-data-provider";
@@ -238,7 +239,14 @@ export function ContractorMasterForm({ onCancel, onSave, record }: ContractorMas
       ) : null}
       <div className="erp-sheet-form-footer flex justify-end gap-2 border-t bg-card p-5">
         <Button onClick={reviewing ? backToDetails : onCancel} type="button" variant="outline">
-          {reviewing ? "Back to details" : "Cancel"}
+          {reviewing ? (
+            <>
+              <ArrowLeftIcon data-icon="inline-start" />
+              Back to details
+            </>
+          ) : (
+            "Cancel"
+          )}
         </Button>
         <Button type="submit">
           {contractorSubmitLabel(Boolean(record), Boolean(activeContractor), reviewing)}

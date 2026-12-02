@@ -179,12 +179,13 @@ export function MasterOptionSelect({
           <Input
             aria-label={`Search ${label.toLowerCase()}`}
             autoComplete="off"
+            className="flex-1"
             onChange={changeInput}
             onKeyDown={submit}
             spellCheck={false}
             value={input}
           />
-          <Button onClick={runSearch} size="sm" type="button" variant="outline">
+          <Button className="max-md:min-h-12" onClick={runSearch} type="button" variant="outline">
             Search
           </Button>
         </div>

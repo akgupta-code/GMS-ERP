@@ -5,10 +5,10 @@ import type {
   LotSlabsTransferInput,
   LotUpdateInput,
 } from "@/lib/validations/lot-input";
+import type { LotImage, LotImageUpload } from "@/types/lot-image";
 import type {
   LotCreated,
   LotFilterOptions,
-  LotImages,
   LotSlabsAdded,
   LotSlabsTransferred,
   LotTablePage,
@@ -66,10 +66,26 @@ export function fetchLotFilterOptions(
   });
 }
 
-export function fetchLotImages(userId: string): Promise<LotImages[]> {
-  return fetchClient("/api/lot-images", {
+/** The images of one lot; a stored image comes with a signed URL that expires within the hour. */
+export function fetchLotImages(
+  userId: string,
+  lotCode: string,
+  signal?: AbortSignal
+): Promise<LotImage[]> {
+  return fetchClient(`/api/lot-images/${lotCode}`, {
     cache: "no-store",
     headers: { "X-Expected-User-Id": userId },
+    signal,
+  });
+}
+
+/** Stores one compressed image; the lot save then names the returned path. */
+export function uploadLotImage(userId: string, image: Blob): Promise<LotImageUpload> {
+  return fetchClient("/api/lot-images", {
+    body: image,
+    cache: "no-store",
+    headers: { "Content-Type": image.type, "X-Expected-User-Id": userId },
+    method: "POST",
   });
 }
 
