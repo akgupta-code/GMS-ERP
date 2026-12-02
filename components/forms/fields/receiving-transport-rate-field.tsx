@@ -14,10 +14,7 @@ interface ReceivingTransportRateFieldProps {
 }
 
 /** The agreed delivery charge for the chosen carrier and quarry, read on demand. */
-export function ReceivingTransportRateField({
-  labels,
-  values,
-}: ReceivingTransportRateFieldProps) {
+export function ReceivingTransportRateField({ labels, values }: ReceivingTransportRateFieldProps) {
   const fieldRef = useRef<HTMLDivElement | null>(null);
   const userId = useSessionUserId();
   const charge = useDeliveryCharge(userId, values.carrier, values.quarry);
@@ -39,9 +36,9 @@ export function ReceivingTransportRateField({
         />
       </div>
       <FieldDescription aria-live="polite">
-        {rate !== null
-          ? `${money(Number(rate), 2)} / trip`
-          : "No delivery rate is configured for this carrier and quarry. Set one before saving."}
+        {rate === null
+          ? "No delivery rate is configured for this carrier and quarry. Set one before saving."
+          : `${money(Number(rate), 2)} / trip`}
       </FieldDescription>
     </Field>
   );

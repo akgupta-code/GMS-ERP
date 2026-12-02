@@ -20,8 +20,8 @@ import {
   type MasterRecord,
   masterConfig,
 } from "@/lib/masters/master-data";
-import type { MasterOptionKind } from "@/types/master-option";
 import type { MasterFormInput } from "@/types/master-form";
+import type { MasterOptionKind } from "@/types/master-option";
 
 interface FieldOption {
   label: string;
@@ -103,9 +103,9 @@ interface MasterRecordFieldProps {
   fixed: boolean;
   locked: boolean;
   onChange: (key: string, value: string) => void;
+  onCreateDependency?: MasterFormInput["onCreateDependency"];
   /** The saved row's label for this source field, shown until the user picks another row. */
   selectedLabel?: string;
-  onCreateDependency?: MasterFormInput["onCreateDependency"];
   value: string;
 }
 
@@ -173,7 +173,44 @@ export function MasterRecordField({
           </Button>
         ) : null}
       </div>
-      {source !== null ? (
+      {source === null ? (
+        options ? (
+          <Select
+            disabled={disabled}
+            items={options}
+            onValueChange={select}
+            required={!field.optional}
+            value={value || null}
+          >
+            <SelectTrigger className="w-full" id={id}>
+              <SelectValue placeholder={`Select ${field.label.toLowerCase()}…`} />
+            </SelectTrigger>
+            <SelectContent alignItemWithTrigger={false} className="erp-mobile-options">
+              <SelectGroup>
+                {options.map((option) => (
+                  <SelectItem key={option.value} value={option.value}>
+                    {option.label}
+                  </SelectItem>
+                ))}
+              </SelectGroup>
+            </SelectContent>
+          </Select>
+        ) : (
+          <Input
+            disabled={disabled}
+            id={id}
+            inputMode={getFieldInputMode(field)}
+            max={field.max}
+            maxLength={numeric ? undefined : 100}
+            min={min}
+            onChange={input}
+            required={!field.optional}
+            step={step}
+            type={numeric ? "number" : "text"}
+            value={value}
+          />
+        )
+      ) : (
         <MasterOptionSelect
           disabled={disabled}
           id={id}
@@ -181,41 +218,6 @@ export function MasterRecordField({
           label={field.label}
           onChange={selectSource}
           selectedLabel={selectedLabel}
-          value={value}
-        />
-      ) : options ? (
-        <Select
-          disabled={disabled}
-          items={options}
-          onValueChange={select}
-          required={!field.optional}
-          value={value || null}
-        >
-          <SelectTrigger className="w-full" id={id}>
-            <SelectValue placeholder={`Select ${field.label.toLowerCase()}…`} />
-          </SelectTrigger>
-          <SelectContent alignItemWithTrigger={false} className="erp-mobile-options">
-            <SelectGroup>
-              {options.map((option) => (
-                <SelectItem key={option.value} value={option.value}>
-                  {option.label}
-                </SelectItem>
-              ))}
-            </SelectGroup>
-          </SelectContent>
-        </Select>
-      ) : (
-        <Input
-          disabled={disabled}
-          id={id}
-          inputMode={getFieldInputMode(field)}
-          max={field.max}
-          maxLength={numeric ? undefined : 100}
-          min={min}
-          onChange={input}
-          required={!field.optional}
-          step={step}
-          type={numeric ? "number" : "text"}
           value={value}
         />
       )}

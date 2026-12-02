@@ -3,7 +3,6 @@
 import dynamic from "next/dynamic";
 import type { ReactNode } from "react";
 import { DataAreaError } from "@/components/shared/data-area-error";
-import { TraceBlockTable } from "@/components/tables/trace-block-table";
 import { Empty, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
@@ -45,7 +44,7 @@ function QuarryPanel({ children, emptyLabel, title }: QuarryPanelProps) {
   return (
     <section className="flex min-h-0 flex-col gap-3 border bg-card p-4">
       <h2 className="font-heading font-semibold text-lg">{title}</h2>
-      <div className="h-80 min-h-0">{children}</div>
+      <div className="h-96 min-h-0">{children}</div>
     </section>
   );
 }
@@ -66,22 +65,27 @@ export function TraceQuarryContent({
     return (
       <div className="flex flex-col gap-4">
         <ProductionMetrics items={TRACE_MODES.quarry.loadingMetrics} loading />
-        <div className="grid gap-4 md:grid-cols-2">
-          <Skeleton className="h-96 w-full" />
-          <Skeleton className="h-96 w-full" />
-        </div>
-        <Skeleton className="h-48 w-full" />
+        <Skeleton className="h-96 w-full" />
       </div>
     );
   }
   if (!flow) return null;
 
+  const slabsDetail = formatTraceMetric({
+    label: "Slabs",
+    unit: "sq ft",
+    value: flow.metrics.slabsSqft,
+  });
   const metrics = [
     { label: "Blocks", unit: null, value: flow.metrics.blocks },
     { label: "Received", unit: "m³", value: flow.metrics.receivedM3 },
-    { label: "Sawn", unit: "sq ft", value: flow.metrics.sawnSqft },
+    { label: "Slabs", unit: "m³", value: flow.metrics.slabsM3 },
     { label: "Sold", unit: "sq ft", value: flow.metrics.soldSqft },
-  ].map((metric) => ({ label: metric.label, value: formatTraceMetric(metric) }));
+  ].map((metric) => ({
+    detail: metric.label === "Slabs" ? slabsDetail : undefined,
+    label: metric.label,
+    value: formatTraceMetric(metric),
+  }));
 
   const empty = flow.metrics.blocks === 0;
 
@@ -96,27 +100,13 @@ export function TraceQuarryContent({
       ) : (
         <>
           <ProductionMetrics items={metrics} loading={isPlaceholderData} />
-          <div
-            className={cn(
-              "grid items-start gap-4 md:grid-cols-2",
-              isPlaceholderData && "pointer-events-none opacity-60"
-            )}
-          >
-            <QuarryPanel
-              emptyLabel={flow.volume.nodes.length === 0 ? "No volume in this period" : null}
-              title="Volume (m³)"
-            >
-              <FlowSankey digits={3} label="Volume" panel={flow.volume} unit="m³" />
-            </QuarryPanel>
-            <QuarryPanel
-              emptyLabel={flow.area.nodes.length === 0 ? "No sawn area in this period" : null}
-              title="Area (sq ft)"
-            >
-              <FlowSankey digits={2} label="Area" panel={flow.area} unit="sq ft" />
-            </QuarryPanel>
-          </div>
           <div className={cn(isPlaceholderData && "pointer-events-none opacity-60")}>
-            <TraceBlockTable blocks={flow.blocks} />
+            <QuarryPanel
+              emptyLabel={flow.flow.nodes.length === 0 ? "No volume in this period" : null}
+              title="Flow (m³)"
+            >
+              <FlowSankey digits={3} label="Flow" panel={flow.flow} unit="m³" />
+            </QuarryPanel>
           </div>
         </>
       )}

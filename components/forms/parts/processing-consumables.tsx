@@ -9,8 +9,8 @@ import { Button } from "@/components/ui/button";
 import { FieldDescription, FieldGroup, FieldLegend, FieldSet } from "@/components/ui/field";
 import { CONSUMABLE_WORK_UNIT } from "@/constants/consumables";
 import type { FactoryDraft, OperationField } from "@/lib/factory/factory-operations";
-import type { MasterData, MasterRecord } from "@/lib/masters/master-data";
 import { getProcessingConsumableType } from "@/lib/masters/consumables";
+import type { MasterData, MasterRecord } from "@/lib/masters/master-data";
 
 interface ProcessingConsumablesProps {
   draft: FactoryDraft;

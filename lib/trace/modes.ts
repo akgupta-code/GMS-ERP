@@ -139,7 +139,7 @@ export const TRACE_MODES: Record<TraceMode, TraceModeConfig> = {
     icon: MountainIcon,
     kind: "scope",
     label: "Quarry",
-    loadingMetrics: metrics(["Blocks", "Received", "Sawn", "Sold"]),
+    loadingMetrics: metrics(["Blocks", "Received", "Slabs", "Sold"]),
   },
   receipt: stageMode(STAGE_MODE_SPECS.receipt),
   sale: stageMode(STAGE_MODE_SPECS.sale),

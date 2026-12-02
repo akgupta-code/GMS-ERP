@@ -34,9 +34,9 @@ export interface FormProcessingLineRow {
  * so the edit path's local checks read the stored `scrapAfterProcessing` and `scrappedIds`.
  */
 export interface FormProcessingEntryRow {
-  lines: FormProcessingLineRow[];
   /** The processing line the entry ran on, so the form needs no name lookup. */
   lineId: string;
+  lines: FormProcessingLineRow[];
   machineName: string;
   material: string;
   notes: string;

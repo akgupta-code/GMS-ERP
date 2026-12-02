@@ -1,23 +1,12 @@
 import { logDatabaseError, logDatabaseFailure } from "@/lib/api/log-database-error";
 import { type MasterErrorSpec, masterRpcError } from "@/lib/api/master-errors";
-import {
-  authorizeMasterRead,
-  authorizeMasterWrite,
-  confirmMasterRead,
-} from "@/lib/api/master-request";
+import { authorizeMasterWrite } from "@/lib/api/master-request";
 import { readBody } from "@/lib/api/read-body";
 import { createErrorResponse, createSuccessResponse } from "@/lib/api-utils";
-import type { TransportRateRow } from "@/lib/mappers/transport-rate";
-import { emptyTransportRateUsage, mapTransportRate } from "@/lib/mappers/transport-rate";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { transportRateSchema } from "@/lib/validations/transport-rate";
-import type { TransportRate } from "@/types/transport-rate";
 
 const MAX_BODY_BYTES = 65_536;
-
-interface TransportRateUsageRow {
-  transport_rate_id: string;
-}
 
 interface SaveResult {
   transport_rate_id: string | null;

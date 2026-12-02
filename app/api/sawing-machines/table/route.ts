@@ -43,7 +43,9 @@ export async function GET(request: Request) {
 
   const query = parseTableQuery(new URL(request.url).searchParams, QUERY);
   if (query === null) {
-    return noStore(createErrorResponse("VALIDATION_ERROR", "Invalid sawing machine table parameters."));
+    return noStore(
+      createErrorResponse("VALIDATION_ERROR", "Invalid sawing machine table parameters.")
+    );
   }
 
   const supabase = await createServerSupabaseClient();

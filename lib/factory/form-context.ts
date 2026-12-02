@@ -1,4 +1,7 @@
-import { QUARRY_OPENING_BLOCK_NUMBER_KEY, QUARRY_OPENING_BLOCK_YEAR_KEY } from "@/constants/block-numbering";
+import {
+  QUARRY_OPENING_BLOCK_NUMBER_KEY,
+  QUARRY_OPENING_BLOCK_YEAR_KEY,
+} from "@/constants/block-numbering";
 import type { FactorySectionId } from "@/lib/factory/data";
 import {
   type FactoryDraft,
@@ -93,8 +96,7 @@ export function nextBlockCodeFromContext(
   const year = Number(marked.match(markedYearPattern)?.[1]);
   const highestSerial = Number.isInteger(year)
     ? context.blockNumbering?.find(
-        (entry) =>
-          (entry.quarryId === quarryId || entry.quarry === quarryId) && entry.year === year
+        (entry) => (entry.quarryId === quarryId || entry.quarry === quarryId) && entry.year === year
       )?.highestSerial
     : undefined;
   return getNextBlockCodeForQuarry({

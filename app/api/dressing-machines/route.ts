@@ -1,13 +1,8 @@
 import { logDatabaseError, logDatabaseFailure } from "@/lib/api/log-database-error";
 import { type MasterErrorSpec, masterRpcError } from "@/lib/api/master-errors";
-import {
-  authorizeMasterRead,
-  authorizeMasterWrite,
-  confirmMasterRead,
-} from "@/lib/api/master-request";
+import { authorizeMasterWrite } from "@/lib/api/master-request";
 import { readBody } from "@/lib/api/read-body";
 import { createErrorResponse, createSuccessResponse } from "@/lib/api-utils";
-import { type DressingMachineRow, mapDressingMachine } from "@/lib/mappers/dressing-machine";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { dressingMachineSchema } from "@/lib/validations/dressing-machine";
 

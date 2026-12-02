@@ -94,8 +94,10 @@ export interface TracePickerOption {
 }
 
 export interface TraceFlowNode {
+  areaSqft?: number;
   id: string;
   label: string;
+  slabs?: number;
   value: number;
 }
 
@@ -110,29 +112,19 @@ export interface TraceFlowPanel {
   nodes: TraceFlowNode[];
 }
 
-export interface TraceQuarryBlock {
-  code: string;
-  pieces: number;
-  receivedM3: number;
-  slabs: number;
-  soldSqft: number;
-  status: string;
-}
-
 export interface TraceQuarryMetrics {
   blocks: number;
   receivedM3: number;
-  sawnSqft: number;
+  slabsM3: number;
+  slabsSqft: number;
   soldSqft: number;
 }
 
-/** One quarry flow read: the four metrics, the two unit-safe panels and the scoped blocks. */
+/** One quarry flow read: the four metrics and the m³ flow from receiving to the stockyard. */
 export interface TraceQuarryFlow {
-  area: TraceFlowPanel;
-  blocks: TraceQuarryBlock[];
+  flow: TraceFlowPanel;
   metrics: TraceQuarryMetrics;
   quarry: string | null;
-  volume: TraceFlowPanel;
 }
 
 export type TraceMode = "quarry" | TraceRecordMode;

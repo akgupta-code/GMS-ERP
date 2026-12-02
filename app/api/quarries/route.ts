@@ -1,24 +1,12 @@
 import { logDatabaseError, logDatabaseFailure } from "@/lib/api/log-database-error";
 import { type MasterErrorSpec, masterRpcError } from "@/lib/api/master-errors";
-import {
-  authorizeMasterRead,
-  authorizeMasterWrite,
-  confirmMasterRead,
-} from "@/lib/api/master-request";
+import { authorizeMasterWrite } from "@/lib/api/master-request";
 import { readBody } from "@/lib/api/read-body";
 import { createErrorResponse, createSuccessResponse } from "@/lib/api-utils";
-import { emptyQuarryUsage, mapQuarry } from "@/lib/mappers/quarry";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { quarrySchema } from "@/lib/validations/quarry";
-import type { QuarryUsage } from "@/types/quarry";
 
 const MAX_BODY_BYTES = 65_536;
-
-interface QuarryUsageRow {
-  allocated_year: number | null;
-  colour_id: string | null;
-  quarry_id: string;
-}
 
 interface SaveResult {
   quarry_id: string | null;

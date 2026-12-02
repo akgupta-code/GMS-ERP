@@ -15,8 +15,8 @@ import {
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
-import { useRecordDetailView } from "@/hooks/use-record-detail-view";
 import { useDraftMasters } from "@/hooks/use-draft-masters";
+import { useRecordDetailView } from "@/hooks/use-record-detail-view";
 import { sectionConfig } from "@/lib/factory/data";
 import { formatFactoryCode } from "@/lib/factory/factory-codes";
 import { recordDetailPreview, resolveRecordRowFlags } from "@/lib/factory/record-rows";

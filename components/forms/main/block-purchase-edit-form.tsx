@@ -130,7 +130,13 @@ function BlockPurchaseEditFields({
             </div>
           </div>
         </FieldGroup>
-        <OperationSummary draft={draft} master={master} records={context.records} role={role} section="blocks" />
+        <OperationSummary
+          draft={draft}
+          master={master}
+          records={context.records}
+          role={role}
+          section="blocks"
+        />
       </RecoverableForm>
     </div>
   );

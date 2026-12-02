@@ -67,8 +67,10 @@ export const traceLotOptionSchema = z.object({
 });
 
 const flowNodeSchema = z.object({
+  area_sqft: z.number().nonnegative().optional(),
   id: z.string(),
   label: z.string(),
+  slabs: z.number().int().nonnegative().optional(),
   value: z.number().nonnegative(),
 });
 
@@ -84,23 +86,13 @@ const flowPanelSchema = z.object({
 });
 
 export const traceQuarryFlowSchema = z.object({
-  area: flowPanelSchema,
-  blocks: z.array(
-    z.object({
-      code: z.string(),
-      pieces: z.number().int().nonnegative(),
-      received_m3: z.number().nonnegative(),
-      slabs: z.number().int().nonnegative(),
-      sold_sqft: z.number().nonnegative(),
-      status: z.string(),
-    })
-  ),
+  flow: flowPanelSchema,
   metrics: z.object({
     blocks: z.number().int().nonnegative(),
     received_m3: z.number().nonnegative(),
-    sawn_sqft: z.number().nonnegative(),
+    slabs_m3: z.number().nonnegative(),
+    slabs_sqft: z.number().nonnegative(),
     sold_sqft: z.number().nonnegative(),
   }),
   quarry: z.string().nullable(),
-  volume: flowPanelSchema,
 });

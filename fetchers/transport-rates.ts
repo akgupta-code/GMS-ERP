@@ -1,6 +1,5 @@
 import { fetchClient } from "@/lib/api-utils";
 import type {
-  TransportRate,
   TransportRateInput,
   TransportRateTablePage,
   TransportRateTableParams,

@@ -1,9 +1,5 @@
 import { fetchClient } from "@/lib/api-utils";
-import type {
-  CustomerInput,
-  CustomerTablePage,
-  CustomerTableParams,
-} from "@/types/customer";
+import type { CustomerInput, CustomerTablePage, CustomerTableParams } from "@/types/customer";
 
 /** One page of the customer master table for the committed search and sort. */
 export function fetchCustomerTable(

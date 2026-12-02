@@ -104,6 +104,7 @@ const sawingRowSchema = z.object({
   machine_name: z.string(),
   notes: z.string(),
   piece_code: z.string(),
+  quarry_id: z.uuid().optional(),
   quarry_name: z.string(),
   ranges: z.array(
     z.object({ from: z.string(), length: z.string(), to: z.string(), width: z.string() })
@@ -123,12 +124,12 @@ const sawingRowSchema = z.object({
       length_override: z.boolean(),
       lot_code: z.string().nullable(),
       notes: z.string(),
+      /** The quarry id, on rows a form reads; a list row carries only the name. */
+      quarry_id: z.uuid().optional(),
       sawing_cost: z.string().nullable(),
       scrap_cost: z.string().nullable(),
       serial: z.number().int().positive(),
       slab_id: z.string(),
-      /** The quarry id, on rows a form reads; a list row carries only the name. */
-      quarry_id: z.uuid().optional(),
       stage: z.string(),
       status: z.string(),
       thickness: z.string(),
@@ -136,7 +137,6 @@ const sawingRowSchema = z.object({
       version: z.number().int().nonnegative(),
     })
   ),
-  quarry_id: z.uuid().optional(),
   thickness: z.string(),
   updated_at: z.string(),
   version: z.number().int().nonnegative(),
@@ -207,8 +207,7 @@ export function mapFactoryFormContext(
       : {
           quarries: rows.quarries.map((quarry) => ({
             abbreviation: quarry.abbreviation,
-            openingNumber:
-              quarry.opening_number === null ? null : String(quarry.opening_number),
+            openingNumber: quarry.opening_number === null ? null : String(quarry.opening_number),
             openingYear: quarry.opening_year,
             quarryId: quarry.quarry_id,
           })),

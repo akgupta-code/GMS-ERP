@@ -21,8 +21,8 @@ const entryLineSchema = z.object({
 });
 
 const entrySchema = z.object({
-  lines: z.array(entryLineSchema),
   line_id: z.uuid(),
+  lines: z.array(entryLineSchema),
   machine_name: z.string(),
   material: z.string(),
   notes: z.string(),
@@ -128,6 +128,7 @@ export async function GET(request: Request) {
         form.data.entry === null
           ? null
           : {
+              lineId: form.data.entry.line_id,
               lines: form.data.entry.lines.map((line) => ({
                 appliedRate: line.applied_rate,
                 consumableId: line.consumable_id,
@@ -136,7 +137,6 @@ export async function GET(request: Request) {
                 processedArea: line.processed_area,
                 unit: line.unit,
               })),
-              lineId: form.data.entry.line_id,
               machineName: form.data.entry.machine_name,
               material: form.data.entry.material,
               notes: form.data.entry.notes,

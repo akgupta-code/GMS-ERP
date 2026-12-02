@@ -22,7 +22,7 @@ interface DressingCutsProps {
   records: FactoryRecords;
 }
 
-export function DressingCuts({ draft, onChange, records }: DressingCutsProps) {
+export function DressingCuts({ draft, onChange }: DressingCutsProps) {
   const cuts = getDressingCuts(draft);
   const allocations = getDressingCutAllocations(cuts);
   const selectedMachines = allocations.map((allocation) => allocation.machine);

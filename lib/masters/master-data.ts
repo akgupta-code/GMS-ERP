@@ -27,6 +27,8 @@ export const masterCategories = [
 ] as const;
 export type MasterCategory = (typeof masterCategories)[number];
 export interface MasterRecord {
+  /** Opening block years that already own a serial series, for the numbering lock. */
+  allocatedYears?: number[];
   /** Colour ids in the same order as `colours`; absent when the read carries names only. */
   colourIds?: string[];
   colours?: string[];
@@ -35,15 +37,13 @@ export interface MasterRecord {
   id: string;
   /** Display text for source fields the row's labels point at, e.g. a rate's carrier. */
   labels?: Record<string, string>;
-  /** Opening block years that already own a serial series, for the numbering lock. */
-  allocatedYears?: number[];
-  /** The read's optimistic-lock version, so a save or delete names the row it read. */
-  version?: number;
   /** Whether a factory record references it, from the read's usage flag. */
   used?: boolean;
   /** Colour ids referenced by purchases, so an in-use colour keeps its name. */
   usedColourIds?: string[];
   values: Record<string, string>;
+  /** The read's optimistic-lock version, so a save or delete names the row it read. */
+  version?: number;
 }
 export type MasterData = Record<MasterCategory, MasterRecord[]>;
 export interface MasterField {
@@ -233,7 +233,10 @@ export function masterRecordLabel(category: MasterCategory, record: MasterRecord
         .join(" · ")
     : record.values.name;
 }
-function validateMasterFields(category: MasterCategory, values: Record<string, string>): string | null {
+function validateMasterFields(
+  category: MasterCategory,
+  values: Record<string, string>
+): string | null {
   for (const field of masterConfig[category].fields.filter((item) => item.key !== "colours")) {
     const value = values[field.key] ?? "";
     if (field.optional && !value) {
@@ -249,7 +252,10 @@ function validateMasterFields(category: MasterCategory, values: Record<string, s
   }
   return null;
 }
-function validateQuarryPrefix(category: MasterCategory, values: Record<string, string>): string | null {
+function validateQuarryPrefix(
+  category: MasterCategory,
+  values: Record<string, string>
+): string | null {
   if (category !== "quarries") {
     return null;
   }

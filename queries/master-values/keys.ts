@@ -32,7 +32,8 @@ export const masterValueKeys = {
   deliveryCharges: (userId: string) => [...masterValueKeys.all, "delivery", userId] as const,
   quarryColours: (userId: string, quarryId: string) =>
     [...masterValueKeys.quarryColoursRoot(userId), quarryId] as const,
-  quarryColoursRoot: (userId: string) => [...masterValueKeys.all, "quarry-colours", userId] as const,
+  quarryColoursRoot: (userId: string) =>
+    [...masterValueKeys.all, "quarry-colours", userId] as const,
   rates: (userId: string, ids: MasterRateIds) =>
     [...masterValueKeys.ratesRoot(userId), normalizeRateIds(ids)] as const,
   ratesRoot: (userId: string) => [...masterValueKeys.all, "rates", userId] as const,

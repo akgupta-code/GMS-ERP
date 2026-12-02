@@ -1,21 +1,12 @@
 import { logDatabaseError, logDatabaseFailure } from "@/lib/api/log-database-error";
 import { type MasterErrorSpec, masterRpcError } from "@/lib/api/master-errors";
-import {
-  authorizeMasterRead,
-  authorizeMasterWrite,
-  confirmMasterRead,
-} from "@/lib/api/master-request";
+import { authorizeMasterWrite } from "@/lib/api/master-request";
 import { readBody } from "@/lib/api/read-body";
 import { createErrorResponse, createSuccessResponse } from "@/lib/api-utils";
-import { emptyCarrierUsage, mapCarrier } from "@/lib/mappers/carrier";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { carrierSchema } from "@/lib/validations/carrier";
 
 const MAX_BODY_BYTES = 65_536;
-
-interface CarrierUsageRow {
-  carrier_id: string;
-}
 
 interface SaveResult {
   carrier_id: string | null;

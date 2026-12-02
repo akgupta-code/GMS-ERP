@@ -2,7 +2,10 @@
 
 import { useMemo } from "react";
 import { useSessionUserId } from "@/components/providers/session-user-provider";
-import { QUARRY_OPENING_BLOCK_NUMBER_KEY, QUARRY_OPENING_BLOCK_YEAR_KEY } from "@/constants/block-numbering";
+import {
+  QUARRY_OPENING_BLOCK_NUMBER_KEY,
+  QUARRY_OPENING_BLOCK_YEAR_KEY,
+} from "@/constants/block-numbering";
 import type { FactorySectionId } from "@/lib/factory/data";
 import type { FactoryDraft } from "@/lib/factory/factory-operations";
 import {
@@ -105,11 +108,7 @@ export function useDraftMasters(
   const rates = useMasterRates(userId, ids);
   const carrierId = section === "receiving" ? (draft?.values.carrier ?? null) : null;
   const quarryId = draft?.values.quarry ?? null;
-  const delivery = useDeliveryCharge(
-    userId,
-    carrierId,
-    section === "receiving" ? quarryId : null
-  );
+  const delivery = useDeliveryCharge(userId, carrierId, section === "receiving" ? quarryId : null);
   const colours = useQuarryColours(userId, section === "blocks" ? quarryId : null);
 
   return useMemo(() => {
