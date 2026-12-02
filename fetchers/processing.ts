@@ -80,3 +80,15 @@ export function updateProcessing(
     method: "PATCH",
   });
 }
+
+export function deleteProcessing(
+  userId: string,
+  processingId: string,
+  expectedVersion: number
+): Promise<void> {
+  return fetchClient(`/api/processing/${processingId}?version=${expectedVersion}`, {
+    cache: "no-store",
+    headers: { "X-Expected-User-Id": userId },
+    method: "DELETE",
+  });
+}

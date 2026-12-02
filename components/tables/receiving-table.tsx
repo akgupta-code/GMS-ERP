@@ -1,6 +1,6 @@
 "use client";
 
-import { EyeIcon, MoreHorizontalIcon, PencilIcon } from "lucide-react";
+import { EyeIcon, MoreHorizontalIcon, PencilIcon, Trash2Icon } from "lucide-react";
 import { type MouseEvent, useCallback, useMemo } from "react";
 import { useRole } from "@/components/providers/role-provider";
 import { Table, TableRow } from "@/components/tables/shared/customizable-table";
@@ -23,7 +23,12 @@ import { DEFAULT_PAGE_SIZE, type FactoryRecord } from "@/lib/factory/data";
 import { formatFactoryCode, formatFactoryCodeList } from "@/lib/factory/factory-codes";
 import { decimal, money } from "@/lib/factory/factory-operations";
 import { receiptPreview } from "@/lib/factory/receipt-detail-view";
-import { type AccessRole, canEditSection, getSectionColumns } from "@/lib/shell/access";
+import {
+  type AccessRole,
+  canDeleteRecord,
+  canEditSection,
+  getSectionColumns,
+} from "@/lib/shell/access";
 import { cn } from "@/lib/utils";
 import { useReceiptFilterOptions } from "@/queries/receipts/use-receipt-filter-options";
 import { useReceiptTable } from "@/queries/receipts/use-receipt-table";
@@ -72,9 +77,13 @@ function mobileRecord(row: ReceiptTableRow, role: AccessRole): FactoryRecord {
     quantity: String(row.blockCodes.length),
     related: row.quarryName,
     rowData: {
-      capabilities: { canEdit: canEditSection(role, SECTION) },
+      capabilities: {
+        canDelete: canDeleteRecord(role) && row.canDelete,
+        canEdit: canEditSection(role, SECTION),
+      },
       detailPreview: receiptPreview(row),
       summary: receiptSummary(row),
+      target: { id: row.receiptId, version: row.version },
     },
   };
 }
@@ -138,9 +147,11 @@ function readFailure(tableError: unknown, optionsError: unknown): string | null 
 }
 
 interface ReceivingRowProps {
+  canDelete: boolean;
   canEdit: boolean;
   cellSpacing: string;
   columns: string[];
+  onDelete: (event: MouseEvent<HTMLElement>) => void;
   onEdit: (event: MouseEvent<HTMLElement>) => void;
   onSelect: (event: MouseEvent<HTMLElement>) => void;
   row: ReceiptTableRow;
@@ -148,9 +159,11 @@ interface ReceivingRowProps {
 }
 
 function ReceivingRow({
+  canDelete,
   canEdit,
   cellSpacing,
   columns,
+  onDelete,
   onEdit,
   onSelect,
   row,
@@ -234,6 +247,12 @@ function ReceivingRow({
                   Edit record
                 </DropdownMenuItem>
               ) : null}
+              {canDelete && row.canDelete ? (
+                <DropdownMenuItem data-record={row.id} onClick={onDelete} variant="destructive">
+                  <Trash2Icon aria-hidden="true" />
+                  Delete record
+                </DropdownMenuItem>
+              ) : null}
             </DropdownMenuGroup>
           </DropdownMenuContent>
         </DropdownMenu>
@@ -244,6 +263,7 @@ function ReceivingRow({
 
 interface ReceivingTableProps {
   filters: TableFilters;
+  onDelete: (record: FactoryRecord) => void;
   onEdit: (record: FactoryRecord) => void;
   onFiltersChange: (filters: TableFilters) => void;
   onNewBlock: () => void;
@@ -256,6 +276,7 @@ interface ReceivingTableProps {
 
 export function ReceivingTable({
   filters,
+  onDelete,
   onEdit,
   onFiltersChange,
   onNewBlock,
@@ -287,6 +308,7 @@ export function ReceivingTable({
     [pageRecords]
   );
   const canEdit = canEditSection(role, SECTION);
+  const canDelete = canDeleteRecord(role);
   const operationColumns = getSectionColumns(role, SECTION);
   const columnCount = 3 + operationColumns.length + 2;
   const skeletonColumns = 3 + (operationColumns.length || 1) + 2;
@@ -314,6 +336,14 @@ export function ReceivingTable({
       if (record) onEdit(record);
     },
     [onEdit, recordById]
+  );
+  const deleteRow = useCallback(
+    (event: MouseEvent<HTMLElement>) => {
+      const id = event.currentTarget.dataset.record;
+      const record = id ? recordById.get(id) : undefined;
+      if (record) onDelete(record);
+    },
+    [onDelete, recordById]
   );
   const input: RecordTableControlsInput = {
     listLoading: tableLoading,
@@ -393,10 +423,12 @@ export function ReceivingTable({
             <TableBody>
               {rows.map((row) => (
                 <ReceivingRow
+                  canDelete={canDelete}
                   canEdit={canEdit}
                   cellSpacing={cellSpacing}
                   columns={operationColumns}
                   key={row.id}
+                  onDelete={deleteRow}
                   onEdit={editRow}
                   onSelect={selectRow}
                   row={row}

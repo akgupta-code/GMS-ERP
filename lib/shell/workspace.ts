@@ -7,6 +7,7 @@ const workspaceSections = [
   "dispatches",
   "masters",
   "scrap",
+  "trace",
 ] as const;
 export type WorkspaceSection = (typeof workspaceSections)[number];
 export const workspaceConfig = {
@@ -22,5 +23,9 @@ export const workspaceConfig = {
   scrap: {
     description: "Scrapped slabs grouped by quarry and colour, without lots.",
     label: "Scrap Inventory",
+  },
+  trace: {
+    description: "One block's flow from receipt to lots, bookings and sales.",
+    label: "Trace",
   },
 };

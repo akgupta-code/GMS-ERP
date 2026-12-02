@@ -156,6 +156,10 @@ export interface SaleBookingTableRow {
   averageRate: string | null;
   /** The booked date, `YYYY-MM-DD`. */
   bookedOn: string;
+  /** The booking's uuid, which the delete route addresses. */
+  bookingId: string;
+  /** The administrator's leaf test, `app_private.sale_booking_delete_blocker`; the row menu reads it. */
+  canDelete: boolean;
   /** The dispatch action's enabled state, `app_private.booking_dispatch_readiness`. */
   canDispatch: boolean;
   /** `canEditBooking`: active, with no change and no dispatch request waiting. */
@@ -179,6 +183,8 @@ export interface SaleBookingTableRow {
   /** The balance's billed area in sq. ft. as floating-point text, the phone list's area cell. */
   remainingBilledSqft: string;
   remainingSlabs: number;
+  /** The booking's revision when the row was read; a delete sends it, and a changed booking is refused. */
+  revision: number;
   /** `Awaiting approval` while a change or a dispatch request is pending. */
   status: string;
   totalSlabs: number;

@@ -1,6 +1,6 @@
 "use client";
 
-import { EyeIcon, MoreHorizontalIcon, PencilIcon } from "lucide-react";
+import { EyeIcon, MoreHorizontalIcon, PencilIcon, Trash2Icon } from "lucide-react";
 import { type MouseEvent, useCallback, useMemo } from "react";
 import { useRole } from "@/components/providers/role-provider";
 import { Table, TableRow } from "@/components/tables/shared/customizable-table";
@@ -33,7 +33,7 @@ import { dressingPreview } from "@/lib/factory/dressing-detail-view";
 import { formatFactoryCode } from "@/lib/factory/factory-codes";
 import { decimal, money } from "@/lib/factory/factory-operations";
 import { resolveRecordRowFlags } from "@/lib/factory/record-rows";
-import { type AccessRole, getSectionColumns } from "@/lib/shell/access";
+import { type AccessRole, canDeleteRecord, getSectionColumns } from "@/lib/shell/access";
 import { cn } from "@/lib/utils";
 import { useDressingFilterOptions } from "@/queries/dressing/use-dressing-filter-options";
 import { useDressingTable } from "@/queries/dressing/use-dressing-table";
@@ -137,7 +137,7 @@ function DressingSummaryValue({ label, summary }: DressingSummaryValueProps) {
 }
 
 /** The record the row's actions and the phone list read, built from the server's own row. */
-function dressingRecord(row: DressingTableRow): FactoryRecord {
+function dressingRecord(row: DressingTableRow, role: AccessRole): FactoryRecord {
   return {
     date: row.dressedAt.slice(0, 10),
     id: row.dressingCode,
@@ -151,12 +151,17 @@ function dressingRecord(row: DressingTableRow): FactoryRecord {
     party: row.inputCode,
     quantity: String(row.outputCount),
     related: row.machines,
-    rowData: { detailPreview: dressingPreview(row) },
+    rowData: {
+      capabilities: { canDelete: canDeleteRecord(role) && row.canDelete },
+      detailPreview: dressingPreview(row),
+      target: { id: row.dressingId, version: row.version },
+    },
   };
 }
 
 interface DressingRowProps {
   columns: string[];
+  onDelete: (event: MouseEvent<HTMLElement>) => void;
   onEdit: (event: MouseEvent<HTMLElement>) => void;
   onSelect: (event: MouseEvent<HTMLElement>) => void;
   record: FactoryRecord;
@@ -167,6 +172,7 @@ interface DressingRowProps {
 
 function DressingRow({
   columns,
+  onDelete,
   onEdit,
   onSelect,
   record,
@@ -175,7 +181,7 @@ function DressingRow({
   selectedId,
 }: DressingRowProps) {
   const summary = dressingSummaryValues(row);
-  const { canEdit } = resolveRecordRowFlags({
+  const { canDelete, canEdit } = resolveRecordRowFlags({
     record,
     role,
     section: "pieces",
@@ -253,6 +259,16 @@ function DressingRow({
                   Edit record
                 </DropdownMenuItem>
               ) : null}
+              {canDelete ? (
+                <DropdownMenuItem
+                  data-record={row.dressingCode}
+                  onClick={onDelete}
+                  variant="destructive"
+                >
+                  <Trash2Icon aria-hidden="true" />
+                  Delete record
+                </DropdownMenuItem>
+              ) : null}
             </DropdownMenuGroup>
           </DropdownMenuContent>
         </DropdownMenu>
@@ -263,6 +279,7 @@ function DressingRow({
 
 interface DressingTableProps {
   filters: TableFilters;
+  onDelete: (record: FactoryRecord) => void;
   onEdit: (record: FactoryRecord) => void;
   onFiltersChange: (filters: TableFilters) => void;
   onSelect: (record: FactoryRecord) => void;
@@ -273,6 +290,7 @@ interface DressingTableProps {
 
 export function DressingTable({
   filters,
+  onDelete,
   onEdit,
   onFiltersChange,
   onSelect,
@@ -301,7 +319,7 @@ export function DressingTable({
   const retry = useCallback(async () => {
     await Promise.all([refetchTable(), refetchOptions()]);
   }, [refetchOptions, refetchTable]);
-  const pageRecords = useMemo(() => rows.map(dressingRecord), [rows]);
+  const pageRecords = useMemo(() => rows.map((row) => dressingRecord(row, role)), [role, rows]);
   const recordsById = useMemo(
     () => new Map(pageRecords.map((record) => [record.id, record])),
     [pageRecords]
@@ -323,6 +341,13 @@ export function DressingTable({
       if (record) onEdit(record);
     },
     [onEdit, readRecord]
+  );
+  const handleDelete = useCallback(
+    (event: MouseEvent<HTMLElement>) => {
+      const record = readRecord(event.currentTarget);
+      if (record) onDelete(record);
+    },
+    [onDelete, readRecord]
   );
   const operationColumns = getSectionColumns(role, "pieces");
   const dressingColumns = operationColumns.filter((label) => label !== "Original dimensions");
@@ -409,9 +434,10 @@ export function DressingTable({
                 <DressingRow
                   columns={dressingColumns}
                   key={row.dressingCode}
+                  onDelete={handleDelete}
                   onEdit={handleEdit}
                   onSelect={handleSelect}
-                  record={dressingRecord(row)}
+                  record={dressingRecord(row, role)}
                   role={role}
                   row={row}
                   selectedId={selectedId}

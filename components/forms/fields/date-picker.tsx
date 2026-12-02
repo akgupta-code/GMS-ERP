@@ -261,6 +261,74 @@ interface MonthPickerProps {
   value: string;
 }
 
+interface MonthGridProps {
+  className?: string;
+  /** Latest selectable month as `YYYY-MM`. */
+  max?: string;
+  /** Earliest selectable month as `YYYY-MM`. */
+  min?: string;
+  onSelect: (value: string) => void;
+  /** Selected month as `YYYY-MM`, empty when none. */
+  value: string;
+}
+
+export function MonthGrid({ className, max, min, onSelect, value }: MonthGridProps) {
+  const selected = parseMonthValue(value);
+  const minDate = min ? parseMonthValue(min) : undefined;
+  const maxDate = max ? parseMonthValue(max) : undefined;
+  const [viewYear, setViewYear] = useState(() => (selected ?? new Date()).getFullYear());
+  const previousYearDisabled = minDate !== undefined && viewYear - 1 < minDate.getFullYear();
+  const nextYearDisabled = maxDate !== undefined && viewYear + 1 > maxDate.getFullYear();
+  const selectMonth = useCallback(
+    (monthIndex: number) => {
+      onSelect(`${viewYear}-${String(monthIndex + 1).padStart(2, "0")}`);
+    },
+    [onSelect, viewYear]
+  );
+  const previousYear = useCallback(() => setViewYear((year) => year - 1), []);
+  const nextYear = useCallback(() => setViewYear((year) => year + 1), []);
+
+  return (
+    <div className={cn("flex w-56 flex-col gap-2", className)}>
+      <div className="flex items-center justify-between gap-1">
+        <Button
+          aria-label="Previous year"
+          disabled={previousYearDisabled}
+          onClick={previousYear}
+          size="icon-sm"
+          type="button"
+          variant="ghost"
+        >
+          <ChevronLeftIcon />
+        </Button>
+        <span className="font-medium text-sm">{viewYear}</span>
+        <Button
+          aria-label="Next year"
+          disabled={nextYearDisabled}
+          onClick={nextYear}
+          size="icon-sm"
+          type="button"
+          variant="ghost"
+        >
+          <ChevronRightIcon />
+        </Button>
+      </div>
+      <div className="grid grid-cols-3 gap-1">
+        {MONTH_LABELS.map((monthLabel, monthIndex) => (
+          <MonthButton
+            disabled={monthDisabled(viewYear, monthIndex, minDate, maxDate)}
+            key={monthLabel}
+            label={monthLabel}
+            monthIndex={monthIndex}
+            onSelect={selectMonth}
+            selected={selected?.getFullYear() === viewYear && selected.getMonth() === monthIndex}
+          />
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export function MonthPicker({
   "aria-describedby": ariaDescribedBy,
   "aria-invalid": ariaInvalid,
@@ -277,27 +345,13 @@ export function MonthPicker({
 }: MonthPickerProps) {
   const [open, setOpen] = useState(false);
   const selected = parseMonthValue(value);
-  const minDate = min ? parseMonthValue(min) : undefined;
-  const maxDate = max ? parseMonthValue(max) : undefined;
-  const [viewYear, setViewYear] = useState(() => (selected ?? new Date()).getFullYear());
-  const changeOpen = useCallback(
-    (next: boolean) => {
-      setOpen(next);
-      if (next) {
-        setViewYear((parseMonthValue(value) ?? new Date()).getFullYear());
-      }
-    },
-    [value]
-  );
   const selectMonth = useCallback(
-    (monthIndex: number) => {
-      onChange(`${viewYear}-${String(monthIndex + 1).padStart(2, "0")}`);
+    (next: string) => {
+      onChange(next);
       setOpen(false);
     },
-    [onChange, viewYear]
+    [onChange]
   );
-  const previousYear = useCallback(() => setViewYear((year) => year - 1), []);
-  const nextYear = useCallback(() => setViewYear((year) => year + 1), []);
   const label = selected ? format(selected, MONTH_DISPLAY_FORMAT) : placeholder;
   const showClear = Boolean(selected) && !(required || disabled);
   const clear = useCallback(() => onChange(""), [onChange]);
@@ -308,7 +362,7 @@ export function MonthPicker({
 
   return (
     <div className={cn("relative", className)} ref={wrapperRef}>
-      <Popover onOpenChange={changeOpen} open={open}>
+      <Popover onOpenChange={setOpen} open={open}>
         <PickerTrigger
           aria-describedby={ariaDescribedBy}
           aria-invalid={ariaInvalid}
@@ -326,43 +380,7 @@ export function MonthPicker({
           {label}
         </PickerTrigger>
         <PopoverContent align="start" className="w-auto p-2.5" side="bottom" sideOffset={4}>
-          <div className="flex w-56 flex-col gap-2">
-            <div className="flex items-center justify-between gap-1">
-              <Button
-                aria-label="Previous year"
-                onClick={previousYear}
-                size="icon-sm"
-                type="button"
-                variant="ghost"
-              >
-                <ChevronLeftIcon />
-              </Button>
-              <span className="font-medium text-sm">{viewYear}</span>
-              <Button
-                aria-label="Next year"
-                onClick={nextYear}
-                size="icon-sm"
-                type="button"
-                variant="ghost"
-              >
-                <ChevronRightIcon />
-              </Button>
-            </div>
-            <div className="grid grid-cols-3 gap-1">
-              {MONTH_LABELS.map((monthLabel, monthIndex) => (
-                <MonthButton
-                  disabled={monthDisabled(viewYear, monthIndex, minDate, maxDate)}
-                  key={monthLabel}
-                  label={monthLabel}
-                  monthIndex={monthIndex}
-                  onSelect={selectMonth}
-                  selected={
-                    selected?.getFullYear() === viewYear && selected.getMonth() === monthIndex
-                  }
-                />
-              ))}
-            </div>
-          </div>
+          <MonthGrid max={max} min={min} onSelect={selectMonth} value={value} />
         </PopoverContent>
       </Popover>
       {showClear ? <ClearButton label="Clear month" onClick={clear} /> : null}

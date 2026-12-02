@@ -1,6 +1,7 @@
 import { after } from "next/server";
 import { z } from "zod";
 import { logDatabaseFailure } from "@/lib/api/log-database-error";
+import { authorizeMasterWrite } from "@/lib/api/master-request";
 import { readBody } from "@/lib/api/read-body";
 import {
   saleBookingNotFoundError,
@@ -19,6 +20,7 @@ import {
 import { sendApprovalNotification } from "@/lib/push/send-approval-notification";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { saleBookingSaveSchema } from "@/lib/validations/sale-booking-input";
+import { versionSchema } from "@/lib/validations/version";
 
 interface SaleBookingRouteContext {
   params: Promise<{ bookingId: string }>;
@@ -141,4 +143,48 @@ export async function PATCH(request: Request, { params }: SaleBookingRouteContex
     );
   }
   return noStore(createSuccessResponse(saved));
+}
+
+/**
+ * Administrator only, active or cancelled. `delete_sale_booking` runs the same guard and leaf test as the table's
+ * flag. The expected revision is sent as `?revision=N`, the booking's own concurrency token.
+ */
+export async function DELETE(request: Request, { params }: SaleBookingRouteContext) {
+  const authorization = await authorizeMasterWrite(request);
+  if (authorization.error) return noStore(authorization.error);
+
+  const { bookingId } = await params;
+  if (!z.uuid().safeParse(bookingId).success) return noStore(saleBookingNotFoundError());
+
+  const search = new URL(request.url).searchParams;
+  const revisions = search.getAll("revision");
+  if ([...search.keys()].some((key) => key !== "revision") || revisions.length !== 1) {
+    return noStore(
+      createErrorResponse("VALIDATION_ERROR", "An expected booking revision is required.")
+    );
+  }
+  const revision = versionSchema.safeParse(revisions[0]);
+  if (!revision.success) {
+    return noStore(
+      createErrorResponse("VALIDATION_ERROR", "An expected booking revision is required.")
+    );
+  }
+
+  const supabase = await createServerSupabaseClient();
+  const { error: deleteError } = await supabase.rpc("delete_sale_booking", {
+    p_booking_id: bookingId,
+    p_expected_revision: revision.data,
+  });
+  if (deleteError) {
+    return logDatabaseFailure(
+      noStore(saleBookingRpcError(deleteError.code, deleteError.message, "delete")),
+      {
+        error: deleteError,
+        method: request.method,
+        route: "/api/sale-bookings/[bookingId]",
+        userId: authorization.session.userId,
+      }
+    );
+  }
+  return noStore(createSuccessResponse(null));
 }

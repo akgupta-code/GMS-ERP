@@ -82,6 +82,7 @@ interface LotTableGroupRow {
 export interface LotTableReadRow {
   available_slabs: number;
   average_cost: string | null;
+  can_delete: boolean;
   cumulative_area: string;
   groups: LotTableGroupRow[];
   lot_id: string;
@@ -97,6 +98,7 @@ export interface LotTableReadRow {
   stocked_at: string;
   total_count: number;
   total_slabs: number;
+  version: number;
 }
 
 export function lotCode(lotNumber: number): string {
@@ -207,6 +209,7 @@ export function mapLotTableRows(rows: LotTableReadRow[]): LotTableRow[] {
   return rows.map((row) => ({
     availableSlabs: row.available_slabs,
     averageCost: row.average_cost,
+    canDelete: row.can_delete,
     cumulativeArea: row.cumulative_area,
     groups: row.groups.map(mapTableGroup),
     id: lotCode(row.lot_number),
@@ -222,6 +225,7 @@ export function mapLotTableRows(rows: LotTableReadRow[]): LotTableRow[] {
     status: row.status as LotStatus,
     stockedAt: row.stocked_at,
     totalSlabs: row.total_slabs,
+    version: row.version,
   }));
 }
 

@@ -116,6 +116,19 @@ export function reviewSaleBooking(
   });
 }
 
+/** Administrator only. The revision is the booking's `revision`, sent as `?revision=` (bookings use revisions, not versions). */
+export function deleteSaleBooking(
+  userId: string,
+  bookingId: string,
+  revision: number
+): Promise<void> {
+  return fetchClient(`/api/sale-bookings/${bookingId}?revision=${revision}`, {
+    cache: "no-store",
+    headers: { "X-Expected-User-Id": userId },
+    method: "DELETE",
+  });
+}
+
 export function cancelSaleBooking(
   userId: string,
   bookingId: string,

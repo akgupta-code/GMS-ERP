@@ -5,6 +5,9 @@ import type { ApiResponse } from "@/types/api";
 
 export type SawingRpcAction = "create" | "slabUpdate" | "update";
 
+/** Raised by `app_private.assert_request_not_deleted` when a deleted job's request id is replayed. */
+const DELETED_RECORD_MESSAGE = "This record was deleted. Discard this draft and start a new one.";
+
 interface SawingErrorSpec {
   forbiddenMessage: string;
   notFoundMessage: string;
@@ -62,6 +65,9 @@ export function sawingRpcError(
     return createErrorResponse("VALIDATION_ERROR", message || spec.validationFallback);
   }
   if (code === "PT409") {
+    if (action === "create" && message === DELETED_RECORD_MESSAGE) {
+      return createErrorResponse("CONFLICT", DELETED_RECORD_MESSAGE, 409);
+    }
     return createErrorResponse(
       "CONFLICT",
       action === "create" ? spec.reusedRequestMessage : spec.staleMessage,

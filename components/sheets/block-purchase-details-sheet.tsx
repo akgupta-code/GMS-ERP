@@ -1,6 +1,6 @@
 "use client";
 
-import { PencilIcon } from "lucide-react";
+import { PencilIcon, Trash2Icon } from "lucide-react";
 import { useRole } from "@/components/providers/role-provider";
 import { useSessionUserId } from "@/components/providers/session-user-provider";
 import { RecordStatusBadge } from "@/components/shared/record-status-badge";
@@ -21,14 +21,16 @@ import {
   type BlockPurchaseDetailView,
   blockPurchaseDetailView,
 } from "@/lib/factory/block-purchase-detail-view";
-import { type RecordStatus, sectionConfig } from "@/lib/factory/data";
+import { type FactoryRecord, type RecordStatus, sectionConfig } from "@/lib/factory/data";
 import { formatFactoryCode } from "@/lib/factory/factory-codes";
-import { recordDetailPreview } from "@/lib/factory/record-rows";
-import { type AccessRole, canEditSection } from "@/lib/shell/access";
+import { recordDetailPreview, resolveRecordRowFlags } from "@/lib/factory/record-rows";
+import { type AccessRole, canDeleteRecord, canEditSection } from "@/lib/shell/access";
 import { useBlockPurchaseDetail } from "@/queries/purchases/use-block-purchase-detail";
 import type { RecordDetailsInput } from "@/types/record-details";
 
-interface BlockPurchaseDetailsProps extends Omit<RecordDetailsInput, "section"> {}
+interface BlockPurchaseDetailsProps extends Omit<RecordDetailsInput, "section"> {
+  onDelete?: (record: FactoryRecord) => void;
+}
 
 const PENDING_BATCH_CODES = ["pending-1", "pending-2", "pending-3"];
 
@@ -163,7 +165,7 @@ function PurchaseBatchSummary({ role, view }: BlockPurchaseViewProps) {
   );
 }
 
-function BlockPurchaseDetails({ onEdit, record, reference }: BlockPurchaseDetailsProps) {
+function BlockPurchaseDetails({ onDelete, onEdit, record, reference }: BlockPurchaseDetailsProps) {
   const { role } = useRole();
   const userId = useSessionUserId();
   const code = reference ?? record?.id;
@@ -172,6 +174,14 @@ function BlockPurchaseDetails({ onEdit, record, reference }: BlockPurchaseDetail
   const view =
     useRecordDetailView({ preview, query: detailQuery, toView: blockPurchaseDetailView }) ??
     BLOCK_PURCHASE_DETAIL_SKELETON;
+  // The sheet opened from a row: the row's own flag (admin and the server's leaf test) decides.
+  const removeRecord =
+    record &&
+    onDelete &&
+    canDeleteRecord(role) &&
+    resolveRecordRowFlags({ record, role, section: "blocks" }).canDelete
+      ? () => onDelete(record)
+      : null;
 
   return (
     <div className="erp-record-details flex flex-col gap-6">
@@ -194,11 +204,17 @@ function BlockPurchaseDetails({ onEdit, record, reference }: BlockPurchaseDetail
         <PurchaseBatchSummary role={role} view={view} />
         <DetailNotes notes={view.notes} />
       </div>
-      <div className="erp-record-details-footer">
+      <div className="erp-record-details-footer flex flex-wrap gap-2">
         {canEditSection(role, "blocks") ? (
           <Button className="w-fit" onClick={onEdit} size="sm" variant="outline">
             <PencilIcon data-icon="inline-start" />
             Edit record
+          </Button>
+        ) : null}
+        {removeRecord ? (
+          <Button className="w-fit" onClick={removeRecord} size="sm" variant="destructive">
+            <Trash2Icon data-icon="inline-start" />
+            Delete record
           </Button>
         ) : null}
       </div>
@@ -206,10 +222,13 @@ function BlockPurchaseDetails({ onEdit, record, reference }: BlockPurchaseDetail
   );
 }
 
-interface BlockPurchaseDetailsSheetProps extends Omit<RecordDetailsInput, "section"> {}
+interface BlockPurchaseDetailsSheetProps extends Omit<RecordDetailsInput, "section"> {
+  onDelete?: (record: FactoryRecord) => void;
+}
 
 // The parent retains the sheet root so route changes do not recreate its history lifecycle.
 export function BlockPurchaseDetailsSheet({
+  onDelete,
   onEdit,
   record,
   reference,
@@ -220,7 +239,12 @@ export function BlockPurchaseDetailsSheet({
         <SheetTitle>{sectionConfig.blocks.singular} details</SheetTitle>
       </SheetHeader>
       <div className="erp-details-content min-h-0 flex-1 overflow-y-auto p-5">
-        <BlockPurchaseDetails onEdit={onEdit} record={record} reference={reference} />
+        <BlockPurchaseDetails
+          onDelete={onDelete}
+          onEdit={onEdit}
+          record={record}
+          reference={reference}
+        />
       </div>
     </SheetContent>
   );

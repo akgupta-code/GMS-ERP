@@ -28,7 +28,7 @@ import {
 import { formatFactoryCode } from "@/lib/factory/factory-codes";
 import { decimal, formatDurationHours, money, wastageText } from "@/lib/factory/factory-operations";
 import { sawingPreview } from "@/lib/factory/sawing-detail-view";
-import { type AccessRole, getSectionColumns } from "@/lib/shell/access";
+import { type AccessRole, canDeleteRecord, getSectionColumns } from "@/lib/shell/access";
 import { cn } from "@/lib/utils";
 import { useSawingFilterOptions } from "@/queries/sawing/use-sawing-filter-options";
 import { useSawingTable } from "@/queries/sawing/use-sawing-table";
@@ -43,7 +43,7 @@ interface SawingRecord extends FactoryRecord {
   row: SawingTableRow;
 }
 
-function sawingRecord(row: SawingTableRow): SawingRecord {
+function sawingRecord(row: SawingTableRow, role: AccessRole): SawingRecord {
   return {
     date: row.sawedIn.slice(0, 10),
     id: row.id,
@@ -59,7 +59,11 @@ function sawingRecord(row: SawingTableRow): SawingRecord {
     quantity: String(row.slabCount),
     related: row.pieceCode,
     row,
-    rowData: { detailPreview: sawingPreview(row) },
+    rowData: {
+      capabilities: { canDelete: canDeleteRecord(role) && row.canDelete },
+      detailPreview: sawingPreview(row),
+      target: { id: row.sawingId, version: row.version },
+    },
   };
 }
 
@@ -120,6 +124,7 @@ function sawingErrorText(
 interface SawingTableProps {
   embedded?: boolean;
   filters: TableFilters;
+  onDelete: (record: FactoryRecord) => void;
   onEdit: (record: FactoryRecord) => void;
   onFiltersChange: (filters: TableFilters) => void;
   onNewBlock: () => void;
@@ -206,6 +211,7 @@ function SawingSummaryValue({ label, outputDifference, summary }: SawingSummaryV
 interface SawingBodyRowProps {
   actionRecord: FactoryRecord;
   columns: string[];
+  onDelete: (record: FactoryRecord) => void;
   onEdit: (event: MouseEvent<HTMLElement>) => void;
   onSelect: (event: MouseEvent<HTMLElement>) => void;
   record: SawingRecord;
@@ -217,6 +223,7 @@ interface SawingBodyRowProps {
 function SawingBodyRow({
   actionRecord,
   columns,
+  onDelete,
   onEdit,
   onSelect,
   record,
@@ -280,6 +287,7 @@ function SawingBodyRow({
       ) : null}
       <TableCell className={cn("pr-4", "py-2.5")}>
         <RecordRowActions
+          onDelete={onDelete}
           onEdit={onEdit}
           onSelect={onSelect}
           record={actionRecord}
@@ -310,7 +318,7 @@ export function SawingTable(props: SawingTableProps) {
     totalReady: !(tableLoading || tableQuery.error || optionsQuery.error),
   });
   const rows = tableQuery.data?.rows ?? [];
-  const visible = useMemo(() => rows.map(sawingRecord), [rows]);
+  const visible = useMemo(() => rows.map((row) => sawingRecord(row, role)), [role, rows]);
   const recordById = useMemo(
     () => new Map(visible.map((record) => [record.id, record])),
     [visible]
@@ -434,6 +442,7 @@ export function SawingTable(props: SawingTableProps) {
                   actionRecord={record}
                   columns={sawingColumns}
                   key={record.id}
+                  onDelete={props.onDelete}
                   onEdit={handleEdit}
                   onSelect={handleSelect}
                   record={record}

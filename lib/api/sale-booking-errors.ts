@@ -7,6 +7,7 @@ export type SaleBookingRpcAction =
   | "cancel"
   | "create"
   | "customers"
+  | "delete"
   | "dispatch"
   | "dispatchRequest"
   | "dispatchReview"
@@ -29,6 +30,7 @@ const unavailableMessages: Record<SaleBookingRpcAction, string> = {
   cancel: "The booking could not be cancelled.",
   create: "The booking could not be saved.",
   customers: "Customers could not be loaded.",
+  delete: "The booking could not be deleted.",
   dispatch: "The booking could not be dispatched.",
   dispatchRequest: "The dispatch request could not be recorded.",
   dispatchReview: "The dispatch request could not be reviewed.",

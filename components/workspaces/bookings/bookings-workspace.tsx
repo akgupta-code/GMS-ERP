@@ -5,6 +5,7 @@ import { DispatchForm } from "@/components/forms/main/dispatch-form";
 import { SaleBookingForm } from "@/components/forms/main/sale-booking-form";
 import { FormContextError } from "@/components/forms/parts/form-context-state";
 import { PendingBookingForm } from "@/components/forms/parts/pending-booking-form";
+import { DeleteRecordDialog } from "@/components/modals/delete-record-dialog";
 import { SaleBookingCustomerDialog } from "@/components/modals/sale-booking-customer-dialog";
 import { SaleBookingDetailsSheet } from "@/components/sheets/sale-booking-details-sheet";
 import { SaleBookingTable } from "@/components/tables/sale-booking-table";
@@ -91,6 +92,7 @@ export function BookingsWorkspace({ lotsPath }: BookingsWorkspaceProps) {
           key={workspace.selectedBookingCode}
           onCancelBooking={workspace.cancelBooking}
           onClose={workspace.closeDetails}
+          onDelete={workspace.removal.request}
           onDispatch={workspace.prepareDispatch}
           onEdit={workspace.editSelectedRecord}
           onReview={workspace.reviewBooking}
@@ -104,16 +106,20 @@ export function BookingsWorkspace({ lotsPath }: BookingsWorkspaceProps) {
       fixedTable={workspace.view === "table"}
       form={formBody}
       overlays={
-        <SaleBookingCustomerDialog
-          customers={workspace.customerRecords}
-          onContinue={workspace.continueBooking}
-          onOpenChange={workspace.setCustomerOpen}
-          open={workspace.customerOpen}
-        />
+        <>
+          <SaleBookingCustomerDialog
+            customers={workspace.customerRecords}
+            onContinue={workspace.continueBooking}
+            onOpenChange={workspace.setCustomerOpen}
+            open={workspace.customerOpen}
+          />
+          <DeleteRecordDialog {...workspace.removal.dialog} />
+        </>
       }
       table={
         <SaleBookingTable
           {...workspace.tableProps}
+          onDelete={workspace.removal.request}
           onDispatch={workspace.startDispatch}
           onEdit={workspace.openEdit}
           onNewBlock={workspace.openForm}

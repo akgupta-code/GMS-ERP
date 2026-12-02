@@ -144,3 +144,16 @@ export function updateSawing(
     method: "PATCH",
   });
 }
+
+/** Deletes one sawing job at the version the row showed; the server refuses a job whose slabs are used. */
+export function deleteSawing(
+  userId: string,
+  sawingId: string,
+  expectedVersion: number
+): Promise<void> {
+  return fetchClient(`/api/sawing/${sawingId}?version=${expectedVersion}`, {
+    cache: "no-store",
+    headers: { "X-Expected-User-Id": userId },
+    method: "DELETE",
+  });
+}

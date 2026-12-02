@@ -123,6 +123,11 @@ export function canEditSection(role: AccessRole, section: FactorySectionId): boo
   return role === "admin" || section !== "blocks";
 }
 
+/** Presentation only: a row's own `canDelete` flag, which the server computes, is what enables it. */
+export function canDeleteRecord(role: AccessRole): boolean {
+  return role === "admin";
+}
+
 export function canCreateRecord(role: AccessRole, section: FactorySectionId): boolean {
   return section !== "slabs" && section !== "sales" && canEditSection(role, section);
 }

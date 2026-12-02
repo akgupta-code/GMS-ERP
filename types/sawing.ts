@@ -31,12 +31,12 @@ export interface Slab {
   /** `LOT-n` while the slab is a lot member; null otherwise and for every reader. */
   lotCode: string | null;
   notes: string;
+  /** The quarry id, on rows a form reads; the list read carries the name only. */
+  quarryId?: string;
   /** Sawing share of the derived cost as exact decimal text; null for non-admins. */
   sawingCost: string | null;
   /** Absorbed scrap share of the derived cost as exact decimal text; null for non-admins. */
   scrapCost: string | null;
-  /** The quarry id, on rows a form reads; the list read carries the name only. */
-  quarryId?: string;
   serial: number;
   slabId: string;
   stage: string;
@@ -137,6 +137,8 @@ export interface SawingPieceSource {
  * fields is computed by the server, so the page render never walks the job's ranges or slabs.
  */
 export interface SawingTableRow {
+  /** The reader is an administrator and no slab of the job is processed, lotted, scrapped, booked or sold. */
+  canDelete: boolean;
   colourName: string;
   /** Dimensional wastage volume in m³, exact decimal text. */
   dimensionalWastage: string;
@@ -162,6 +164,8 @@ export interface SawingTableRow {
   slabCount: number;
   /** Slab thickness in millimetres, exact decimal text. */
   thickness: string;
+  /** The job's stored version, which a delete must match. */
+  version: number;
 }
 
 /** One output-dimension range of a job's details sheet, in position order. */

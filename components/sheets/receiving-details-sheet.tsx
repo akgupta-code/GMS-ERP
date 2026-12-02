@@ -1,6 +1,6 @@
 "use client";
 
-import { PencilIcon } from "lucide-react";
+import { PencilIcon, Trash2Icon } from "lucide-react";
 import { useRole } from "@/components/providers/role-provider";
 import { useSessionUserId } from "@/components/providers/session-user-provider";
 import {
@@ -15,7 +15,7 @@ import { Separator } from "@/components/ui/separator";
 import { SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useRecordDetailView } from "@/hooks/use-record-detail-view";
-import { sectionConfig } from "@/lib/factory/data";
+import { type FactoryRecord, sectionConfig } from "@/lib/factory/data";
 import { formatFactoryCode } from "@/lib/factory/factory-codes";
 import {
   RECEIPT_DETAIL_SKELETON,
@@ -23,12 +23,14 @@ import {
   type ReceiptLineView,
   receiptDetailView,
 } from "@/lib/factory/receipt-detail-view";
-import { recordDetailPreview } from "@/lib/factory/record-rows";
-import { canEditSection } from "@/lib/shell/access";
+import { recordDetailPreview, resolveRecordRowFlags } from "@/lib/factory/record-rows";
+import { canDeleteRecord, canEditSection } from "@/lib/shell/access";
 import { useReceiptDetail } from "@/queries/receipts/use-receipt-detail";
 import type { RecordDetailsInput } from "@/types/record-details";
 
-interface ReceivingDetailsProps extends Omit<RecordDetailsInput, "section"> {}
+interface ReceivingDetailsProps extends Omit<RecordDetailsInput, "section"> {
+  onDelete?: (record: FactoryRecord) => void;
+}
 
 const PENDING_BLOCK_LINES = ["pending-1", "pending-2"];
 
@@ -80,7 +82,7 @@ function ReceivedBlockMeasurements({ lines }: { lines?: ReceiptLineView[] }) {
   );
 }
 
-function ReceivingDetails({ record, reference, onEdit }: ReceivingDetailsProps) {
+function ReceivingDetails({ onDelete, record, reference, onEdit }: ReceivingDetailsProps) {
   const { role } = useRole();
   const userId = useSessionUserId();
   const code = reference ?? record?.id;
@@ -89,6 +91,14 @@ function ReceivingDetails({ record, reference, onEdit }: ReceivingDetailsProps) 
   const view =
     useRecordDetailView({ preview, query: detailQuery, toView: receiptDetailView }) ??
     RECEIPT_DETAIL_SKELETON;
+  // The sheet opened from a row: the row's own flag (admin and the server's leaf test) decides.
+  const removeRecord =
+    record &&
+    onDelete &&
+    canDeleteRecord(role) &&
+    resolveRecordRowFlags({ record, role, section: "receiving" }).canDelete
+      ? () => onDelete(record)
+      : null;
   const details: DetailRow[] = [
     ["Source quarry", view.quarryName],
     ["Carrier", view.carrierName],
@@ -124,11 +134,17 @@ function ReceivingDetails({ record, reference, onEdit }: ReceivingDetailsProps) 
         <ReceivedBlockMeasurements lines={view.lines} />
         <DetailNotes notes={view.notes} />
       </div>
-      <div className="erp-record-details-footer">
+      <div className="erp-record-details-footer flex flex-wrap gap-2">
         {canEditSection(role, "receiving") ? (
           <Button className="w-fit" onClick={onEdit} size="sm" variant="outline">
             <PencilIcon data-icon="inline-start" />
             Edit record
+          </Button>
+        ) : null}
+        {removeRecord ? (
+          <Button className="w-fit" onClick={removeRecord} size="sm" variant="destructive">
+            <Trash2Icon data-icon="inline-start" />
+            Delete record
           </Button>
         ) : null}
       </div>
@@ -136,17 +152,27 @@ function ReceivingDetails({ record, reference, onEdit }: ReceivingDetailsProps) 
   );
 }
 
-interface ReceivingDetailsSheetProps extends Omit<RecordDetailsInput, "section"> {}
+interface ReceivingDetailsSheetProps extends ReceivingDetailsProps {}
 
 // The receiving workspace owns the history-aware sheet root.
-export function ReceivingDetailsSheet({ onEdit, record, reference }: ReceivingDetailsSheetProps) {
+export function ReceivingDetailsSheet({
+  onDelete,
+  onEdit,
+  record,
+  reference,
+}: ReceivingDetailsSheetProps) {
   return (
     <SheetContent className="erp-mobile-overlay erp-details-sheet">
       <SheetHeader>
         <SheetTitle>{sectionConfig.receiving.singular} details</SheetTitle>
       </SheetHeader>
       <div className="erp-details-content min-h-0 flex-1 overflow-y-auto p-5">
-        <ReceivingDetails onEdit={onEdit} record={record} reference={reference} />
+        <ReceivingDetails
+          onDelete={onDelete}
+          onEdit={onEdit}
+          record={record}
+          reference={reference}
+        />
       </div>
     </SheetContent>
   );

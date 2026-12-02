@@ -8,6 +8,7 @@ import type { SawingJob, SawingPage, SawingRange, SawingTableRow, Slab } from "@
 
 /** One row of `query_sawing_jobs`, as the RPC returns it. */
 export interface SawingTableReadRow {
+  can_delete: boolean;
   colour_name: string;
   dimensional_wastage: string;
   hours: string;
@@ -24,6 +25,7 @@ export interface SawingTableReadRow {
   slab_count: number;
   thickness: string;
   total_count: number;
+  version: number;
 }
 
 interface SawingRangeRow {
@@ -43,12 +45,12 @@ interface SlabRow {
   length_override: boolean;
   lot_code: string | null;
   notes: string;
+  /** Present on rows a form reads; the list read carries the job's quarry name only. */
+  quarry_id?: string;
   sawing_cost: string | null;
   scrap_cost: string | null;
   serial: number;
   slab_id: string;
-  /** Present on rows a form reads; the list read carries the job's quarry name only. */
-  quarry_id?: string;
   stage: string;
   status: string;
   thickness: string;
@@ -87,6 +89,7 @@ export function sawingCode(sawingNumber: number): string {
 /** The paged read's rows in the table's vocabulary; `total_count` is read off the first row. */
 export function mapSawingTableRows(rows: SawingTableReadRow[]): SawingTableRow[] {
   return rows.map((row) => ({
+    canDelete: row.can_delete,
     colourName: row.colour_name,
     dimensionalWastage: row.dimensional_wastage,
     hours: row.hours,
@@ -103,6 +106,7 @@ export function mapSawingTableRows(rows: SawingTableReadRow[]): SawingTableRow[]
     sawingWastage: row.sawing_wastage,
     slabCount: row.slab_count,
     thickness: row.thickness,
+    version: row.version,
   }));
 }
 

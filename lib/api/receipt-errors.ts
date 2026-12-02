@@ -5,6 +5,9 @@ import type { ApiResponse } from "@/types/api";
 
 export type ReceiptRpcAction = "create" | "update";
 
+/** Raised by `app_private.assert_request_not_deleted` when a deleted record's request id is replayed. */
+const DELETED_RECORD_MESSAGE = "This record was deleted. Discard this draft and start a new one.";
+
 /**
  * SQLSTATE contract for receipts:
  * `42501` unauthorized, `22023` validation (message is user-facing), `PT409` stale version
@@ -23,6 +26,9 @@ export function receiptRpcError(
     return createErrorResponse("VALIDATION_ERROR", message || "Check the receipt details.");
   }
   if (code === "PT409") {
+    if (action === "create" && message === DELETED_RECORD_MESSAGE) {
+      return createErrorResponse("CONFLICT", DELETED_RECORD_MESSAGE, 409);
+    }
     return createErrorResponse(
       "CONFLICT",
       action === "update"

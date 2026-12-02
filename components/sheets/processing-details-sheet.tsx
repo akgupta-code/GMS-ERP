@@ -1,6 +1,6 @@
 "use client";
 
-import { PencilIcon } from "lucide-react";
+import { PencilIcon, Trash2Icon } from "lucide-react";
 import { useCallback } from "react";
 import { useRole } from "@/components/providers/role-provider";
 import { useSessionUserId } from "@/components/providers/session-user-provider";
@@ -17,7 +17,7 @@ import { Separator } from "@/components/ui/separator";
 import { SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useRecordDetailView } from "@/hooks/use-record-detail-view";
-import { sectionConfig } from "@/lib/factory/data";
+import { type FactoryRecord, sectionConfig } from "@/lib/factory/data";
 import { formatFactoryCode } from "@/lib/factory/factory-codes";
 import { decimal, money } from "@/lib/factory/factory-operations";
 import {
@@ -26,13 +26,15 @@ import {
   type ProcessingDetailView,
   processingDetailView,
 } from "@/lib/factory/processing-detail-view";
-import { recordDetailPreview } from "@/lib/factory/record-rows";
-import { type AccessRole, canEditSection } from "@/lib/shell/access";
+import { recordDetailPreview, resolveRecordRowFlags } from "@/lib/factory/record-rows";
+import { type AccessRole, canDeleteRecord, canEditSection } from "@/lib/shell/access";
 import { useProcessingDetail } from "@/queries/processing/use-processing-detail";
 import type { RecordDetailsInput } from "@/types/record-details";
 import { errorMessage } from "@/utils/error-message";
 
-interface ProcessingDetailsProps extends Omit<RecordDetailsInput, "section"> {}
+interface ProcessingDetailsProps extends Omit<RecordDetailsInput, "section"> {
+  onDelete?: (record: FactoryRecord) => void;
+}
 
 const PENDING_CONSUMABLE_LINES = ["pending-1", "pending-2"];
 
@@ -138,7 +140,7 @@ function ProcessingConsumables({ lines, role }: ProcessingConsumablesProps) {
   );
 }
 
-function ProcessingDetails({ record, reference, onEdit }: ProcessingDetailsProps) {
+function ProcessingDetails({ onDelete, record, reference, onEdit }: ProcessingDetailsProps) {
   const { role } = useRole();
   const userId = useSessionUserId();
   const code = reference ?? record?.id;
@@ -151,6 +153,12 @@ function ProcessingDetails({ record, reference, onEdit }: ProcessingDetailsProps
   const view =
     useRecordDetailView({ preview, query: detailQuery, toView: processingDetailView }) ??
     PROCESSING_DETAIL_SKELETON;
+  const flags = record ? resolveRecordRowFlags({ record, role, section: "processing" }) : null;
+  // The sheet opened from a row: the row's own flag (admin and the server's leaf test) decides.
+  const removeRecord =
+    record && onDelete && canDeleteRecord(role) && flags?.canDelete === true
+      ? () => onDelete(record)
+      : null;
   const subtitle = [view.stage, view.startedAt]
     .filter((value) => value !== undefined && value !== "—")
     .join(" · ");
@@ -190,11 +198,17 @@ function ProcessingDetails({ record, reference, onEdit }: ProcessingDetailsProps
         <ProcessingConsumables lines={view.consumables} role={role} />
         {notes ? <RecordNotesSection notes={notes} /> : null}
       </div>
-      <div className="erp-record-details-footer">
+      <div className="erp-record-details-footer flex flex-wrap gap-2">
         {canEditSection(role, "processing") && record?.operation ? (
           <Button className="w-fit" onClick={onEdit} size="sm" variant="outline">
             <PencilIcon data-icon="inline-start" />
             Edit record
+          </Button>
+        ) : null}
+        {removeRecord ? (
+          <Button className="w-fit" onClick={removeRecord} size="sm" variant="destructive">
+            <Trash2Icon data-icon="inline-start" />
+            Delete record
           </Button>
         ) : null}
       </div>
@@ -202,16 +216,28 @@ function ProcessingDetails({ record, reference, onEdit }: ProcessingDetailsProps
   );
 }
 
-interface ProcessingDetailsSheetProps extends Omit<RecordDetailsInput, "section"> {}
+interface ProcessingDetailsSheetProps extends Omit<RecordDetailsInput, "section"> {
+  onDelete?: (record: FactoryRecord) => void;
+}
 
-export function ProcessingDetailsSheet({ record, reference, onEdit }: ProcessingDetailsSheetProps) {
+export function ProcessingDetailsSheet({
+  onDelete,
+  record,
+  reference,
+  onEdit,
+}: ProcessingDetailsSheetProps) {
   return (
     <SheetContent className="erp-mobile-overlay erp-details-sheet">
       <SheetHeader>
         <SheetTitle>{sectionConfig.processing.singular} details</SheetTitle>
       </SheetHeader>
       <div className="erp-details-content min-h-0 flex-1 overflow-y-auto p-5">
-        <ProcessingDetails onEdit={onEdit} record={record} reference={reference} />
+        <ProcessingDetails
+          onDelete={onDelete}
+          onEdit={onEdit}
+          record={record}
+          reference={reference}
+        />
       </div>
     </SheetContent>
   );

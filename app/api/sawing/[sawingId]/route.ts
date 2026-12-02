@@ -1,5 +1,7 @@
 import { z } from "zod";
 import { logDatabaseError, logDatabaseFailure } from "@/lib/api/log-database-error";
+import { type MasterErrorSpec, masterRpcError } from "@/lib/api/master-errors";
+import { authorizeMasterWrite } from "@/lib/api/master-request";
 import { readBody } from "@/lib/api/read-body";
 import { sawingRpcError } from "@/lib/api/sawing-errors";
 import { createErrorResponse, createSuccessResponse } from "@/lib/api-utils";
@@ -8,12 +10,22 @@ import { hasSameOrigin } from "@/lib/auth/require-same-origin";
 import { sawingCode, sawingToPayload } from "@/lib/mappers/sawing";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { sawingUpdateSchema } from "@/lib/validations/sawing-input";
+import { versionSchema } from "@/lib/validations/version";
 
 const MAX_BODY_BYTES = 1_048_576;
 
 interface SawingRouteContext {
   params: Promise<{ sawingId: string }>;
 }
+
+const deleteErrorSpec: MasterErrorSpec = {
+  deleteInUseMessage: "This sawing job is used by later factory records and cannot be deleted.",
+  duplicateMessage: "A sawing job with this reference already exists.",
+  identityMessage: "This sawing job is in use and cannot be changed.",
+  notFoundMessage: "Sawing job not found.",
+  noun: "sawing job",
+  unavailableMessage: "Sawing job could not be deleted.",
+};
 
 function noStore<T extends Response>(response: T): T {
   response.headers.set("Cache-Control", "private, no-store");
@@ -88,4 +100,48 @@ export async function PATCH(request: Request, { params }: SawingRouteContext) {
       version: result.version,
     })
   );
+}
+
+/** Administrator only; `delete_sawing` runs the same guard and leaf test as the table's flag. */
+export async function DELETE(request: Request, { params }: SawingRouteContext) {
+  const authorization = await authorizeMasterWrite(request);
+  if (authorization.error) return noStore(authorization.error);
+
+  const { sawingId } = await params;
+  if (!z.uuid().safeParse(sawingId).success) {
+    return noStore(createErrorResponse("NOT_FOUND", "Sawing job not found.", 404));
+  }
+
+  const search = new URL(request.url).searchParams;
+  const versions = search.getAll("version");
+  if ([...search.keys()].some((key) => key !== "version") || versions.length !== 1) {
+    return noStore(
+      createErrorResponse("VALIDATION_ERROR", "An expected sawing job version is required.")
+    );
+  }
+  const version = versionSchema.safeParse(versions[0]);
+  if (!version.success) {
+    return noStore(
+      createErrorResponse("VALIDATION_ERROR", "An expected sawing job version is required.")
+    );
+  }
+
+  const supabase = await createServerSupabaseClient();
+  const { error: deleteError } = await supabase.rpc("delete_sawing", {
+    p_expected_version: version.data,
+    p_sawing_id: sawingId,
+  });
+  if (deleteError) {
+    return logDatabaseFailure(
+      noStore(masterRpcError(deleteError.code, deleteError.message, deleteErrorSpec, "delete")),
+      {
+        error: deleteError,
+        method: request.method,
+        route: "/api/sawing/[sawingId]",
+        userId: authorization.session.userId,
+      }
+    );
+  }
+
+  return noStore(createSuccessResponse(null));
 }

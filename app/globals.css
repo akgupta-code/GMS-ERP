@@ -390,6 +390,16 @@ html {
     padding: 24px var(--erp-mobile-gutter);
   }
 
+  .erp-workspace-scroll:has(.erp-trace-workspace-record) {
+    overflow: hidden;
+  }
+
+  .erp-workspace-content:has(.erp-trace-workspace-record) {
+    height: 100%;
+    min-height: 0;
+    padding-bottom: 0;
+  }
+
   .erp-workspace-content > *,
   .erp-record-details-body > *,
   .erp-mobile-records article,
@@ -1085,4 +1095,84 @@ html {
     transition: none !important;
     animation: none !important;
   }
+}
+
+/* Trace canvas: React Flow's own look replaced with the app's card, border and status tokens. */
+.trace-canvas {
+  --xy-edge-stroke: var(--muted-foreground);
+  --xy-edge-stroke-selected: var(--primary);
+  --xy-edge-label-background-color: var(--background);
+  --xy-edge-label-color: var(--muted-foreground);
+  --xy-attribution-background-color: var(--card);
+  --xy-controls-button-background-color: var(--card);
+  --xy-controls-button-background-color-hover: var(--muted);
+  --xy-controls-button-color: var(--foreground);
+  --xy-controls-button-color-hover: var(--foreground);
+  --xy-controls-button-border-color: var(--border);
+  --xy-controls-box-shadow: none;
+  --xy-minimap-background-color: var(--card);
+  --xy-minimap-mask-background-color: var(--muted);
+  --xy-minimap-node-background-color: var(--muted-foreground);
+  --xy-minimap-node-stroke-color: var(--border);
+  background-color: var(--card);
+}
+
+.trace-canvas .react-flow__handle {
+  width: 6px;
+  height: 6px;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  opacity: 0;
+}
+
+.trace-canvas .react-flow__node-trace {
+  width: auto;
+  padding: 0;
+  font-size: inherit;
+  color: inherit;
+  text-align: left;
+  background: transparent;
+  border: 0;
+}
+
+.trace-canvas .react-flow__node.selectable:focus-visible,
+.trace-canvas .react-flow__node.selectable:focus {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.trace-canvas .trace-node:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.trace-canvas .react-flow__controls {
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 0;
+}
+
+.trace-canvas .react-flow__controls-button {
+  border-bottom-color: var(--border);
+}
+
+.trace-canvas .react-flow__attribution {
+  right: 0;
+  bottom: 0;
+  padding: 2px 6px;
+  font-size: 10px;
+  color: var(--muted-foreground);
+  background: rgb(var(--background-rgb) / 0.8);
+  border-top: 1px solid var(--border);
+  border-left: 1px solid var(--border);
+}
+
+.trace-canvas .react-flow__attribution a {
+  color: var(--muted-foreground);
+}
+
+.trace-canvas .trace-minimap {
+  border: 1px solid var(--border);
+  border-radius: 0;
 }

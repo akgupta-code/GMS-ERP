@@ -18,10 +18,23 @@ export interface RecordRowData<TDetailPreview = unknown> {
   dispatch?: RecordRowDispatchState;
   /** The phone list's summary lines. */
   summary?: RecordRowMobileSummary;
+  /** The stored id and version a write from this row addresses, such as a delete. */
+  target?: RecordRowTarget;
+}
+
+/** The uuid and version one row's write addresses; the version guards against a stale delete. */
+export interface RecordRowTarget {
+  id: string;
+  version: number;
 }
 
 /** The action flags one row offers. */
 export interface RecordRowCapabilities {
+  /**
+   * The row may be deleted: the reader is an administrator and the record's own leaf test passes
+   * (nothing downstream uses it). The server computes this with the same test its delete RPC runs.
+   */
+  canDelete?: boolean;
   /**
    * The row may be opened in the editor: the section is editable for the reader and the row can be
    * written, `canEditFactoryRecord` per section and `canEditBooking` for a booking.

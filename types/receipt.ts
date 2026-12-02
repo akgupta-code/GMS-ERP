@@ -39,6 +39,8 @@ export interface ReceiptTableLine {
 /** One receipt row of the paged read, every displayed cell already computed by the server. */
 export interface ReceiptTableRow {
   blockCodes: string[];
+  /** An administrator may delete it: no block is dressed (`delete_receipt`'s own test). */
+  canDelete: boolean;
   carrierName: string;
   /** `RCV-n`, the record id the editor and the details sheet address. */
   id: string;
@@ -54,6 +56,8 @@ export interface ReceiptTableRow {
   transportCharge: string | null;
   /** The uppercase vehicle number, null when none was entered. */
   vehicleNo: string | null;
+  /** The receipt's stored version, which a delete addresses. */
+  version: number;
   /** Summed actual volume in m³ as exact decimal text; null while any block is unmeasured. */
   volume: string | null;
 }

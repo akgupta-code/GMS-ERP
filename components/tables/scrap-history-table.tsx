@@ -1,18 +1,32 @@
 "use client";
 
+import { MoreHorizontalIcon, Trash2Icon } from "lucide-react";
 import { useCallback } from "react";
+import { DeleteRecordDialog } from "@/components/modals/delete-record-dialog";
+import { useRole } from "@/components/providers/role-provider";
 import { SlabReferenceList } from "@/components/shared/slab-reference-list";
 import { Table, TableRow } from "@/components/tables/shared/customizable-table";
 import { RecordTableBody } from "@/components/tables/shared/record-table-body";
 import { RecordTableControls } from "@/components/tables/shared/record-table-controls";
 import { SortableTableHead } from "@/components/tables/shared/sortable-table-head";
 import { TablePagination } from "@/components/tables/shared/table-pagination";
+import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { TableBody, TableCaption, TableCell, TableHead, TableHeader } from "@/components/ui/table";
+import { useRecordDelete } from "@/hooks/use-record-delete";
 import { useRecordFilters } from "@/hooks/use-record-filters";
 import { useServerTableState } from "@/hooks/use-server-table-state";
 import { useSessionTableSort } from "@/hooks/use-session-table-sort";
 import { DEFAULT_PAGE_SIZE } from "@/lib/factory/data";
 import { decimal } from "@/lib/factory/factory-operations";
+import { canDeleteRecord } from "@/lib/shell/access";
+import { useDeleteScrap } from "@/queries/scrap/use-delete-scrap";
 import { useScrapFilterOptions } from "@/queries/scrap/use-scrap-filter-options";
 import { useScrapHistory } from "@/queries/scrap/use-scrap-history";
 import type { RecordTableControlsConfig, TableFilters } from "@/types/record-table";
@@ -88,6 +102,40 @@ function historyFacetValues(options: ScrapFilterOptions | undefined) {
   };
 }
 
+/** What the delete flow carries: the entry's id and the scrap number the row shows. */
+interface ScrapDeleteTarget {
+  id: string;
+  number: number;
+}
+
+interface ScrapRowActionsProps {
+  entry: ScrapEntry;
+  onDelete: (entry: ScrapEntry) => void;
+}
+
+function ScrapRowActions({ entry, onDelete }: ScrapRowActionsProps) {
+  const removeEntry = useCallback(() => onDelete(entry), [entry, onDelete]);
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        render={
+          <Button aria-label={`Actions for SCR-${entry.number}`} size="icon-sm" variant="ghost" />
+        }
+      >
+        <MoreHorizontalIcon />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        <DropdownMenuGroup>
+          <DropdownMenuItem onClick={removeEntry} variant="destructive">
+            <Trash2Icon aria-hidden="true" />
+            Delete record
+          </DropdownMenuItem>
+        </DropdownMenuGroup>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
 interface ScrapHistoryTableProps {
   /** The signed-in member the API read addresses. */
   userId: string;
@@ -96,6 +144,23 @@ interface ScrapHistoryTableProps {
 export function ScrapHistoryTable({ userId }: ScrapHistoryTableProps) {
   const [filters, setFilters] = useRecordFilters({ section: SECTION });
   const [sort, setSort] = useSessionTableSort("scrap-history-table", SORT_IDS);
+  const { role } = useRole();
+  const showActions = canDeleteRecord(role);
+  const deleteScrap = useDeleteScrap(userId);
+  const removeEntry = useCallback(
+    (target: ScrapDeleteTarget) =>
+      deleteScrap.mutateAsync({ number: target.number, scrapId: target.id }),
+    [deleteScrap]
+  );
+  const { dialog, request } = useRecordDelete<ScrapDeleteTarget>({
+    referenceOf: (target) => `SCR-${target.number}`,
+    remove: removeEntry,
+  });
+  const requestDelete = useCallback(
+    (entry: ScrapEntry) => request({ id: entry.scrapId, number: entry.number }),
+    [request]
+  );
+  const columnCount = showActions ? 5 : 4;
   const optionsQuery = useScrapFilterOptions(userId);
   const history = useScrapHistory(
     userId,
@@ -132,6 +197,14 @@ export function ScrapHistoryTable({ userId }: ScrapHistoryTableProps) {
 
   return (
     <div className="flex min-w-0 flex-col gap-4">
+      <DeleteRecordDialog
+        error={dialog.error}
+        onConfirm={dialog.onConfirm}
+        onOpenChange={dialog.onOpenChange}
+        open={dialog.open}
+        pending={dialog.pending}
+        reference={dialog.reference}
+      />
       <RecordTableControls
         columnControlsTargetId="scrap-history-table-column-controls"
         heading={false}
@@ -172,15 +245,20 @@ export function ScrapHistoryTable({ userId }: ScrapHistoryTableProps) {
               <TableHead className="min-w-48 pr-4">
                 <span className="font-semibold text-xs">Reason</span>
               </TableHead>
+              {showActions ? (
+                <TableHead className="w-12 pr-4">
+                  <span className="sr-only">Actions</span>
+                </TableHead>
+              ) : null}
             </TableRow>
           </TableHeader>
           <RecordTableBody
-            columnCount={4}
+            columnCount={columnCount}
             error={errorText}
             label="Loading scrap history"
             loading={tableLoading}
             onRetry={retry}
-            skeletonColumns={4}
+            skeletonColumns={columnCount}
           >
             <TableBody>
               {entries.map((entry) => (
@@ -214,11 +292,21 @@ export function ScrapHistoryTable({ userId }: ScrapHistoryTableProps) {
                   <TableCell className="wrap-break-word max-w-72 whitespace-normal pr-4">
                     {entry.reason}
                   </TableCell>
+                  {showActions ? (
+                    <TableCell className="pr-4 text-right">
+                      {entry.canDelete ? (
+                        <ScrapRowActions entry={entry} onDelete={requestDelete} />
+                      ) : null}
+                    </TableCell>
+                  ) : null}
                 </TableRow>
               ))}
               {entries.length === 0 ? (
                 <TableRow>
-                  <TableCell className="py-10 text-center text-muted-foreground" colSpan={4}>
+                  <TableCell
+                    className="py-10 text-center text-muted-foreground"
+                    colSpan={columnCount}
+                  >
                     {table.hasActiveFilters
                       ? "No matching scrap history."
                       : "No scrap history recorded yet."}

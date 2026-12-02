@@ -69,7 +69,11 @@ function bookingRecord(row: SaleBookingTableRow): SaleBookingRecord {
       .join(", "),
     row,
     rowData: {
-      capabilities: { canEdit: row.canEdit, pendingDispatch: row.pendingDispatch },
+      capabilities: {
+        canDelete: row.canDelete,
+        canEdit: row.canEdit,
+        pendingDispatch: row.pendingDispatch,
+      },
       // The details sheet's first paint, from the row's own figures.
       detailPreview: saleBookingPreview(row),
       // The dispatch action's state, as the detail read computes it.
@@ -85,6 +89,8 @@ function bookingRecord(row: SaleBookingTableRow): SaleBookingRecord {
         remaining: String(row.remainingSlabs),
         remainingArea: decimal(Number(row.remainingBilledSqft)),
       },
+      // The delete writes the booking's uuid at the revision the row was read at.
+      target: { id: row.bookingId, version: row.revision },
     },
     status: row.status as RecordStatus,
   };
@@ -225,10 +231,13 @@ function SaleBookingStatistics({ loading = false, role, totals }: SaleBookingSta
   );
 }
 
-interface SaleBookingTableProps extends Omit<RecordTableInput, "section"> {}
+interface SaleBookingTableProps extends Omit<RecordTableInput, "section"> {
+  onDelete?: (record: FactoryRecord) => void;
+}
 
 interface BookingBodyRowProps {
   columns: string[];
+  onDelete?: (record: FactoryRecord) => void;
   onEdit: (event: MouseEvent<HTMLElement>) => void;
   onSelect: (event: MouseEvent<HTMLElement>) => void;
   record: SaleBookingRecord;
@@ -238,6 +247,7 @@ interface BookingBodyRowProps {
 
 function BookingBodyRow({
   columns,
+  onDelete,
   onEdit,
   onSelect,
   record,
@@ -294,6 +304,7 @@ function BookingBodyRow({
         data-pinned="right"
       >
         <RecordRowActions
+          onDelete={onDelete}
           onEdit={onEdit}
           onSelect={onSelect}
           record={record}
@@ -477,6 +488,7 @@ export function SaleBookingTable(props: SaleBookingTableProps) {
                 <BookingBodyRow
                   columns={operationColumns}
                   key={record.id}
+                  onDelete={props.onDelete}
                   onEdit={handleEdit}
                   onSelect={handleSelect}
                   record={record}

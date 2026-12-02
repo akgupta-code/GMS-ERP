@@ -32,6 +32,19 @@ export function updateReceipt(
   });
 }
 
+/** Deletes one receipt at the version the row showed; the server refuses a dressed one. */
+export function deleteReceipt(
+  userId: string,
+  receiptId: string,
+  expectedVersion: number
+): Promise<void> {
+  return fetchClient(`/api/receipts/${receiptId}?version=${expectedVersion}`, {
+    cache: "no-store",
+    headers: { "X-Expected-User-Id": userId },
+    method: "DELETE",
+  });
+}
+
 /** One page of the receipts table for the active search, facets, date range and page. */
 export function fetchReceiptTable(
   userId: string,

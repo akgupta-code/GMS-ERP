@@ -37,6 +37,19 @@ export function updatePurchaseBlock(
   });
 }
 
+/** Deletes one purchase at the version the row showed; the server refuses a received or dressed block. */
+export function deletePurchase(
+  userId: string,
+  purchaseId: string,
+  expectedVersion: number
+): Promise<void> {
+  return fetchClient(`/api/purchases/${purchaseId}?version=${expectedVersion}`, {
+    cache: "no-store",
+    headers: { "X-Expected-User-Id": userId },
+    method: "DELETE",
+  });
+}
+
 function appendList(params: URLSearchParams, key: string, values: readonly string[]) {
   for (const value of values) {
     params.append(key, value);

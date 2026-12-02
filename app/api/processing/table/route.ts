@@ -17,6 +17,7 @@ const QUERY: TableQuerySpec = {
 
 const processingTableRowSchema = z.object({
   block_codes: z.array(z.string()),
+  can_delete: z.boolean(),
   colour_name: z.string(),
   consumables: z.string(),
   good_count: z.number().int().nonnegative(),
@@ -29,6 +30,7 @@ const processingTableRowSchema = z.object({
   stage: z.string(),
   started_at: z.string(),
   total_count: z.number().int().nonnegative(),
+  version: z.number().int().positive(),
 });
 
 function noStore<T extends Response>(response: T): T {

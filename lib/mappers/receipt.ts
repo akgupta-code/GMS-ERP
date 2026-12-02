@@ -101,6 +101,7 @@ export interface ReceiptTableLineRow {
 /** One row of `query_receipts`: the displayed cells plus the block lines the phone list reads. */
 export interface ReceiptTableReadRow {
   block_codes: string[];
+  can_delete: boolean;
   carrier_name: string;
   legacy_dimensions: boolean;
   lines: ReceiptTableLineRow[];
@@ -112,6 +113,7 @@ export interface ReceiptTableReadRow {
   total_count: number;
   transport_charge: string | null;
   vehicle_no: string | null;
+  version: number;
   volume: string | null;
 }
 
@@ -128,6 +130,7 @@ function mapTableLine(row: ReceiptTableLineRow): ReceiptTableLine {
 export function mapReceiptTableRows(rows: ReceiptTableReadRow[]): ReceiptTableRow[] {
   return rows.map((row) => ({
     blockCodes: row.block_codes,
+    canDelete: row.can_delete,
     carrierName: row.carrier_name,
     id: receiptCode(row.receipt_number),
     legacyDimensions: row.legacy_dimensions,
@@ -138,6 +141,7 @@ export function mapReceiptTableRows(rows: ReceiptTableReadRow[]): ReceiptTableRo
     receivedAt: row.received_at,
     transportCharge: row.transport_charge,
     vehicleNo: row.vehicle_no,
+    version: row.version,
     volume: row.volume,
   }));
 }

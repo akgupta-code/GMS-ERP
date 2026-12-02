@@ -10,13 +10,14 @@ import {
   Settings2Icon,
   SparklesIcon,
   TruckIcon,
+  WorkflowIcon,
 } from "lucide-react";
 import type { MasterCategory } from "@/lib/masters/master-data";
 import type { ErpNavigation } from "@/types/erp-navigation";
 
 export const BLOCKS_BASE_PATH = "/blocks";
 
-const BLOCKS_PURCHASES_PATH = "/blocks/purchases";
+export const BLOCKS_PURCHASES_PATH = "/blocks/purchases";
 
 export const BLOCKS_RECEIVED_PATH = "/blocks/received";
 
@@ -30,13 +31,15 @@ export const PIECES_PATH = "/pieces";
 
 export const PROCESSING_PATH = "/processing";
 
-const SALES_PATH = "/sales";
+export const SALES_PATH = "/sales";
 
 export const SAWING_PATH = "/sawing";
 
 export const SCRAP_PATH = "/scrap";
 
 export const SLABS_PATH = "/slabs";
+
+export const TRACE_PATH = "/trace";
 
 /** Lists only the modules that are wired to Supabase. */
 export const ERP_NAVIGATION: ErpNavigation = {
@@ -74,6 +77,13 @@ export const ERP_NAVIGATION: ErpNavigation = {
       icon: SparklesIcon,
       label: "Processing",
       section: "processing",
+    },
+    {
+      group: "production",
+      href: TRACE_PATH,
+      icon: WorkflowIcon,
+      label: "Trace",
+      section: "trace",
     },
     {
       group: "sales",

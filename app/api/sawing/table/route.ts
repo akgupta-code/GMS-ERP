@@ -16,6 +16,7 @@ const QUERY: TableQuerySpec = {
 };
 
 const sawingTableRowSchema = z.object({
+  can_delete: z.boolean(),
   colour_name: z.string(),
   dimensional_wastage: z.string(),
   hours: z.string(),
@@ -32,6 +33,7 @@ const sawingTableRowSchema = z.object({
   slab_count: z.number().int().nonnegative(),
   thickness: z.string(),
   total_count: z.number().int().nonnegative(),
+  version: z.number().int().positive(),
 });
 
 function noStore<T extends Response>(response: T): T {

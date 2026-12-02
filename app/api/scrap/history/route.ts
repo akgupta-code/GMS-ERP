@@ -26,6 +26,7 @@ const scrapItemSchema = z.object({
 });
 
 const scrapHistoryRowSchema = z.object({
+  can_delete: z.boolean(),
   created_at: z.string(),
   created_by_role: z.string(),
   items: z.array(scrapItemSchema),

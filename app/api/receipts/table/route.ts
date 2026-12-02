@@ -24,6 +24,7 @@ const receiptTableLineSchema = z.object({
 
 const receiptTableRowSchema = z.object({
   block_codes: z.array(z.string()),
+  can_delete: z.boolean(),
   carrier_name: z.string(),
   legacy_dimensions: z.boolean(),
   lines: z.array(receiptTableLineSchema),
@@ -35,6 +36,7 @@ const receiptTableRowSchema = z.object({
   total_count: z.number().int().nonnegative(),
   transport_charge: z.string().nullable(),
   vehicle_no: z.string().nullable(),
+  version: z.number().int().positive(),
   volume: z.string().nullable(),
 });
 

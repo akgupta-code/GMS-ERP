@@ -6,7 +6,9 @@ export interface SaleBookingTableReadRow {
   allowance: string | null;
   average_rate: string | null;
   booked_on: string;
+  booking_id: string;
   booking_number: number;
+  can_delete: boolean;
   can_dispatch: boolean;
   can_edit: boolean;
   customer_name: string;
@@ -22,6 +24,7 @@ export interface SaleBookingTableReadRow {
   /** The balance's billed area as floating-point text. */
   remaining_billed: string;
   remaining_slabs: number;
+  revision: number;
   status: string;
   total_count: number;
   total_slabs: number;
@@ -33,6 +36,8 @@ export function mapSaleBookingTableRows(rows: SaleBookingTableReadRow[]): SaleBo
     allowance: row.allowance,
     averageRate: row.average_rate,
     bookedOn: row.booked_on,
+    bookingId: row.booking_id,
+    canDelete: row.can_delete,
     canDispatch: row.can_dispatch,
     canEdit: row.can_edit,
     customerName: row.customer_name,
@@ -51,6 +56,7 @@ export function mapSaleBookingTableRows(rows: SaleBookingTableReadRow[]): SaleBo
     quantity: row.quantity,
     remainingBilledSqft: row.remaining_billed,
     remainingSlabs: row.remaining_slabs,
+    revision: row.revision,
     status: row.status,
     totalSlabs: row.total_slabs,
   }));

@@ -1,5 +1,7 @@
 import { z } from "zod";
 import { logDatabaseError, logDatabaseFailure } from "@/lib/api/log-database-error";
+import { type MasterErrorSpec, masterRpcError } from "@/lib/api/master-errors";
+import { authorizeMasterWrite } from "@/lib/api/master-request";
 import { readBody } from "@/lib/api/read-body";
 import { receiptRpcError } from "@/lib/api/receipt-errors";
 import { createErrorResponse, createSuccessResponse } from "@/lib/api-utils";
@@ -8,12 +10,22 @@ import { hasSameOrigin } from "@/lib/auth/require-same-origin";
 import { receiptCode, receiptToPayload } from "@/lib/mappers/receipt";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { receiptUpdateSchema } from "@/lib/validations/receipt-input";
+import { versionSchema } from "@/lib/validations/version";
 
 const MAX_BODY_BYTES = 1_048_576;
 
 interface ReceiptRouteContext {
   params: Promise<{ receiptId: string }>;
 }
+
+const deleteErrorSpec: MasterErrorSpec = {
+  deleteInUseMessage: "This receipt is used by factory entries and cannot be deleted.",
+  duplicateMessage: "A receipt with this reference already exists.",
+  identityMessage: "This receipt is in use and cannot be changed.",
+  notFoundMessage: "Receipt not found.",
+  noun: "receipt",
+  unavailableMessage: "Receipt could not be deleted.",
+};
 
 function noStore<T extends Response>(response: T): T {
   response.headers.set("Cache-Control", "private, no-store");
@@ -88,4 +100,48 @@ export async function PATCH(request: Request, { params }: ReceiptRouteContext) {
       version: result.version,
     })
   );
+}
+
+/** Administrator only; `delete_receipt` runs the same guard and leaf test as the table's flag. */
+export async function DELETE(request: Request, { params }: ReceiptRouteContext) {
+  const authorization = await authorizeMasterWrite(request);
+  if (authorization.error) return noStore(authorization.error);
+
+  const { receiptId } = await params;
+  if (!z.uuid().safeParse(receiptId).success) {
+    return noStore(createErrorResponse("NOT_FOUND", "Receipt not found.", 404));
+  }
+
+  const search = new URL(request.url).searchParams;
+  const versions = search.getAll("version");
+  if ([...search.keys()].some((key) => key !== "version") || versions.length !== 1) {
+    return noStore(
+      createErrorResponse("VALIDATION_ERROR", "An expected receipt version is required.")
+    );
+  }
+  const version = versionSchema.safeParse(versions[0]);
+  if (!version.success) {
+    return noStore(
+      createErrorResponse("VALIDATION_ERROR", "An expected receipt version is required.")
+    );
+  }
+
+  const supabase = await createServerSupabaseClient();
+  const { error: deleteError } = await supabase.rpc("delete_receipt", {
+    p_expected_version: version.data,
+    p_receipt_id: receiptId,
+  });
+  if (deleteError) {
+    return logDatabaseFailure(
+      noStore(masterRpcError(deleteError.code, deleteError.message, deleteErrorSpec, "delete")),
+      {
+        error: deleteError,
+        method: request.method,
+        route: "/api/receipts/[receiptId]",
+        userId: authorization.session.userId,
+      }
+    );
+  }
+
+  return noStore(createSuccessResponse(null));
 }

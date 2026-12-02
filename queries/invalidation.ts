@@ -1,4 +1,4 @@
-import type { QueryClient, QueryKey } from "@tanstack/react-query";
+import type { Query, QueryClient, QueryKey } from "@tanstack/react-query";
 import { blocksOverviewKeys } from "@/queries/blocks-overview/keys";
 import { bookingCustomersKeys } from "@/queries/booking-customers/keys";
 import { carrierKeys } from "@/queries/carriers/keys";
@@ -26,6 +26,7 @@ import { sawingMachineKeys } from "@/queries/sawing-machines/keys";
 import { scrapKeys } from "@/queries/scrap/keys";
 import { slabKeys } from "@/queries/slabs/keys";
 import { stageCountKeys } from "@/queries/stage-counts/keys";
+import { traceKeys } from "@/queries/trace/keys";
 import { transportRateKeys } from "@/queries/transport-rates/keys";
 
 /**
@@ -175,6 +176,9 @@ const READ_KEYS = {
     [slabKeys.list(userId), slabKeys.details(userId), slabKeys.filterOptions(userId)] as const,
   /** `get_stage_counts`: every stage's pending count. */
   stageCounts: (userId: string) => [stageCountKeys.current(userId)] as const,
+  /** `get_block_trace`, `get_lot_trace` and `get_quarry_flow`: every trace for the member. */
+  trace: (userId: string) =>
+    [traceKeys.blocks(userId), traceKeys.lots(userId), traceKeys.quarries(userId)] as const,
   /** `list_transport_rates` and the paged `query_transport_rates` under its list prefix. */
   transportRates: (userId: string) => [transportRateKeys.lists(userId)] as const,
 } satisfies Record<string, (userId: string) => readonly QueryKey[]>;
@@ -187,6 +191,7 @@ type ReadName = keyof typeof READ_KEYS;
  */
 export type WriteKind =
   | "booking"
+  | "bookingDelete"
   | "carrier"
   | "consumable"
   | "contractor"
@@ -206,6 +211,7 @@ export type WriteKind =
   | "sawing"
   | "sawingMachine"
   | "scrap"
+  | "scrapDelete"
   | "slab"
   | "transportRate";
 
@@ -217,6 +223,7 @@ export type WriteKind =
 const WRITE_READS = {
   /** A saved selection reserves or releases slabs; a cancel releases the remaining ones. */
   booking: [
+    "trace",
     "stageCounts",
     "inventoryOverview",
     "bookings",
@@ -230,8 +237,30 @@ const WRITE_READS = {
     "customers",
     "bookingCustomers",
   ],
+  /**
+   * A delete releases the booking's reservations, so its lots and slabs return to Available, and lifts the
+   * customer's lock when it was their last booking. A booking with a sale is never deleted, so the sales
+   * reads only lose nothing; they are listed because the delete is refused by them.
+   */
+  bookingDelete: [
+    "trace",
+    "stageCounts",
+    "inventoryOverview",
+    "bookings",
+    "bookingForms",
+    "bookingTotals",
+    "bookingCustomers",
+    "customers",
+    "sales",
+    "lots",
+    "lotForms",
+    "lotPickers",
+    "slabs",
+    "scrapCandidates",
+  ],
   /** A carrier's name and pairs travel in receipts, the block form context and the overview. */
   carrier: [
+    "trace",
     "carriers",
     "masterOptions",
     "masterCounts",
@@ -257,6 +286,7 @@ const WRITE_READS = {
   contractorPayment: ["contractorList", "contractorLedger"],
   /** A customer's name and usage appear in the booking and sale rows and their forms. */
   customer: [
+    "trace",
     "customers",
     "masterOptions",
     "masterCounts",
@@ -270,6 +300,7 @@ const WRITE_READS = {
    * `Sold`, and changes the booking's remaining area.
    */
   dispatch: [
+    "trace",
     "stageCounts",
     "contractorLedger",
     "bookings",
@@ -297,6 +328,7 @@ const WRITE_READS = {
    * the pickers that offer the new pieces; it creates no slabs, so the stage tables stay put.
    */
   dressing: [
+    "trace",
     "stageCounts",
     "blocksOverview",
     "dressingOverview",
@@ -322,17 +354,26 @@ const WRITE_READS = {
     "dressingForms",
     "dressingPickers",
   ],
-  /** A lot write sets slab membership, the quoted price and the images. */
+  /**
+   * A lot write sets slab membership, the quoted price and the images. A lot delete also releases its
+   * members to Processing, drops their admissions from the contractor ledger, and changes the flags of
+   * the processing entries and sawing jobs that waited on the lot, so those reads and the contractor
+   * list refresh too.
+   */
   lot: [
+    "trace",
     "stageCounts",
     "inventoryOverview",
     "processingOverview",
+    "processing",
+    "contractorList",
     "contractorLedger",
     "lots",
     "lotImages",
     "lotForms",
     "lotPickers",
     "slabs",
+    "sawing",
     "processingForms",
     "processingCandidates",
     "bookings",
@@ -346,6 +387,7 @@ const WRITE_READS = {
   ],
   /** Adding or moving slabs changes membership and status; the image bodies stay as they are. */
   lotSlabs: [
+    "trace",
     "stageCounts",
     "inventoryOverview",
     "processingOverview",
@@ -367,9 +409,11 @@ const WRITE_READS = {
   ],
   /**
    * A processing entry moves each slab's stage, may scrap slabs and reallocates their cost. The
-   * booking form's readiness is listed because dispatch waits on the stage the entry advances.
+   * booking form's readiness is listed because dispatch waits on the stage the entry advances. The
+   * sawing reads are listed because a sawing job's delete flag and per-slab cost depend on it.
    */
   processing: [
+    "trace",
     "stageCounts",
     "processingOverview",
     "inventoryOverview",
@@ -383,6 +427,7 @@ const WRITE_READS = {
     "scrap",
     "scrapCandidates",
     "bookingForms",
+    "sawing",
   ],
   /** A line's name is joined into processing rows, options and the form. */
   processingLine: [
@@ -396,6 +441,7 @@ const WRITE_READS = {
   ],
   /** A purchase edit changes the block's colour, quarry, price and quantity the chain displays. */
   purchase: [
+    "trace",
     "stageCounts",
     "blocksOverview",
     "dressingOverview",
@@ -424,6 +470,7 @@ const WRITE_READS = {
   ],
   /** Quarries and colours are joined into every factory row and its filter options. */
   quarry: [
+    "trace",
     "quarries",
     "masterOptions",
     "masterValues",
@@ -455,6 +502,7 @@ const WRITE_READS = {
   ],
   /** Receiving measures a block: the receipt, the block's status and the dressing stock move. */
   receipt: [
+    "trace",
     "stageCounts",
     "blocksOverview",
     "dressingOverview",
@@ -471,6 +519,7 @@ const WRITE_READS = {
   ],
   /** A sawing job creates slabs: the register, the overviews and every picker follow. */
   sawing: [
+    "trace",
     "stageCounts",
     "blocksOverview",
     "dressingOverview",
@@ -504,6 +553,7 @@ const WRITE_READS = {
   ],
   /** Scrap is terminal: the slab, its lot, its block, its sale eligibility and the ledger move. */
   scrap: [
+    "trace",
     "stageCounts",
     "processingOverview",
     "inventoryOverview",
@@ -524,11 +574,38 @@ const WRITE_READS = {
     "receivingCandidates",
   ],
   /**
+   * The latest scrap entry is deleted: its donors return to their stage and its recipients get their cost back,
+   * so the scrap reads, the slab and processing reads that show them, and the sawing rows that show each slab's cost.
+   */
+  scrapDelete: [
+    "trace",
+    "stageCounts",
+    "processingOverview",
+    "inventoryOverview",
+    "scrap",
+    "scrapCandidates",
+    "slabs",
+    "sawing",
+    "processing",
+    "processingForms",
+    "processingCandidates",
+    "lots",
+    "lotForms",
+    "lotPickers",
+    "bookings",
+    "bookingForms",
+    "blockPurchases",
+    "blockForm",
+    "receivingForm",
+    "receivingCandidates",
+  ],
+  /**
    * A slab measurement feeds the register, the sawing cells, the lot sums and the processing
    * costs. Lot areas (and therefore the contractor ledger) are frozen at admission, and sold and
    * scrapped slabs are frozen, so sale rows keep their stored values.
    */
   slab: [
+    "trace",
     "processingOverview",
     "inventoryOverview",
     "sawing",
@@ -563,15 +640,25 @@ const REFETCH_READS: Partial<Record<WriteKind, readonly ReadName[]>> = {
   processing: ["processingOverview"],
 };
 
+/** Whether a cached read is exactly the key given. */
+function isSameReadKey(query: Query, key: QueryKey): boolean {
+  return JSON.stringify(query.queryKey) === JSON.stringify(key);
+}
+
 /**
  * Invalidate the reads `write` can change. The default `refetchType` (`"active"`) is kept, so a
  * page or sheet that is not on screen is marked stale and read again when it opens; the reads in
  * `REFETCH_READS` are read again at once even when no page holds them.
+ *
+ * `removedDetail` is the details-sheet key of the record a delete just removed. That sheet is still
+ * open while the refresh runs, so its read is marked stale but not read again: the record is gone and
+ * the read would answer 404. The sheet closes once the delete resolves.
  */
 export async function invalidateWrite(
   queryClient: QueryClient,
   write: WriteKind,
-  userId: string
+  userId: string,
+  removedDetail?: QueryKey
 ): Promise<void> {
   const refetch = new Set<ReadName>(REFETCH_READS[write] ?? []);
   const keys = WRITE_READS[write].flatMap<{ queryKey: QueryKey; refetchType: "active" | "all" }>(
@@ -580,9 +667,15 @@ export async function invalidateWrite(
       return READ_KEYS[read](userId).map((queryKey) => ({ queryKey, refetchType }));
     }
   );
+  const predicate = removedDetail
+    ? (query: Query) => !isSameReadKey(query, removedDetail)
+    : undefined;
   await Promise.all(
     keys.map(({ queryKey, refetchType }) =>
-      queryClient.invalidateQueries({ queryKey, refetchType })
+      queryClient.invalidateQueries({ predicate, queryKey, refetchType })
     )
   );
+  if (removedDetail) {
+    await queryClient.invalidateQueries({ queryKey: removedDetail, refetchType: "none" });
+  }
 }

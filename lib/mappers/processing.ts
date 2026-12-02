@@ -64,6 +64,7 @@ export interface ProcessingReadRow {
 /** One row of `query_processing_entries`: the displayed cells plus the grouping keys. */
 export interface ProcessingTableReadRow {
   block_codes: string[];
+  can_delete: boolean;
   colour_name: string;
   consumables: string;
   good_count: number;
@@ -76,6 +77,7 @@ export interface ProcessingTableReadRow {
   stage: string;
   started_at: string;
   total_count: number;
+  version: number;
 }
 
 export function processingCode(processingNumber: number): string {
@@ -86,6 +88,7 @@ export function processingCode(processingNumber: number): string {
 export function mapProcessingTableRows(rows: ProcessingTableReadRow[]): ProcessingTableRow[] {
   return rows.map((row) => ({
     blockCodes: row.block_codes,
+    canDelete: row.can_delete,
     colourName: row.colour_name,
     consumables: row.consumables,
     goodCount: row.good_count,
@@ -98,6 +101,7 @@ export function mapProcessingTableRows(rows: ProcessingTableReadRow[]): Processi
     selectedCodes: row.selected_codes,
     stage: row.stage,
     startedAt: row.started_at,
+    version: row.version,
   }));
 }
 

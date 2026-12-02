@@ -38,7 +38,7 @@ export function BlockActivityPeriodPicker({ onChange, value }: BlockActivityPeri
       </PopoverTrigger>
       <PopoverContent
         align="end"
-        className="max-h-(--available-height) w-auto min-w-64 max-w-[calc(100vw-2rem)] overflow-y-auto"
+        className="max-h-(--available-height) w-72 max-w-[calc(100vw-2rem)] overflow-y-auto md:w-80"
       >
         <PopoverTitle className="sr-only">Activity date range</PopoverTitle>
         {open ? <BlockActivityPeriodForm onApply={apply} onCancel={cancel} value={value} /> : null}

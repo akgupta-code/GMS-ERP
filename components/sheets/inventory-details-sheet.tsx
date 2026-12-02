@@ -7,6 +7,7 @@ import {
   PackageCheckIcon,
   PencilIcon,
   RulerIcon,
+  Trash2Icon,
 } from "lucide-react";
 import { useCallback } from "react";
 import { LotImageDialog } from "@/components/modals/lot-image-dialog";
@@ -35,8 +36,8 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Separator } from "@/components/ui/separator";
 import { SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
-import { useRecordDetailView } from "@/hooks/use-record-detail-view";
 import { useDraftMasters } from "@/hooks/use-draft-masters";
+import { useRecordDetailView } from "@/hooks/use-record-detail-view";
 import { type FactoryRecord, sectionConfig } from "@/lib/factory/data";
 import { formatFactoryCode } from "@/lib/factory/factory-codes";
 import {
@@ -46,6 +47,7 @@ import {
 } from "@/lib/factory/lot-detail-view";
 import { recordDetailPreview, resolveRecordRowFlags } from "@/lib/factory/record-rows";
 import { slabDimensionText } from "@/lib/factory/slab-dimensions";
+import { type AccessRole, canDeleteRecord } from "@/lib/shell/access";
 import { useLotDetail } from "@/queries/lots/use-lot-detail";
 import { useLotImages } from "@/queries/lots/use-lot-images";
 import type { LotDetail } from "@/types/lot-detail";
@@ -53,7 +55,9 @@ import type { RecordDetailsInput } from "@/types/record-details";
 import { errorMessage } from "@/utils/error-message";
 import { isLotFullyReserved } from "@/utils/lot-availability";
 
-interface InventoryDetailsProps extends Omit<RecordDetailsInput, "section"> {}
+interface InventoryDetailsProps extends Omit<RecordDetailsInput, "section"> {
+  onDelete?: (record: FactoryRecord) => void;
+}
 
 interface LotDetailGroupProps {
   rows: DetailRow[];
@@ -161,6 +165,7 @@ function LotDetailGroup({ rows, slabCounts = [], title }: LotDetailGroupProps) {
 }
 
 interface InventoryDetailsActionsProps {
+  onDelete?: (record: FactoryRecord) => void;
   onEdit: () => void;
   onMoveSlabs?: (record: FactoryRecord) => void;
   onStartMeasurement?: (record: FactoryRecord) => void;
@@ -190,7 +195,18 @@ function LotAvailabilityMessage({ soldOut, status }: LotAvailabilityMessageProps
   );
 }
 
+/** The row's own flag (administrator and the server's leaf test) decides; null for every other reader. */
+function removeAction(
+  canDelete: boolean,
+  onDelete: ((record: FactoryRecord) => void) | undefined,
+  record: FactoryRecord,
+  role: AccessRole
+): (() => void) | null {
+  return onDelete && canDeleteRecord(role) && canDelete ? () => onDelete(record) : null;
+}
+
 function InventoryDetailsActions({
+  onDelete,
   record,
   view,
   onEdit,
@@ -211,6 +227,7 @@ function InventoryDetailsActions({
   const countsKnown = view.availableSlabs !== undefined && view.reservedSlabs !== undefined;
   // The row carries its own flags, so the sheet never reads the provider's record set.
   const {
+    canDelete,
     canEdit,
     canMoveSlabs: canMove,
     canStartMeasurement: canStart,
@@ -220,10 +237,19 @@ function InventoryDetailsActions({
   const isSoldOut = record.status === "Sold" && Boolean(onStartMeasurement);
   const showReserved = countsKnown && isFullyReserved && Boolean(onStartMeasurement);
   const canMoveSlabs = Boolean(onMoveSlabs && canMove);
+  const removeRecord = removeAction(canDelete, onDelete, record, role);
   // The move itself needs the detail's count; until it lands the entry stays disabled.
   const moveDisabled = view.movableCount === undefined || view.movableCount === 0;
 
-  if (!(canStartMeasurement || isSoldOut || showReserved || canMoveSlabs || canEdit)) return null;
+  const hasAction = [
+    canStartMeasurement,
+    isSoldOut,
+    showReserved,
+    canMoveSlabs,
+    canEdit,
+    removeRecord !== null,
+  ].some(Boolean);
+  if (!hasAction) return null;
 
   return (
     <div className="erp-record-details-footer">
@@ -236,6 +262,12 @@ function InventoryDetailsActions({
         ) : null}
         {isSoldOut || showReserved ? (
           <LotAvailabilityMessage soldOut={isSoldOut} status={record.status} />
+        ) : null}
+        {removeRecord ? (
+          <Button className="w-fit" onClick={removeRecord} size="sm" variant="destructive">
+            <Trash2Icon data-icon="inline-start" />
+            Delete record
+          </Button>
         ) : null}
         {canMoveSlabs || canEdit ? (
           <DropdownMenu>
@@ -275,6 +307,7 @@ function InventoryDetailsActions({
 }
 
 function InventoryDetails({
+  onDelete,
   record,
   reference,
   onEdit,
@@ -383,6 +416,7 @@ function InventoryDetails({
       </div>
       {record ? (
         <InventoryDetailsActions
+          onDelete={onDelete}
           onEdit={onEdit}
           onMoveSlabs={onMoveSlabs}
           onStartMeasurement={onStartMeasurement}
@@ -394,9 +428,12 @@ function InventoryDetails({
   );
 }
 
-interface InventoryDetailsSheetProps extends Omit<RecordDetailsInput, "section"> {}
+interface InventoryDetailsSheetProps extends Omit<RecordDetailsInput, "section"> {
+  onDelete?: (record: FactoryRecord) => void;
+}
 
 export function InventoryDetailsSheet({
+  onDelete,
   record,
   reference,
   onEdit,
@@ -410,6 +447,7 @@ export function InventoryDetailsSheet({
       </SheetHeader>
       <div className="erp-details-content min-h-0 flex-1 overflow-y-auto p-5">
         <InventoryDetails
+          onDelete={onDelete}
           onEdit={onEdit}
           onMoveSlabs={onMoveSlabs}
           onStartMeasurement={onStartMeasurement}

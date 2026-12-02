@@ -24,6 +24,8 @@ const TRIGGER_CLASS =
   "flex h-8 w-full min-w-0 items-center justify-between gap-1.5 rounded-none border border-input bg-transparent py-2 pr-2 pl-2.5 text-xs whitespace-nowrap transition-colors outline-none select-none focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 data-placeholder:text-muted-foreground max-md:min-h-12 dark:bg-input/30 dark:hover:bg-input/50";
 
 interface MasterOptionSelectProps {
+  /** An optional "All …" row, shown when no option is chosen. */
+  allLabel?: string;
   disabled?: boolean;
   /** Ids the caller has already chosen, left out of the page and the total. */
   exclude?: readonly string[];
@@ -50,6 +52,7 @@ interface MasterOptionSelectProps {
  * before its page was loaded still reads correctly.
  */
 export function MasterOptionSelect({
+  allLabel,
   disabled = false,
   exclude,
   id,
@@ -107,6 +110,10 @@ export function MasterOptionSelect({
     },
     [changeOpen, onChange, rows]
   );
+  const chooseAll = useCallback(() => {
+    onChange("", "");
+    changeOpen(false);
+  }, [changeOpen, onChange]);
   const changeInput = useCallback(
     (event: ChangeEvent<HTMLInputElement>) => setInput(event.target.value),
     []
@@ -114,6 +121,15 @@ export function MasterOptionSelect({
   const loadMore = useCallback(() => {
     options.fetchNextPage().catch(() => undefined);
   }, [options.fetchNextPage]);
+
+  let triggerLabel: string;
+  if (selectedLabel) {
+    triggerLabel = selectedLabel;
+  } else if (allLabel && value === "") {
+    triggerLabel = allLabel;
+  } else {
+    triggerLabel = `Select ${label.toLowerCase()}…`;
+  }
 
   let empty: React.ReactNode;
   if (options.error) {
@@ -142,7 +158,7 @@ export function MasterOptionSelect({
       <PopoverTrigger
         render={
           <button
-            aria-label={selectedLabel ?? label}
+            aria-label={selectedLabel ?? allLabel ?? label}
             className={TRIGGER_CLASS}
             data-placeholder={value ? undefined : ""}
             disabled={disabled}
@@ -151,11 +167,7 @@ export function MasterOptionSelect({
           />
         }
       >
-        {selectedLabel ? (
-          <span className="flex-1 truncate text-left">{selectedLabel}</span>
-        ) : (
-          <span className="flex-1 truncate text-left">Select {label.toLowerCase()}…</span>
-        )}
+        <span className="flex-1 truncate text-left">{triggerLabel}</span>
         <ChevronDownIcon aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
       </PopoverTrigger>
       <PopoverContent
@@ -176,6 +188,16 @@ export function MasterOptionSelect({
             Search
           </Button>
         </div>
+        {allLabel ? (
+          <button
+            aria-current={value === "" ? "true" : undefined}
+            className="flex min-h-9 w-full items-center gap-2 whitespace-normal px-2 py-2 text-left text-xs hover:bg-muted focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring/50 max-md:min-h-11"
+            onClick={chooseAll}
+            type="button"
+          >
+            {allLabel}
+          </button>
+        ) : null}
         {rows.length > 0 ? (
           <ul aria-label={label} className="max-h-72 divide-y overflow-y-auto border">
             {rows.map((option) => (

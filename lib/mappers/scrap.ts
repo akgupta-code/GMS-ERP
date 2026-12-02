@@ -13,6 +13,7 @@ interface ScrapItemRow {
 }
 
 export interface ScrapReadRow {
+  can_delete: boolean;
   created_at: string;
   created_by_role: string;
   has_more: boolean;
@@ -48,6 +49,7 @@ function mapItem(row: ScrapItemRow): ScrapEntryItem {
 
 function mapEntry(row: ScrapEntryRow): ScrapEntry {
   return {
+    canDelete: row.can_delete,
     createdAt: row.created_at,
     createdByRole: row.created_by_role === "admin" ? "admin" : "employee",
     items: row.items.map(mapItem),

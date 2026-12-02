@@ -80,7 +80,7 @@ function processingRecord(row: ProcessingTableRow): ProcessingRecord {
     // editable by both roles and its context line is the stage, so neither needs the provider's
     // record set. The preview belongs to this entry, whichever block group paints the row.
     rowData: {
-      capabilities: { canEdit: true },
+      capabilities: { canDelete: row.canDelete, canEdit: true },
       detailPreview: processingPreview(row),
       summary: {
         kind: "text",
@@ -88,6 +88,7 @@ function processingRecord(row: ProcessingTableRow): ProcessingRecord {
           ? `Stage ${getProcessingStageNumber(row.stage)} of ${PROCESSING_STAGES.length} · ${row.stage}`
           : "",
       },
+      target: { id: row.processingId, version: row.version },
     },
   };
 }
@@ -195,6 +196,7 @@ interface ProcessingBodyRowProps {
   actionRecord: FactoryRecord;
   columns: string[];
   group?: { label: string; rowSpan: number };
+  onDelete: (record: FactoryRecord) => void;
   onEdit: (event: MouseEvent<HTMLElement>) => void;
   onSelect: (event: MouseEvent<HTMLElement>) => void;
   record: ProcessingRecord;
@@ -207,6 +209,7 @@ function ProcessingBodyRow({
   actionRecord,
   columns,
   group,
+  onDelete,
   onEdit,
   onSelect,
   record,
@@ -291,6 +294,7 @@ function ProcessingBodyRow({
       ) : null}
       <TableCell className={cn("pr-4", CELL_SPACING)}>
         <RecordRowActions
+          onDelete={onDelete}
           onEdit={onEdit}
           onSelect={onSelect}
           record={actionRecord}
@@ -302,7 +306,9 @@ function ProcessingBodyRow({
   );
 }
 
-interface ProcessingTableProps extends Omit<RecordTableInput, "section"> {}
+interface ProcessingTableProps extends Omit<RecordTableInput, "section"> {
+  onDelete: (record: FactoryRecord) => void;
+}
 
 export function ProcessingTable(props: ProcessingTableProps) {
   const userId = useSessionUserId();
@@ -485,6 +491,7 @@ export function ProcessingTable(props: ProcessingTableProps) {
                         : undefined
                     }
                     key={record.id}
+                    onDelete={props.onDelete}
                     onEdit={handleEdit}
                     onSelect={handleSelect}
                     record={record}

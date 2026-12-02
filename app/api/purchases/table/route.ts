@@ -19,6 +19,7 @@ const blockPurchaseRowSchema = z.object({
   billed_quantity: z.string().nullable(),
   block_code: z.string(),
   block_position: z.number().int().positive(),
+  can_delete: z.boolean(),
   colour_name: z.string(),
   group_total_count: z.number().int().nonnegative(),
   marked: z.string(),
@@ -27,6 +28,7 @@ const blockPurchaseRowSchema = z.object({
   page_start: z.number().int().nonnegative(),
   price: z.string().nullable(),
   purchase_cost: z.string().nullable(),
+  purchase_id: z.uuid(),
   purchase_number: z.number().int().positive(),
   quarry_name: z.string(),
   received_height: z.string().nullable(),
@@ -35,6 +37,7 @@ const blockPurchaseRowSchema = z.object({
   status: z.string(),
   total_count: z.number().int().nonnegative(),
   unit: z.string(),
+  version: z.number().int().positive(),
 });
 
 function noStore<T extends Response>(response: T): T {

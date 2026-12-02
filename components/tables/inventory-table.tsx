@@ -34,7 +34,9 @@ import { isNumericRecordTableColumn, isTableLoading } from "@/utils/record-table
 
 const SECTION = "lots";
 
-interface InventoryTableProps extends Omit<RecordTableInput, "section"> {}
+interface InventoryTableProps extends Omit<RecordTableInput, "section"> {
+  onDelete?: (record: FactoryRecord) => void;
+}
 
 interface InventorySummaryValueProps {
   label: string;
@@ -125,6 +127,7 @@ function mobileRecord(row: LotTableRow, role: AccessRole): FactoryRecord {
     // The row's own flags and summary, so the actions and phone list never read the record set.
     rowData: {
       capabilities: {
+        canDelete: row.canDelete,
         canEdit: true,
         canMoveSlabs: canEditSection(role, "lots"),
         canStartMeasurement: row.status === "Available",
@@ -139,6 +142,7 @@ function mobileRecord(row: LotTableRow, role: AccessRole): FactoryRecord {
         reserved: String(row.reservedSlabs),
         total: String(row.totalSlabs),
       },
+      target: { id: row.lotId, version: row.version },
     },
     status: row.status,
   };
@@ -208,6 +212,7 @@ interface InventoryRowProps {
   actionRecord: FactoryRecord;
   canStart: boolean;
   columns: string[];
+  onDelete?: (record: FactoryRecord) => void;
   onEdit: (event: MouseEvent<HTMLElement>) => void;
   onSelect: (event: MouseEvent<HTMLElement>) => void;
   onStartMeasurement?: (record: FactoryRecord) => void;
@@ -221,6 +226,7 @@ function InventoryRow({
   actionRecord,
   canStart,
   columns,
+  onDelete,
   onEdit,
   onSelect,
   onStartMeasurement,
@@ -302,6 +308,7 @@ function InventoryRow({
       ) : null}
       <TableCell className="py-2.5 pr-4">
         <RecordRowActions
+          onDelete={onDelete}
           onEdit={onEdit}
           onSelect={onSelect}
           onStartMeasurement={canStart ? onStartMeasurement : undefined}
@@ -468,6 +475,7 @@ export function InventoryTable(props: InventoryTableProps) {
                   canStart={canStartMeasurement(row)}
                   columns={inventoryColumns}
                   key={row.id}
+                  onDelete={props.onDelete}
                   onEdit={handleEdit}
                   onSelect={handleSelect}
                   onStartMeasurement={props.onStartMeasurement}

@@ -116,6 +116,7 @@ export function groupDressingEntries(rows: DressingReadRow[]): DressingPage {
 
 /** One `query_dressing_entries` row, with the calculated cells the table renders as decimal text. */
 export interface DressingTableReadRow {
+  can_delete: boolean;
   colour_name: string;
   cut_count: number;
   dressed_at: string;
@@ -131,6 +132,7 @@ export interface DressingTableReadRow {
   output_count: number;
   output_volume: string;
   total_count: number;
+  version: number;
   wastage: string;
   wastage_percent: string;
 }
@@ -139,11 +141,13 @@ export interface DressingTableReadRow {
 export function mapDressingTableRows(rows: DressingTableReadRow[]): DressingTablePage {
   return {
     rows: rows.map((row) => ({
+      canDelete: row.can_delete,
       colour: row.colour_name,
       cuts: row.cut_count,
       dressedAt: row.dressed_at,
       dressingCode: dressingCode(row.dressing_number),
       dressingCost: row.dressing_cost,
+      dressingId: row.dressing_id,
       dressingNumber: row.dressing_number,
       inputCode: row.input_code,
       inputHeight: row.input_height,
@@ -153,6 +157,7 @@ export function mapDressingTableRows(rows: DressingTableReadRow[]): DressingTabl
       machines: row.machine_names,
       outputCount: row.output_count,
       outputVolume: row.output_volume,
+      version: row.version,
       wastage: row.wastage,
       wastagePercent: row.wastage_percent,
     })),

@@ -16,6 +16,7 @@ const QUERY: TableQuerySpec = {
 };
 
 const dressingTableRowSchema = z.object({
+  can_delete: z.boolean(),
   colour_name: z.string(),
   cut_count: z.number().int().nonnegative(),
   dressed_at: z.string(),
@@ -31,6 +32,7 @@ const dressingTableRowSchema = z.object({
   output_count: z.number().int().nonnegative(),
   output_volume: z.string(),
   total_count: z.number().int().nonnegative(),
+  version: z.number().int().positive(),
   wastage: z.string(),
   wastage_percent: z.string(),
 });

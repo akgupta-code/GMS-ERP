@@ -10,6 +10,7 @@ import {
   Settings2Icon,
   SparklesIcon,
   WarehouseIcon,
+  WorkflowIcon,
 } from "lucide-react";
 import type { WorkspaceSection } from "@/lib/shell/workspace";
 import { pluralNoun } from "@/utils/pluralize";
@@ -34,6 +35,7 @@ const navigationItems = [
   { group: "sales", icon: HandshakeIcon, section: "sales" },
   { group: "sales", icon: Grid2X2Icon, section: "slabs" },
   { group: "sales", icon: RecycleIcon, section: "scrap" },
+  { group: "production", icon: WorkflowIcon, section: "trace" },
 ] as const satisfies ReadonlyArray<{
   section: WorkspaceSection;
   group: NavigationGroup;
@@ -61,6 +63,7 @@ export function getNavigationCountLabel(section: WorkspaceSection, count: number
     sawing: ["sawn slab awaiting processing", "sawn slabs awaiting processing"],
     scrap: ["slab in Scrap Inventory", "slabs in Scrap Inventory"],
     slabs: ["item awaiting a next step", "items awaiting a next step"],
+    trace: ["traced block", "traced blocks"],
   };
   const [singular, plural] = descriptions[section];
   return `${count} ${pluralNoun(count, singular, plural)}`;
@@ -81,6 +84,7 @@ export function getNavigationCountUnit(section: WorkspaceSection, count: number)
     sawing: "slab",
     scrap: "slab",
     slabs: "slab",
+    trace: "block",
   };
   return pluralNoun(count, units[section]);
 }

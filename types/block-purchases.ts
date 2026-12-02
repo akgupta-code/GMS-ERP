@@ -11,6 +11,8 @@ export interface BlockPurchaseTableRow {
   blockCode: string;
   /** The block's position inside its purchase, ascending in the default order. */
   blockPosition: number;
+  /** The reader is an administrator and no block of the purchase is received or dressed. */
+  canDelete: boolean;
   /** The purchase colour. */
   colourName: string;
   /** `purchase:PUR-n`, the group the row belongs to. */
@@ -23,6 +25,8 @@ export interface BlockPurchaseTableRow {
   price: string | null;
   /** `price × billed quantity` (or the price on a lump sum) as double text; admin only. */
   purchaseCost: string | null;
+  /** The purchase's uuid, the id a delete addresses. */
+  purchaseId: string;
   /** The purchase number the `PUR-n` reference and the group order use. */
   purchaseNumber: number;
   /** The source quarry. */
@@ -36,6 +40,8 @@ export interface BlockPurchaseTableRow {
   status: string;
   /** `CBM` or `Lump sum`. */
   unit: string;
+  /** The purchase's stored version, which a delete must match. */
+  version: number;
 }
 
 /** One page of the grouped block-purchase table: whole purchase groups plus its position. */

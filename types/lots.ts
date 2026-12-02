@@ -98,6 +98,8 @@ export interface LotTableRow {
   availableSlabs: number;
   /** Average cost per sq. ft. as exact decimal text; null for a non-admin reader. */
   averageCost: string | null;
+  /** The reader is an administrator and nothing downstream uses the lot (the server's delete test). */
+  canDelete: boolean;
   /** Σ member area in sq. ft., as exact decimal text. */
   cumulativeArea: string;
   groups: LotTableGroup[];
@@ -121,6 +123,8 @@ export interface LotTableRow {
   /** Floating local date and time, `YYYY-MM-DDTHH:MM`. */
   stockedAt: string;
   totalSlabs: number;
+  /** The version a delete addresses. */
+  version: number;
 }
 
 /** One page of the lots read: the rows and the count after every filter. */

@@ -2,6 +2,7 @@
 
 import { type ReactNode, useCallback, useState } from "react";
 import { InventoryForm } from "@/components/forms/main/inventory-form";
+import { DeleteRecordDialog } from "@/components/modals/delete-record-dialog";
 import { InventoryOrganiseDialog } from "@/components/modals/inventory-organise-dialog";
 import { LotTransferDialog } from "@/components/modals/lot-transfer-dialog";
 import { SaleBookingCustomerDialog } from "@/components/modals/sale-booking-customer-dialog";
@@ -15,6 +16,7 @@ import { BOOKINGS_PATH } from "@/constants/erp-navigation";
 import { useCommandRequestId } from "@/hooks/use-command-request-id";
 import { useFactoryRecordEditor } from "@/hooks/use-factory-record-editor";
 import { useLotSlabCommands } from "@/hooks/use-lot-slab-commands";
+import { useRecordDelete } from "@/hooks/use-record-delete";
 import { useSlabScrap } from "@/hooks/use-slab-scrap";
 import { useWorkspaceNavigation } from "@/hooks/use-workspace-navigation";
 import type { FactoryRecord } from "@/lib/factory/data";
@@ -23,6 +25,7 @@ import { canCreateRecord, canEditSection } from "@/lib/shell/access";
 import type { LotAllocationInput } from "@/lib/validations/lot-allocation";
 import type { LotTransferInput } from "@/lib/validations/lot-transfer";
 import { useInventoryOverview } from "@/queries/inventory-overview/use-inventory-overview";
+import { useDeleteLot } from "@/queries/lots/use-delete-lot";
 import { useLotEditSource } from "@/queries/lots/use-lot-edit-source";
 import { useLotImages } from "@/queries/lots/use-lot-images";
 import type { FactoryWriteTarget } from "@/types/factory-edit-record";
@@ -56,6 +59,24 @@ export function LotsWorkspace({ bookingsPath = BOOKINGS_PATH }: LotsWorkspacePro
   const editSource = useLotEditSource(userId, lotImages);
   const workspace = useFactoryRecordEditor("lots", { editSource });
   const { role, setDetailsOpen, setSelectedId } = workspace;
+  const deleteLot = useDeleteLot(userId);
+  const removal = useRecordDelete({
+    onDeleted: () => {
+      setDetailsOpen(false);
+      setSelectedId(null);
+    },
+    remove: async (record) => {
+      const target = record.rowData?.target;
+      if (!target) {
+        throw new Error("This record cannot be deleted from here.");
+      }
+      await deleteLot.mutateAsync({
+        lotId: target.id,
+        reference: record.id,
+        version: target.version,
+      });
+    },
+  });
   // The cards above the table already read the pending blocks; the organise action checks them.
   const { data: inventoryOverview } = useInventoryOverview(userId);
   const { complete: completeAdd, requestIdFor: addRequestIdFor } = useCommandRequestId();
@@ -194,6 +215,7 @@ export function LotsWorkspace({ bookingsPath = BOOKINGS_PATH }: LotsWorkspacePro
     <FactoryRecordWorkspace
       details={
         <InventoryDetailsSheet
+          onDelete={removal.request}
           onEdit={editSelectedRecord}
           onMoveSlabs={openTransfer}
           onStartMeasurement={startMeasurement}
@@ -212,6 +234,7 @@ export function LotsWorkspace({ bookingsPath = BOOKINGS_PATH }: LotsWorkspacePro
       }
       overlays={
         <>
+          <DeleteRecordDialog {...removal.dialog} />
           <LotTransferDialog
             onOpenChange={closeTransfer}
             onSave={saveTransfer}
@@ -236,6 +259,7 @@ export function LotsWorkspace({ bookingsPath = BOOKINGS_PATH }: LotsWorkspacePro
             <InventoryWorkspace
               filters={workspace.filters}
               loading={workspace.isLoading}
+              onDelete={removal.request}
               onEdit={openEdit}
               onFiltersChange={workspace.setFilters}
               onNewBlock={openForm}

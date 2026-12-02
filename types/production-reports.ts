@@ -7,6 +7,7 @@ export type BlockActivityPreset =
   | "this-month"
   | "last-month"
   | "last-three-months"
+  | "last-30-days"
   | "all-time"
   | "month"
   | "custom";

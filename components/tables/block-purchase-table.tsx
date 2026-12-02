@@ -41,7 +41,12 @@ import {
   getPurchaseGroupLabel,
   type PurchaseRecordGroup,
 } from "@/lib/factory/purchase-record-groups";
-import { type AccessRole, canEditSection, getSectionColumns } from "@/lib/shell/access";
+import {
+  type AccessRole,
+  canDeleteRecord,
+  canEditSection,
+  getSectionColumns,
+} from "@/lib/shell/access";
 import { cn } from "@/lib/utils";
 import { useBlockPurchaseFilterOptions } from "@/queries/purchases/use-block-purchase-filter-options";
 import { useBlockPurchaseTable } from "@/queries/purchases/use-block-purchase-table";
@@ -116,9 +121,13 @@ function blockPurchaseRecord(row: BlockPurchaseTableRow, role: AccessRole): Bloc
     related: row.unit,
     row,
     rowData: {
-      capabilities: { canEdit: canEditSection(role, "blocks") },
+      capabilities: {
+        canDelete: canDeleteRecord(role) && row.canDelete,
+        canEdit: canEditSection(role, "blocks"),
+      },
       detailPreview: blockPurchasePreview(row),
       summary,
+      target: { id: row.purchaseId, version: row.version },
     },
     status: row.status as RecordStatus,
   };
@@ -209,13 +218,16 @@ function blockPurchaseCellValue(label: string, row: BlockPurchaseTableRow): stri
   return "—";
 }
 
-interface BlockPurchaseTableProps extends Omit<RecordTableInput, "section"> {}
+interface BlockPurchaseTableProps extends Omit<RecordTableInput, "section"> {
+  onDelete: (record: FactoryRecord) => void;
+}
 
 interface BlockPurchaseBodyRowProps {
   columns: string[];
   focusedPurchaseId: string | null;
   group: BlockPurchaseGroup;
   isFirst: boolean;
+  onDelete: (record: FactoryRecord) => void;
   onEdit: (event: MouseEvent<HTMLElement>) => void;
   onSelect: (event: MouseEvent<HTMLElement>) => void;
   record: BlockPurchaseRecord;
@@ -229,6 +241,7 @@ function BlockPurchaseBodyRow({
   focusedPurchaseId,
   group,
   isFirst,
+  onDelete,
   onEdit,
   onSelect,
   record,
@@ -314,6 +327,7 @@ function BlockPurchaseBodyRow({
         data-pinned="right"
       >
         <RecordRowActions
+          onDelete={onDelete}
           onEdit={onEdit}
           onSelect={onSelect}
           record={record}
@@ -335,6 +349,7 @@ interface BlockPurchaseTableBodyProps {
   hasRecords: boolean;
   loading: boolean;
   onClearFilters: () => void;
+  onDelete: (record: FactoryRecord) => void;
   onRetry: () => void;
   operationColumns: string[];
   role: AccessRole;
@@ -355,6 +370,7 @@ function BlockPurchaseTableBody({
   hasRecords,
   loading,
   onClearFilters,
+  onDelete,
   onRetry,
   operationColumns,
   role,
@@ -391,6 +407,7 @@ function BlockPurchaseTableBody({
               group={group}
               isFirst={index === 0}
               key={record.id}
+              onDelete={onDelete}
               onEdit={handleEdit}
               onSelect={handleSelect}
               record={record}
@@ -666,6 +683,7 @@ export function BlockPurchaseTable(props: BlockPurchaseTableProps) {
             hasRecords={recordCount > 0 || state.hasActiveFilters}
             loading={tableLoading}
             onClearFilters={state.clearFilters}
+            onDelete={props.onDelete}
             onRetry={retry}
             operationColumns={operationColumns}
             role={role}

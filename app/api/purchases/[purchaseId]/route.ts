@@ -1,17 +1,29 @@
 import { z } from "zod";
 import { logDatabaseError, logDatabaseFailure } from "@/lib/api/log-database-error";
+import { type MasterErrorSpec, masterRpcError } from "@/lib/api/master-errors";
+import { authorizeMasterWrite } from "@/lib/api/master-request";
 import { readBody } from "@/lib/api/read-body";
 import { createErrorResponse, createSuccessResponse } from "@/lib/api-utils";
 import { authorizeAdmin } from "@/lib/auth/require-admin";
 import { hasSameOrigin } from "@/lib/auth/require-same-origin";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { purchaseBlockUpdateSchema } from "@/lib/validations/purchase-input";
+import { versionSchema } from "@/lib/validations/version";
 
 const MAX_BODY_BYTES = 1_048_576;
 
 interface PurchaseRouteContext {
   params: Promise<{ purchaseId: string }>;
 }
+
+const deleteErrorSpec: MasterErrorSpec = {
+  deleteInUseMessage: "This purchase is used by factory entries and cannot be deleted.",
+  duplicateMessage: "A purchase with this reference already exists.",
+  identityMessage: "This purchase is in use and cannot be changed.",
+  notFoundMessage: "Purchase not found.",
+  noun: "purchase",
+  unavailableMessage: "Purchase could not be deleted.",
+};
 
 function noStore<T extends Response>(response: T): T {
   response.headers.set("Cache-Control", "private, no-store");
@@ -132,4 +144,48 @@ export async function PATCH(request: Request, { params }: PurchaseRouteContext) 
       version: result.version,
     })
   );
+}
+
+/** Administrator only; `delete_purchase` runs the same guard and leaf test as the table's flag. */
+export async function DELETE(request: Request, { params }: PurchaseRouteContext) {
+  const authorization = await authorizeMasterWrite(request);
+  if (authorization.error) return noStore(authorization.error);
+
+  const { purchaseId } = await params;
+  if (!z.uuid().safeParse(purchaseId).success) {
+    return noStore(createErrorResponse("NOT_FOUND", "Purchase not found.", 404));
+  }
+
+  const search = new URL(request.url).searchParams;
+  const versions = search.getAll("version");
+  if ([...search.keys()].some((key) => key !== "version") || versions.length !== 1) {
+    return noStore(
+      createErrorResponse("VALIDATION_ERROR", "An expected purchase version is required.")
+    );
+  }
+  const version = versionSchema.safeParse(versions[0]);
+  if (!version.success) {
+    return noStore(
+      createErrorResponse("VALIDATION_ERROR", "An expected purchase version is required.")
+    );
+  }
+
+  const supabase = await createServerSupabaseClient();
+  const { error: deleteError } = await supabase.rpc("delete_purchase", {
+    p_expected_version: version.data,
+    p_purchase_id: purchaseId,
+  });
+  if (deleteError) {
+    return logDatabaseFailure(
+      noStore(masterRpcError(deleteError.code, deleteError.message, deleteErrorSpec, "delete")),
+      {
+        error: deleteError,
+        method: request.method,
+        route: "/api/purchases/[purchaseId]",
+        userId: authorization.session.userId,
+      }
+    );
+  }
+
+  return noStore(createSuccessResponse(null));
 }

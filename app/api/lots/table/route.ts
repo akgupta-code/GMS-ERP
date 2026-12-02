@@ -31,6 +31,7 @@ const lotTableGroupSchema = z.object({
 const lotTableRowSchema = z.object({
   available_slabs: z.number().int().nonnegative(),
   average_cost: z.string().nullable(),
+  can_delete: z.boolean(),
   cumulative_area: z.string(),
   groups: z.array(lotTableGroupSchema),
   lot_id: z.uuid(),
@@ -46,6 +47,7 @@ const lotTableRowSchema = z.object({
   stocked_at: z.string(),
   total_count: z.number().int().nonnegative(),
   total_slabs: z.number().int().nonnegative(),
+  version: z.number().int().positive(),
 });
 
 function noStore<T extends Response>(response: T): T {

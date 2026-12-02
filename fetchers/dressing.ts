@@ -147,3 +147,16 @@ export function updateDressing(
     method: "PATCH",
   });
 }
+
+/** Deletes one dressing entry at the version the row showed; the server refuses a used output. */
+export function deleteDressing(
+  userId: string,
+  dressingId: string,
+  expectedVersion: number
+): Promise<void> {
+  return fetchClient(`/api/dressing/${dressingId}?version=${expectedVersion}`, {
+    cache: "no-store",
+    headers: { "X-Expected-User-Id": userId },
+    method: "DELETE",
+  });
+}

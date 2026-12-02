@@ -38,6 +38,7 @@ const emptyStageCounts: Record<WorkspaceSection, number> = {
   sawing: 0,
   scrap: 0,
   slabs: 0,
+  trace: 0,
 };
 
 function masterCategoryFromPath(pathname: string): MasterCategory | null {

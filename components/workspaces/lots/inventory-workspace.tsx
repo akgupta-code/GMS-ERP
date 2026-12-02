@@ -16,6 +16,7 @@ import type { RecordTableInput } from "@/types/record-table";
 interface InventoryWorkspaceProps extends Omit<RecordTableInput, "section"> {
   /** True while the page's first read (the stage counts behind the badge) is still loading. */
   loading?: boolean;
+  onDelete?: (record: FactoryRecord) => void;
   onOrganise: (blockCode: string) => void;
   onSetQuotedPrice: (record: FactoryRecord) => void;
 }

@@ -6,6 +6,7 @@ export const BLOCK_ACTIVITY_PERIOD_OPTIONS = [
   { label: "This month", value: "this-month" },
   { label: "Last month", value: "last-month" },
   { label: "Last 3 months", value: "last-three-months" },
+  { label: "Last 30 days", value: "last-30-days" },
   { label: "All time", value: "all-time" },
   { label: "Choose month", value: "month" },
   { label: "Custom range", value: "custom" },

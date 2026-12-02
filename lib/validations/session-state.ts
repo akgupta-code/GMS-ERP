@@ -19,6 +19,7 @@ const blockPresetSchema: z.ZodType<BlockActivityPreset> = z.enum([
   "this-month",
   "last-month",
   "last-three-months",
+  "last-30-days",
   "all-time",
   "month",
   "custom",

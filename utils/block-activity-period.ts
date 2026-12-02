@@ -1,4 +1,4 @@
-import { endOfMonth, format, isValid, parseISO, startOfMonth, subMonths } from "date-fns";
+import { endOfMonth, format, isValid, parseISO, startOfMonth, subDays, subMonths } from "date-fns";
 import { BLOCK_ACTIVITY_PERIOD_OPTIONS, MONTH_PATTERN } from "@/constants/production-reports";
 import type {
   ActivityDateRange,
@@ -29,6 +29,8 @@ export function getBlockActivityPeriod(
   if (preset === "last-month" || preset === "last-three-months") {
     from = startOfMonth(subMonths(today, preset === "last-month" ? 1 : 3));
     to = endOfMonth(subMonths(today, 1));
+  } else if (preset === "last-30-days") {
+    from = subDays(today, 29);
   } else if (preset === "month") {
     to = endOfMonth(today);
   }

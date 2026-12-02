@@ -49,6 +49,8 @@ export interface DressingPage {
 
 /** The server-computed cells of one `/pieces` table row. Volumes and rates are exact decimal text. */
 export interface DressingTableRow {
+  /** The reader is an administrator and no output of the entry is consumed or sawn. */
+  canDelete: boolean;
   colour: string;
   cuts: number;
   /** Local date and time, `YYYY-MM-DDTHH:MM`, like the record's `dressed` value. */
@@ -57,6 +59,8 @@ export interface DressingTableRow {
   dressingCode: string;
   /** Admin-only summed cut rates in ₹ as exact decimal text; null for an employee. */
   dressingCost: string | null;
+  /** The entry's uuid, the id a delete addresses. */
+  dressingId: string;
   dressingNumber: number;
   /** The input code: the received block for an initial dressing, else the consumed piece. */
   inputCode: string;
@@ -71,6 +75,8 @@ export interface DressingTableRow {
   outputCount: number;
   /** The dressed output volume in m³, exact decimal text. */
   outputVolume: string;
+  /** The entry's stored version, which a delete must match. */
+  version: number;
   /** `max(0, input − output)` in m³, exact decimal text. */
   wastage: string;
   wastagePercent: string;

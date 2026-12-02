@@ -1,5 +1,7 @@
 import { z } from "zod";
 import { logDatabaseError, logDatabaseFailure } from "@/lib/api/log-database-error";
+import { type MasterErrorSpec, masterRpcError } from "@/lib/api/master-errors";
+import { authorizeMasterWrite } from "@/lib/api/master-request";
 import { processingRpcError } from "@/lib/api/processing-errors";
 import { createErrorResponse, createSuccessResponse } from "@/lib/api-utils";
 import { authorizeMember } from "@/lib/auth/require-member";
@@ -7,6 +9,7 @@ import { hasSameOrigin } from "@/lib/auth/require-same-origin";
 import { processingCode, processingToPayload } from "@/lib/mappers/processing";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { processingUpdateSchema } from "@/lib/validations/processing-input";
+import { versionSchema } from "@/lib/validations/version";
 
 interface ProcessingRouteContext {
   params: Promise<{ processingId: string }>;
@@ -133,4 +136,58 @@ export async function PATCH(request: Request, { params }: ProcessingRouteContext
       version: result.version,
     })
   );
+}
+
+const deleteErrorSpec: MasterErrorSpec = {
+  deleteInUseMessage:
+    "This processing entry is used by later factory records and cannot be deleted.",
+  duplicateMessage: "A processing entry with this reference already exists.",
+  identityMessage: "This processing entry is in use and cannot be changed.",
+  notFoundMessage: "Processing entry not found.",
+  noun: "processing entry",
+  unavailableMessage: "Processing entry could not be deleted.",
+};
+
+/** Administrator only; `delete_processing` runs the same guard and leaf test as the table's flag. */
+export async function DELETE(request: Request, { params }: ProcessingRouteContext) {
+  const authorization = await authorizeMasterWrite(request);
+  if (authorization.error) return noStore(authorization.error);
+
+  const { processingId } = await params;
+  if (!z.uuid().safeParse(processingId).success) {
+    return noStore(createErrorResponse("NOT_FOUND", "Processing entry not found.", 404));
+  }
+
+  const search = new URL(request.url).searchParams;
+  const versions = search.getAll("version");
+  if ([...search.keys()].some((key) => key !== "version") || versions.length !== 1) {
+    return noStore(
+      createErrorResponse("VALIDATION_ERROR", "An expected processing entry version is required.")
+    );
+  }
+  const version = versionSchema.safeParse(versions[0]);
+  if (!version.success) {
+    return noStore(
+      createErrorResponse("VALIDATION_ERROR", "An expected processing entry version is required.")
+    );
+  }
+
+  const supabase = await createServerSupabaseClient();
+  const { error: deleteError } = await supabase.rpc("delete_processing", {
+    p_expected_version: version.data,
+    p_processing_id: processingId,
+  });
+  if (deleteError) {
+    return logDatabaseFailure(
+      noStore(masterRpcError(deleteError.code, deleteError.message, deleteErrorSpec, "delete")),
+      {
+        error: deleteError,
+        method: request.method,
+        route: "/api/processing/[processingId]",
+        userId: authorization.session.userId,
+      }
+    );
+  }
+
+  return noStore(createSuccessResponse(null));
 }

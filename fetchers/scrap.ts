@@ -85,3 +85,16 @@ export function recordScrap(userId: string, input: ScrapRecordInput): Promise<Sc
     method: "POST",
   });
 }
+
+/** Deletes the newest scrap entry; `expectedNumber` is the scrap number the row shows. */
+export function deleteScrap(
+  userId: string,
+  scrapId: string,
+  expectedNumber: number
+): Promise<void> {
+  return fetchClient(`/api/scrap/${scrapId}?number=${expectedNumber}`, {
+    cache: "no-store",
+    headers: { "X-Expected-User-Id": userId },
+    method: "DELETE",
+  });
+}

@@ -87,6 +87,7 @@ export function resolveRecordRowFlags({
 }: RecordRowInput): Required<RecordRowCapabilities> {
   const factorySection = isBookingSection(section) ? null : section;
   return {
+    canDelete: false,
     canEdit: factorySection !== null && canEditSection(role, factorySection),
     canMoveSlabs: canEditSection(role, "lots"),
     canStartMeasurement: record.status === "Available",

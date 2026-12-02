@@ -1,6 +1,6 @@
 "use client";
 
-import { PencilIcon } from "lucide-react";
+import { PencilIcon, Trash2Icon } from "lucide-react";
 import { useRole } from "@/components/providers/role-provider";
 import { useSessionUserId } from "@/components/providers/session-user-provider";
 import {
@@ -15,7 +15,7 @@ import { Separator } from "@/components/ui/separator";
 import { SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useRecordDetailView } from "@/hooks/use-record-detail-view";
-import { sectionConfig } from "@/lib/factory/data";
+import { type FactoryRecord, sectionConfig } from "@/lib/factory/data";
 import {
   DRESSING_DETAIL_SKELETON,
   type DressingDetailView,
@@ -24,11 +24,14 @@ import {
 import { formatFactoryCode } from "@/lib/factory/factory-codes";
 import { money } from "@/lib/factory/factory-operations";
 import { recordDetailPreview, resolveRecordRowFlags } from "@/lib/factory/record-rows";
+import { canDeleteRecord } from "@/lib/shell/access";
 import { useDressingDetail } from "@/queries/dressing/use-dressing-detail";
 import type { RecordDetailsInput } from "@/types/record-details";
 import { pluralize } from "@/utils/pluralize";
 
-interface DressingDetailsProps extends Omit<RecordDetailsInput, "section"> {}
+interface DressingDetailsProps extends Omit<RecordDetailsInput, "section"> {
+  onDelete?: (record: FactoryRecord) => void;
+}
 
 const PENDING_OUTPUT_ROWS = ["pending-1", "pending-2"];
 
@@ -110,7 +113,7 @@ function OutputPieces({ view }: { view: DressingDetailView }) {
   );
 }
 
-function DressingDetails({ record, reference, onEdit }: DressingDetailsProps) {
+function DressingDetails({ onDelete, record, reference, onEdit }: DressingDetailsProps) {
   const { role } = useRole();
   const userId = useSessionUserId();
   const code = reference ?? record?.id;
@@ -125,9 +128,13 @@ function DressingDetails({ record, reference, onEdit }: DressingDetailsProps) {
     ["Dressing wastage", view.wastage],
     ["Dressing cost", view.dressingCost],
   ];
-  const canEdit = record
-    ? resolveRecordRowFlags({ record, role, section: "pieces" }).canEdit
-    : false;
+  const flags = record ? resolveRecordRowFlags({ record, role, section: "pieces" }) : null;
+  const canEdit = flags?.canEdit ?? false;
+  // The sheet opened from a row: the row's own flag (admin and the server's leaf test) decides.
+  const removeRecord =
+    record && onDelete && canDeleteRecord(role) && flags?.canDelete === true
+      ? () => onDelete(record)
+      : null;
 
   return (
     <div className="erp-record-details flex flex-col gap-6">
@@ -157,11 +164,17 @@ function DressingDetails({ record, reference, onEdit }: DressingDetailsProps) {
         <DetailNotes notes={view.notes} />
         <OutputPieces view={view} />
       </div>
-      <div className="erp-record-details-footer">
+      <div className="erp-record-details-footer flex flex-wrap gap-2">
         {canEdit ? (
           <Button className="w-fit" onClick={onEdit} size="sm" variant="outline">
             <PencilIcon data-icon="inline-start" />
             Edit record
+          </Button>
+        ) : null}
+        {removeRecord ? (
+          <Button className="w-fit" onClick={removeRecord} size="sm" variant="destructive">
+            <Trash2Icon data-icon="inline-start" />
+            Delete record
           </Button>
         ) : null}
       </div>
@@ -169,17 +182,29 @@ function DressingDetails({ record, reference, onEdit }: DressingDetailsProps) {
   );
 }
 
-interface DressingDetailsSheetProps extends Omit<RecordDetailsInput, "section"> {}
+interface DressingDetailsSheetProps extends Omit<RecordDetailsInput, "section"> {
+  onDelete?: (record: FactoryRecord) => void;
+}
 
 // The dressing workspace owns the history-aware sheet root.
-export function DressingDetailsSheet({ onEdit, record, reference }: DressingDetailsSheetProps) {
+export function DressingDetailsSheet({
+  onDelete,
+  onEdit,
+  record,
+  reference,
+}: DressingDetailsSheetProps) {
   return (
     <SheetContent className="erp-mobile-overlay erp-details-sheet">
       <SheetHeader>
         <SheetTitle>{sectionConfig.pieces.singular} details</SheetTitle>
       </SheetHeader>
       <div className="erp-details-content min-h-0 flex-1 overflow-y-auto p-5">
-        <DressingDetails onEdit={onEdit} record={record} reference={reference} />
+        <DressingDetails
+          onDelete={onDelete}
+          onEdit={onEdit}
+          record={record}
+          reference={reference}
+        />
       </div>
     </SheetContent>
   );

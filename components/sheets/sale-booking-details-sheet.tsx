@@ -36,15 +36,16 @@ import { Separator } from "@/components/ui/separator";
 import { SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useRecordDetailView } from "@/hooks/use-record-detail-view";
+import type { FactoryRecord } from "@/lib/factory/data";
 import { formatFactoryCode } from "@/lib/factory/factory-codes";
 import { decimal, formatSaleAllowance, money } from "@/lib/factory/factory-operations";
-import { recordDetailPreview } from "@/lib/factory/record-rows";
+import { recordDetailPreview, resolveRecordRowFlags } from "@/lib/factory/record-rows";
 import {
   SALE_BOOKING_DETAIL_SKELETON,
   type SaleBookingDetailView,
   saleBookingDetailView,
 } from "@/lib/factory/sale-booking-detail-view";
-import type { AccessRole } from "@/lib/shell/access";
+import { type AccessRole, canDeleteRecord } from "@/lib/shell/access";
 import { useSaleBookingDetail } from "@/queries/sale-bookings/use-sale-booking-detail";
 import type { RecordDetailsInput } from "@/types/record-details";
 import type {
@@ -260,6 +261,7 @@ interface SaleBookingDetailsSheetProps
   extends Omit<RecordDetailsInput, "onMoveSlabs" | "onStartMeasurement" | "section"> {
   onCancelBooking?: () => void | Promise<void>;
   onClose?: () => void;
+  onDelete?: (record: FactoryRecord) => void;
   onDispatch?: () => void;
   onManageBooking?: () => void;
   onReview?: (approve: boolean) => void | Promise<void>;
@@ -359,14 +361,82 @@ function BookingPendingDispatch({
 
 interface BookingDetailsActionsProps {
   onCancel?: () => void;
+  onDelete?: () => void;
   onDispatch?: () => void;
   onEdit: () => void;
   onManageBooking?: () => void;
   view: SaleBookingDetailView;
 }
 
+interface BookingMoreMenuProps {
+  canEdit: boolean;
+  onCancel?: () => void;
+  onEdit: () => void;
+  onManageBooking?: () => void;
+  reference: string;
+  view: SaleBookingDetailView;
+}
+
+/** The sheet's More menu: manage, edit the remaining selection and cancel, as the booking allows. */
+function BookingMoreMenu({
+  canEdit,
+  onCancel,
+  onEdit,
+  onManageBooking,
+  reference,
+  view,
+}: BookingMoreMenuProps) {
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        render={
+          <Button
+            aria-label={`More actions for ${formatFactoryCode(reference)}`}
+            className="erp-details-menu-action"
+            size="icon-sm"
+            variant="outline"
+          />
+        }
+      >
+        <MoreHorizontalIcon />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent
+        align="end"
+        className="erp-mobile-menu w-max min-w-56 max-w-[calc(100vw-2rem)] p-1"
+        side="top"
+      >
+        <DropdownMenuGroup>
+          {onManageBooking ? (
+            <DropdownMenuItem onClick={onManageBooking}>
+              <PencilIcon aria-hidden="true" />
+              Manage sale booking
+            </DropdownMenuItem>
+          ) : null}
+          {canEdit ? (
+            <DropdownMenuItem className="whitespace-nowrap" onClick={onEdit}>
+              <PencilIcon aria-hidden="true" />
+              Edit remaining booking
+            </DropdownMenuItem>
+          ) : null}
+          {onCancel === undefined ? null : (
+            <DropdownMenuItem
+              className="whitespace-nowrap"
+              onClick={onCancel}
+              variant="destructive"
+            >
+              <BanIcon aria-hidden="true" />
+              {view.dispatchCount ? "Cancel remaining booking" : "Cancel booking"}
+            </DropdownMenuItem>
+          )}
+        </DropdownMenuGroup>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
 function BookingDetailsActions({
   onCancel,
+  onDelete,
   onDispatch,
   onEdit,
   onManageBooking,
@@ -376,11 +446,14 @@ function BookingDetailsActions({
   // The actions address a saved revision and its pending flags, which only the detail read
   // carries: until it lands they stay out, exactly as they do today with no detail.
   if (!(reference && status) || revision === undefined) return null;
-  if (!isActiveStatus(status)) return null;
-  const canDispatch = view.canDispatch === true && onDispatch !== undefined;
-  const canEdit = !(onManageBooking || view.pendingChange || view.hasPendingDispatch);
-  const hasSecondaryActions = canEdit || onCancel !== undefined || onManageBooking !== undefined;
-  if (!(canDispatch || hasSecondaryActions)) return null;
+  // A cancelled booking keeps only its delete: the edit, dispatch and cancel actions need an active booking.
+  const active = isActiveStatus(status);
+  const canDispatch = active && view.canDispatch === true && onDispatch !== undefined;
+  const canEdit = active && !(onManageBooking || view.pendingChange || view.hasPendingDispatch);
+  const hasSecondaryActions =
+    active && (canEdit || onCancel !== undefined || onManageBooking !== undefined);
+  const canDelete = onDelete !== undefined;
+  if (!(canDispatch || hasSecondaryActions || canDelete)) return null;
   return (
     <div className="erp-record-details-footer">
       <div className="erp-details-action-row flex w-full min-w-0 items-center justify-end gap-2">
@@ -390,51 +463,20 @@ function BookingDetailsActions({
             Dispatch booking
           </Button>
         ) : null}
+        {canDelete ? (
+          <Button className="w-fit" onClick={onDelete} size="sm" variant="destructive">
+            Delete record
+          </Button>
+        ) : null}
         {hasSecondaryActions ? (
-          <DropdownMenu>
-            <DropdownMenuTrigger
-              render={
-                <Button
-                  aria-label={`More actions for ${formatFactoryCode(reference)}`}
-                  className="erp-details-menu-action"
-                  size="icon-sm"
-                  variant="outline"
-                />
-              }
-            >
-              <MoreHorizontalIcon />
-            </DropdownMenuTrigger>
-            <DropdownMenuContent
-              align="end"
-              className="erp-mobile-menu w-max min-w-56 max-w-[calc(100vw-2rem)] p-1"
-              side="top"
-            >
-              <DropdownMenuGroup>
-                {onManageBooking ? (
-                  <DropdownMenuItem onClick={onManageBooking}>
-                    <PencilIcon aria-hidden="true" />
-                    Manage sale booking
-                  </DropdownMenuItem>
-                ) : null}
-                {canEdit ? (
-                  <DropdownMenuItem className="whitespace-nowrap" onClick={onEdit}>
-                    <PencilIcon aria-hidden="true" />
-                    Edit remaining booking
-                  </DropdownMenuItem>
-                ) : null}
-                {onCancel === undefined ? null : (
-                  <DropdownMenuItem
-                    className="whitespace-nowrap"
-                    onClick={onCancel}
-                    variant="destructive"
-                  >
-                    <BanIcon aria-hidden="true" />
-                    {view.dispatchCount ? "Cancel remaining booking" : "Cancel booking"}
-                  </DropdownMenuItem>
-                )}
-              </DropdownMenuGroup>
-            </DropdownMenuContent>
-          </DropdownMenu>
+          <BookingMoreMenu
+            canEdit={canEdit}
+            onCancel={onCancel}
+            onEdit={onEdit}
+            onManageBooking={onManageBooking}
+            reference={reference}
+            view={view}
+          />
         ) : null}
       </div>
     </div>
@@ -540,6 +582,7 @@ interface BookingDetailsBodyProps {
   error: string | null;
   onCancel?: () => void;
   onCancelBooking?: () => void | Promise<void>;
+  onDelete?: () => void;
   onDispatch?: () => void;
   onEdit: () => void;
   onManageBooking?: () => void;
@@ -558,6 +601,7 @@ function BookingDetailsBody({
   error,
   onCancel,
   onCancelBooking,
+  onDelete,
   onDispatch,
   onEdit,
   onManageBooking,
@@ -630,6 +674,7 @@ function BookingDetailsBody({
       </div>
       <BookingDetailsActions
         onCancel={onCancel}
+        onDelete={onDelete}
         onDispatch={onDispatch}
         onEdit={onEdit}
         onManageBooking={onManageBooking}
@@ -653,6 +698,7 @@ function BookingDetailsBody({
 export function SaleBookingDetailsSheet({
   onCancelBooking,
   onClose,
+  onDelete,
   onDispatch,
   onEdit,
   onManageBooking,
@@ -675,6 +721,14 @@ export function SaleBookingDetailsSheet({
   const [cancelOpen, setCancelOpen] = useState(false);
   const { error, run } = useActionError();
   const openCancel = useCallback(() => setCancelOpen(true), []);
+  // Administrator only, and only when the row's leaf test passed; the same flag the row menu reads.
+  const deleteRecord =
+    onDelete &&
+    record &&
+    canDeleteRecord(role) &&
+    resolveRecordRowFlags({ record, role, section: "bookings" }).canDelete
+      ? () => onDelete(record)
+      : undefined;
   // Escape closes the sheet; a menu, select or popover inside it handles (and prevents) its own Escape first.
   const handleKeyDown = useCallback(
     (event: KeyboardEvent<HTMLDivElement>) => {
@@ -711,6 +765,7 @@ export function SaleBookingDetailsSheet({
           error={error}
           onCancel={onCancelBooking ? openCancel : undefined}
           onCancelBooking={onCancelBooking}
+          onDelete={deleteRecord}
           onDispatch={onDispatch}
           onEdit={onEdit}
           onManageBooking={onManageBooking}

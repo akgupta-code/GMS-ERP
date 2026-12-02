@@ -19,6 +19,8 @@ export interface ScrapEntryItem {
 }
 
 export interface ScrapEntry {
+  /** Whether the caller may delete this entry: an administrator, and it is the newest entry. */
+  canDelete: boolean;
   createdAt: string;
   createdByRole: "admin" | "employee";
   items: ScrapEntryItem[];

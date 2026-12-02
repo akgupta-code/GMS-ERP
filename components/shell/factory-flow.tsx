@@ -107,6 +107,10 @@ export function FactoryFlow({
       </nav>
     );
   }
+  // Trace is a cross-cutting view, not a stage in the production strip.
+  if (section === "trace") {
+    return null;
+  }
   // A group with no integrated stage has nothing to show; omit the empty strip.
   if (stages.length === 0) {
     return null;

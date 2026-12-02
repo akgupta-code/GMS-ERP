@@ -76,6 +76,8 @@ export interface ProcessingPage {
 export interface ProcessingTableRow {
   /** Distinct root block codes of the selection in first-seen order, the block grouping key. */
   blockCodes: string[];
+  /** The reader is an administrator and nothing downstream uses the entry (the server's delete test). */
+  canDelete: boolean;
   /** The first selected slab's colour in global slab order, else `Mixed granite`. */
   colourName: string;
   /** The `item: area unit` lines joined with `; `, as the summary cell prints them. */
@@ -96,6 +98,8 @@ export interface ProcessingTableRow {
   stage: string;
   /** Floating local start, `YYYY-MM-DDTHH:MM`, as the datetime-local input wrote it. */
   startedAt: string;
+  /** The version a delete addresses. */
+  version: number;
 }
 
 /** One page of the processing read: the rows and the count after every filter. */

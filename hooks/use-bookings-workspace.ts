@@ -11,6 +11,7 @@ import { fetchSaleBookingFormContext } from "@/fetchers/sale-booking-form-contex
 import { useBookingCommands } from "@/hooks/use-booking-commands";
 import { useCommandRequestId } from "@/hooks/use-command-request-id";
 import { useMobileBackNavigation } from "@/hooks/use-mobile-back-navigation";
+import { useRecordDelete } from "@/hooks/use-record-delete";
 import { useRecordWorkspace } from "@/hooks/use-record-workspace";
 import { useWorkspaceEntry } from "@/hooks/use-workspace-entry";
 import { useWorkspaceNavigation } from "@/hooks/use-workspace-navigation";
@@ -28,6 +29,7 @@ import type { WorkspaceEntry } from "@/lib/validations/workspace-entry";
 import { useBookingCustomers } from "@/queries/booking-customers/use-booking-customers";
 import { lotsKeys } from "@/queries/lots/keys";
 import { saleBookingsKeys } from "@/queries/sale-bookings/keys";
+import { useDeleteSaleBooking } from "@/queries/sale-bookings/use-delete-sale-booking";
 import { useSaleBookingDetail } from "@/queries/sale-bookings/use-sale-booking-detail";
 import { useSaleBookingDispatchContext } from "@/queries/sale-bookings/use-sale-booking-dispatch-context";
 import { useSaleBookingFormContext } from "@/queries/sale-bookings/use-sale-booking-form-context";
@@ -256,6 +258,25 @@ export function useBookingsWorkspace({ lotsPath = LOTS_PATH }: BookingsWorkspace
     saveBooking: saveBookingCommand,
     withdrawDispatchRequest: withdrawDispatchCommand,
   } = useBookingCommands();
+  const deleteBooking = useDeleteSaleBooking(userId);
+  // A delete releases the booking's reservations; the details sheet that showed it closes with it.
+  const removal = useRecordDelete({
+    onDeleted: () => {
+      setDetailsOpen(false);
+      setSelectedId(null);
+    },
+    remove: async (record) => {
+      const target = record.rowData?.target;
+      if (!target) {
+        throw new Error("This record cannot be deleted from here.");
+      }
+      await deleteBooking.mutateAsync({
+        bookingCode: record.id,
+        bookingId: target.id,
+        revision: target.version,
+      });
+    },
+  });
   const customers = useBookingCustomers(userId);
   const { data: customerRecords = [] } = customers;
   const { complete: completeCreate, requestIdFor: createRequestIdFor } = useCommandRequestId();
@@ -675,6 +696,8 @@ export function useBookingsWorkspace({ lotsPath = LOTS_PATH }: BookingsWorkspace
     openEdit,
     openForm,
     prepareDispatch,
+    /** The row menu's and the sheet's delete: the confirm dialog and its request. */
+    removal,
     reviewBooking,
     reviewDispatch,
     saveBooking,

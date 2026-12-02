@@ -95,6 +95,14 @@ export function updateLot(
   });
 }
 
+export function deleteLot(userId: string, lotId: string, expectedVersion: number): Promise<void> {
+  return fetchClient(`/api/lots/${lotId}?version=${expectedVersion}`, {
+    cache: "no-store",
+    headers: { "X-Expected-User-Id": userId },
+    method: "DELETE",
+  });
+}
+
 export function addLotSlabs(
   userId: string,
   lotId: string,
