@@ -2,11 +2,13 @@ import { DEFAULT_PAGE_SIZE } from "@/lib/factory/data";
 import type { BlockPurchaseTableParams } from "@/types/block-purchases";
 import type { DressingTableParams } from "@/types/dressing";
 import type { LotTableParams } from "@/types/lots";
+import type { ProcessingTableParams } from "@/types/processing";
 import type { ReceiptTableParams } from "@/types/receipt";
 import type { TableFilters } from "@/types/record-table";
 import type { SaleBookingTableParams, SaleBookingTableSortKey } from "@/types/sale-bookings";
 import type { SaleSortDirection, SaleSortKey, SaleTableParams } from "@/types/sales";
 import type { SawingTableParams } from "@/types/sawing";
+import type { SlabTableParams } from "@/types/slabs";
 import type { TableSort } from "@/utils/table-sort";
 
 const ACTIVE_BOOKING_STATUSES = ["Booked", "Partially dispatched", "Awaiting approval"] as const;
@@ -169,6 +171,44 @@ export function saleTableParams(
     pageSize: filters.pageSize ?? DEFAULT_PAGE_SIZE,
     q,
     sort: sorted.key,
+    to: filters.to || null,
+  };
+}
+
+export function slabTableParams(filters: TableFilters, q: string): SlabTableParams {
+  return {
+    facets: {
+      colour: filters.facets?.colour ?? [],
+      quarry: filters.facets?.quarry ?? [],
+      stage: filters.facets?.stage ?? [],
+      status: filters.status === "all" ? [] : [filters.status],
+    },
+    from: filters.from || null,
+    heightMax: filters.heightMax ?? "",
+    heightMin: filters.heightMin ?? "",
+    lengthMax: filters.lengthMax ?? "",
+    lengthMin: filters.lengthMin ?? "",
+    page: filters.page,
+    pageSize: filters.pageSize ?? DEFAULT_PAGE_SIZE,
+    q,
+    to: filters.to || null,
+  };
+}
+
+export function processingTableParams(filters: TableFilters, q: string): ProcessingTableParams {
+  return {
+    facets: {
+      colour: filters.facets?.colour ?? [],
+      consumable: filters.facets?.consumable ?? [],
+      hasScrap: filters.facets?.hasScrap ?? [],
+      machine: filters.facets?.machine ?? [],
+      quarry: filters.facets?.quarry ?? [],
+      stage: filters.facets?.stage ?? [],
+    },
+    from: filters.from || null,
+    page: filters.page,
+    pageSize: filters.pageSize ?? DEFAULT_PAGE_SIZE,
+    q,
     to: filters.to || null,
   };
 }

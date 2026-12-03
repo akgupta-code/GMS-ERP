@@ -41,6 +41,8 @@ export interface TraceNodeRecord {
 }
 
 export interface TraceNode {
+  /** The processing entry a grouped processing node's details sheet opens; absent or null otherwise. */
+  detailRecord?: TraceNodeRecord | null;
   id: string;
   kind: TraceNodeKind;
   metrics: TraceMetric[];

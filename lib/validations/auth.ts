@@ -5,7 +5,12 @@ export const signInSchema = z.object({
   password: z.string().min(1),
 });
 
-export const passwordUpdateSchema = z.object({
+export const passwordChangeSchema = z.object({
+  currentPassword: z.string().min(1).max(128),
+  password: z.string().min(12).max(128),
+});
+
+export const passwordResetSchema = z.object({
   password: z.string().min(12).max(128),
 });
 

@@ -10,7 +10,6 @@ import {
   useState,
 } from "react";
 import { useRole } from "@/components/providers/role-provider";
-import { useSessionUserId } from "@/components/providers/session-user-provider";
 import { useDraftMasters } from "@/hooks/use-draft-masters";
 import { useFormDraftState } from "@/hooks/use-form-draft-state";
 import { useQuarryColourLookup } from "@/hooks/use-quarry-colour-lookup";
@@ -44,7 +43,7 @@ import { prepareSaleMeasurements } from "@/lib/sales/sale-measurements";
 import { getSectionFields, prepareSectionDraft } from "@/lib/shell/access";
 import type { FactoryOperationFormInput } from "@/types/factory-form";
 import type { FactoryFormContext } from "@/types/factory-form-context";
-import type { LotImage } from "@/types/lot-image";
+import type { DraftLotImage } from "@/types/lot-image";
 import type { ProcessingStart } from "@/types/production-reports";
 import { cloneData } from "@/utils/clone-data";
 import { roundTo } from "@/utils/exact-decimal";
@@ -210,7 +209,6 @@ function createOperationFormDraft({
 
 export function useFactoryOperationForm(input: FactoryOperationFormInput) {
   const { context, section, initialDraft, onSave } = input;
-  const userId = useSessionUserId();
   const { records } = context;
   const { role } = useRole();
   // Frozen at mount: a create sets this while its next reference may still be unknown, either
@@ -321,7 +319,7 @@ export function useFactoryOperationForm(input: FactoryOperationFormInput) {
     [updateValue]
   );
   const updateLotImages = useCallback(
-    (change: (images: LotImage[]) => LotImage[]) => {
+    (change: (images: DraftLotImage[]) => DraftLotImage[]) => {
       setDraft((current) => ({ ...current, lotImages: change(current.lotImages ?? []) }));
       setError(null);
     },

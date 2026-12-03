@@ -62,10 +62,9 @@ export async function GET(request: Request, { params }: LotImagesRouteContext) {
   }
 
   const rows = data as unknown as LotImageReadRow[];
-  const storedPaths = rows.flatMap((row) => (row.storage_path === null ? [] : [row.storage_path]));
   let signedUrls: Map<string, string>;
   try {
-    signedUrls = await signLotImagePaths(storedPaths);
+    signedUrls = await signLotImagePaths(rows.map((row) => row.storage_path));
   } catch (cause) {
     logDatabaseError({
       error: { message: cause instanceof Error ? cause.message : "signing failed" },

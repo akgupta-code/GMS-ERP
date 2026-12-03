@@ -3,7 +3,6 @@
 import { type MouseEvent, useCallback, useMemo } from "react";
 import { useRole } from "@/components/providers/role-provider";
 import { useSessionUserId } from "@/components/providers/session-user-provider";
-import { getProcessingStageNumber } from "@/components/shared/processing-stage-flow";
 import { RecordStatusBadge } from "@/components/shared/record-status-badge";
 import { SlabReferenceList } from "@/components/shared/slab-reference-list";
 import { Table, TableRow } from "@/components/tables/shared/customizable-table";
@@ -14,7 +13,6 @@ import { RecordTableControls } from "@/components/tables/shared/record-table-con
 import { TablePagination } from "@/components/tables/shared/table-pagination";
 import { Button } from "@/components/ui/button";
 import { TableBody, TableCaption, TableCell, TableHead, TableHeader } from "@/components/ui/table";
-import { PROCESSING_STAGES } from "@/constants/consumables";
 import {
   RECORD_TABLE_COLUMN_LABELS,
   RECORD_TABLE_DEFAULT_HIDDEN,
@@ -22,75 +20,30 @@ import {
 import { RECORD_SECTION_CONFIG } from "@/constants/record-sections";
 import { useServerTableState } from "@/hooks/use-server-table-state";
 import {
-  DEFAULT_PAGE_SIZE,
   type FactoryRecord,
   formatFactoryRecordDate,
   formatFactoryRecordDateFull,
 } from "@/lib/factory/data";
 import { formatFactoryCode } from "@/lib/factory/factory-codes";
 import { money } from "@/lib/factory/factory-operations";
-import { processingPreview } from "@/lib/factory/processing-detail-view";
+import { type ProcessingRecord, processingRecord } from "@/lib/factory/record-mappers";
+import { processingTableParams } from "@/lib/factory/record-table-params";
 import { type AccessRole, getSectionColumns } from "@/lib/shell/access";
 import { cn } from "@/lib/utils";
 import { useProcessingFilterOptions } from "@/queries/processing/use-processing-filter-options";
 import { useProcessingTable } from "@/queries/processing/use-processing-table";
-import type {
-  ProcessingFilterOptions,
-  ProcessingTableParams,
-  ProcessingTableRow,
-} from "@/types/processing";
-import type {
-  RecordTableControlsInput,
-  RecordTableInput,
-  TableFilters,
-} from "@/types/record-table";
+import type { ProcessingFilterOptions, ProcessingTableRow } from "@/types/processing";
+import type { RecordTableControlsInput, RecordTableInput } from "@/types/record-table";
 import { errorMessage } from "@/utils/error-message";
 import { isNumericRecordTableColumn, isTableLoading } from "@/utils/record-table";
 
 const CELL_SPACING = "py-2.5";
 const EMPTY_ROWS: ProcessingTableRow[] = [];
 
-interface ProcessingRecord extends FactoryRecord {
-  /** The server-computed cells this row renders, including its block grouping key. */
-  row: ProcessingTableRow;
-}
-
 interface ProcessingTableGroup {
   id: string;
   label: string;
   records: ProcessingRecord[];
-}
-
-function processingRecord(row: ProcessingTableRow): ProcessingRecord {
-  return {
-    date: row.startedAt.slice(0, 10),
-    id: row.id,
-    material: row.colourName,
-    operation: {
-      id: row.id,
-      lines: [],
-      selectedIds: row.selectedCodes,
-      values: { machine: row.machineName, stage: row.stage, started: row.startedAt },
-    },
-    party: row.stage,
-    quantity: String(row.selectedCodes.length),
-    related: row.selectedCodes.join(", "),
-    row,
-    // What the row's actions, phone-list line and details sheet read: a processing entry is
-    // editable by both roles and its context line is the stage, so neither needs the provider's
-    // record set. The preview belongs to this entry, whichever block group paints the row.
-    rowData: {
-      capabilities: { canDelete: row.canDelete, canEdit: true },
-      detailPreview: processingPreview(row),
-      summary: {
-        kind: "text",
-        text: row.stage
-          ? `Stage ${getProcessingStageNumber(row.stage)} of ${PROCESSING_STAGES.length} · ${row.stage}`
-          : "",
-      },
-      target: { id: row.processingId, version: row.version },
-    },
-  };
 }
 
 /**
@@ -109,24 +62,6 @@ function blockGroups(records: ProcessingRecord[]): ProcessingTableGroup[] {
     }
   }
   return [...groups.values()];
-}
-
-function processingParams(filters: TableFilters, q: string): ProcessingTableParams {
-  return {
-    facets: {
-      colour: filters.facets?.colour ?? [],
-      consumable: filters.facets?.consumable ?? [],
-      hasScrap: filters.facets?.hasScrap ?? [],
-      machine: filters.facets?.machine ?? [],
-      quarry: filters.facets?.quarry ?? [],
-      stage: filters.facets?.stage ?? [],
-    },
-    from: filters.from || null,
-    page: filters.page,
-    pageSize: filters.pageSize ?? DEFAULT_PAGE_SIZE,
-    q,
-    to: filters.to || null,
-  };
 }
 
 /** The facet values the filter sheet lists, from the server's unfiltered option set. */
@@ -317,7 +252,7 @@ export function ProcessingTable(props: ProcessingTableProps) {
   const optionsQuery = useProcessingFilterOptions(userId);
   const tableQuery = useProcessingTable(
     userId,
-    processingParams(props.filters, props.filters.search.trim())
+    processingTableParams(props.filters, props.filters.search.trim())
   );
   const tableLoading = isTableLoading(tableQuery) || optionsQuery.isPending;
   const state = useServerTableState({

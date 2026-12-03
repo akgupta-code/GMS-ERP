@@ -98,8 +98,20 @@ export async function bootstrapAdmin(input: {
   return { ok: response.ok };
 }
 
-export async function updatePassword(input: { password: string }): Promise<AuthCommandResult> {
+export async function changePassword(input: {
+  currentPassword: string;
+  password: string;
+}): Promise<void> {
   const response = await fetch("/api/auth/password", {
+    body: JSON.stringify(input),
+    headers: { "content-type": "application/json" },
+    method: "POST",
+  });
+  if (!response.ok) throw await readError(response);
+}
+
+export async function resetPassword(input: { password: string }): Promise<AuthCommandResult> {
+  const response = await fetch("/api/auth/password/reset", {
     body: JSON.stringify(input),
     headers: { "content-type": "application/json" },
     method: "POST",

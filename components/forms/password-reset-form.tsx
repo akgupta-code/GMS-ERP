@@ -8,16 +8,17 @@ import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field
 import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp";
 import { TOTP_CODE_PATTERN } from "@/constants/auth";
 import { createBrowserSupabaseClient } from "@/lib/supabase/client";
-import { useUpdatePassword } from "@/queries/auth/use-update-password";
+import { useResetPassword } from "@/queries/auth/use-reset-password";
 
-interface PasswordUpdateFormProps {
+interface PasswordResetFormProps {
   aal2: boolean;
   requiresMfa: boolean;
 }
 
-export function PasswordUpdateForm({ aal2, requiresMfa }: PasswordUpdateFormProps) {
+/** Sets a new password from a reset link. It never asks for the current password; the change form does. */
+export function PasswordResetForm({ aal2, requiresMfa }: PasswordResetFormProps) {
   const router = useRouter();
-  const passwordUpdate = useUpdatePassword();
+  const passwordReset = useResetPassword();
   const [supabase] = useState(createBrowserSupabaseClient);
   const [password, setPassword] = useState("");
   const [factorId, setFactorId] = useState("");
@@ -26,8 +27,8 @@ export function PasswordUpdateForm({ aal2, requiresMfa }: PasswordUpdateFormProp
   const [error, setError] = useState("");
   const [pending, startTransition] = useTransition();
 
-  const updatePassword = useCallback(async () => {
-    const result = await passwordUpdate.mutateAsync({ password });
+  const submitReset = useCallback(async () => {
+    const result = await passwordReset.mutateAsync({ password });
     if (!result.ok) {
       setError("Password could not be updated. Verify your authenticator and try again.");
       return;
@@ -35,7 +36,7 @@ export function PasswordUpdateForm({ aal2, requiresMfa }: PasswordUpdateFormProp
     await supabase.auth.signOut();
     router.replace("/login");
     router.refresh();
-  }, [password, passwordUpdate, router, supabase]);
+  }, [password, passwordReset, router, supabase]);
 
   const beginMfaChallenge = useCallback(() => {
     setError("");
@@ -81,13 +82,13 @@ export function PasswordUpdateForm({ aal2, requiresMfa }: PasswordUpdateFormProp
             setError("That code didn’t match. Try again.");
             return;
           }
-          await updatePassword();
+          await submitReset();
         });
         return;
       }
-      startTransition(updatePassword);
+      startTransition(submitReset);
     },
-    [aal2, challengeId, code, factorId, password, requiresMfa, supabase, updatePassword]
+    [aal2, challengeId, code, factorId, password, requiresMfa, supabase, submitReset]
   );
 
   const changePassword = useCallback((event: ChangeEvent<HTMLInputElement>) => {

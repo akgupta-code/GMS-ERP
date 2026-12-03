@@ -9,29 +9,44 @@ import {
   bookingRecord,
   dressingRecord,
   lotRecord,
+  processingRecord,
   receiptRecord,
   saleRecord,
   sawingRecord,
+  slabRecord,
 } from "@/lib/factory/record-mappers";
 import {
   blockPurchaseTableParams,
   dressingTableParams,
   lotTableParams,
+  processingTableParams,
   receiptTableParams,
   saleBookingTableParams,
   saleTableParams,
   sawingTableParams,
+  slabTableParams,
 } from "@/lib/factory/record-table-params";
 import { useTableSettingsStore } from "@/lib/stores/table-settings-store";
 import { useDressingTable } from "@/queries/dressing/use-dressing-table";
 import { useLotTable } from "@/queries/lots/use-lot-table";
+import { useProcessingTable } from "@/queries/processing/use-processing-table";
 import { useBlockPurchaseTable } from "@/queries/purchases/use-block-purchase-table";
 import { useReceiptTable } from "@/queries/receipts/use-receipt-table";
 import { useSaleBookingTable } from "@/queries/sale-bookings/use-sale-booking-table";
 import { useSaleTable } from "@/queries/sales/use-sale-table";
 import { useSawingTable } from "@/queries/sawing/use-sawing-table";
+import { useSlabTable } from "@/queries/slabs/use-slab-table";
 
-export type TraceRowKind = "block" | "receipt" | "dressing" | "sawing" | "lot" | "booking" | "sale";
+export type TraceRowKind =
+  | "block"
+  | "receipt"
+  | "dressing"
+  | "sawing"
+  | "lot"
+  | "booking"
+  | "sale"
+  | "slab"
+  | "processing";
 
 /**
  * The module table row a trace node's record comes from, read by the same table hook and key the
@@ -64,6 +79,12 @@ export function useTraceRecordRow(kind: TraceRowKind, code: string) {
     kind === "booking"
   );
   const sale = useSaleTable(userId, saleTableParams(filters, code, null), kind === "sale");
+  const slab = useSlabTable(userId, slabTableParams(filters, code), kind === "slab");
+  const processing = useProcessingTable(
+    userId,
+    processingTableParams(filters, code),
+    kind === "processing"
+  );
 
   switch (kind) {
     case "block": {
@@ -93,6 +114,14 @@ export function useTraceRecordRow(kind: TraceRowKind, code: string) {
     case "sale": {
       const row = sale.data?.rows.find((item) => item.id === code);
       return row ? saleRecord(row) : undefined;
+    }
+    case "slab": {
+      const row = slab.data?.rows.find((item) => item.id === code);
+      return row ? slabRecord(row) : undefined;
+    }
+    case "processing": {
+      const row = processing.data?.rows.find((item) => item.id === code);
+      return row ? processingRecord(row) : undefined;
     }
     default:
       return;

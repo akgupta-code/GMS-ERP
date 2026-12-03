@@ -15,61 +15,23 @@ import { TableBody, TableCaption, TableCell, TableHead, TableHeader } from "@/co
 import { RECORD_SECTION_CONFIG } from "@/constants/record-sections";
 import { useServerTableState } from "@/hooks/use-server-table-state";
 import {
-  DEFAULT_PAGE_SIZE,
   type FactoryRecord,
   formatFactoryRecordDate,
   formatFactoryRecordDateFull,
-  type RecordStatus,
 } from "@/lib/factory/data";
 import { formatFactoryCode, formatFactoryCodeList } from "@/lib/factory/factory-codes";
 import { decimal, money, slabArea } from "@/lib/factory/factory-operations";
-import { slabPreview } from "@/lib/factory/slab-detail-view";
+import { type SlabRecord, slabRecord } from "@/lib/factory/record-mappers";
+import { slabTableParams } from "@/lib/factory/record-table-params";
 import { slabDimensionText } from "@/lib/factory/slab-dimensions";
 import { type AccessRole, getSectionColumns } from "@/lib/shell/access";
 import { cn } from "@/lib/utils";
 import { useSlabFilterOptions } from "@/queries/slabs/use-slab-filter-options";
 import { useSlabTable } from "@/queries/slabs/use-slab-table";
 import type { RecordTableControlsInput, TableFilters } from "@/types/record-table";
-import type { SlabFilterOptions, SlabTableParams, SlabTableRow } from "@/types/slabs";
+import type { SlabFilterOptions, SlabTableRow } from "@/types/slabs";
 import { errorMessage } from "@/utils/error-message";
 import { isNumericRecordTableColumn, isTableLoading } from "@/utils/record-table";
-
-interface SlabRecord extends FactoryRecord {
-  /** The server-computed cells this row renders. */
-  row: SlabTableRow;
-}
-
-function slabRecord(row: SlabTableRow): SlabRecord {
-  return {
-    date: row.createdOn,
-    id: row.id,
-    material: row.colourName,
-    operation: {
-      id: row.id,
-      lines: [],
-      selectedIds: [],
-      values: {
-        ...(row.cost === null ? {} : { cost: row.cost }),
-        dimensionUnit: "in",
-        length: row.length,
-        piece: row.pieceCode,
-        quarry: row.quarryName,
-        stage: row.stage,
-        width: row.height,
-        ...(row.lotCode === null ? {} : { lot: row.lotCode }),
-      },
-    },
-    // An allocation stamps a lot's members with the lot's (empty) party; the rest stay output.
-    party: row.lotCode === null ? "Sawing output" : "",
-    quantity: "1",
-    related: row.jobCode,
-    row,
-    // The phone list paints `Reserved` from the server row's own held flag, as the registry does.
-    // The sheet's first paint comes from this row too; it never enters the query cache.
-    rowData: { capabilities: { reserved: row.reserved }, detailPreview: slabPreview(row) },
-    status: row.status as RecordStatus,
-  };
-}
 
 /** The column cells `slabSummary` shows, from the row's own dimensions and frozen cost. */
 function slabCells(row: SlabTableRow): Map<string, string> {
@@ -82,26 +44,6 @@ function slabCells(row: SlabTableRow): Map<string, string> {
     ["Area", `${decimal(slabArea(values))} sq. ft.`],
     ["Accumulated cost", money(Number.isFinite(cost) ? cost : 0)],
   ]);
-}
-
-function slabParams(filters: TableFilters, q: string): SlabTableParams {
-  return {
-    facets: {
-      colour: filters.facets?.colour ?? [],
-      quarry: filters.facets?.quarry ?? [],
-      stage: filters.facets?.stage ?? [],
-      status: filters.status === "all" ? [] : [filters.status],
-    },
-    from: filters.from || null,
-    heightMax: filters.heightMax ?? "",
-    heightMin: filters.heightMin ?? "",
-    lengthMax: filters.lengthMax ?? "",
-    lengthMin: filters.lengthMin ?? "",
-    page: filters.page,
-    pageSize: filters.pageSize ?? DEFAULT_PAGE_SIZE,
-    q,
-    to: filters.to || null,
-  };
 }
 
 /** The facet values the filter sheet lists, from the server's unfiltered option set. */
@@ -225,7 +167,7 @@ export function SlabRegisterTable(props: SlabRegisterTableProps) {
   const config = RECORD_SECTION_CONFIG.slabs;
   const { filters } = props;
   const optionsQuery = useSlabFilterOptions(userId);
-  const tableQuery = useSlabTable(userId, slabParams(filters, filters.search.trim()));
+  const tableQuery = useSlabTable(userId, slabTableParams(filters, filters.search.trim()));
   const tableLoading = isTableLoading(tableQuery) || optionsQuery.isPending;
   const table = useServerTableState({
     config,

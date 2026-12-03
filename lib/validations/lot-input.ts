@@ -9,19 +9,15 @@ import { LOT_IMAGE_PATH_PATTERN } from "@/constants/lot-images";
 // derives it.
 const uuid = z.string().regex(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i);
 
-// `id` is accepted and dropped by the write, which replaces the whole set by position. A stored
-// image names its Storage object; a legacy image still carries its data URL until it is backfilled.
-const image = z
-  .strictObject({
-    id: z.string().optional(),
-    name: z.string(),
-    note: z.string(),
-    src: z.string().optional(),
-    storagePath: z.string().regex(LOT_IMAGE_PATH_PATTERN).optional(),
-  })
-  .refine((item) => (item.src === undefined) !== (item.storagePath === undefined), {
-    message: "Each image must be stored or carry its data.",
-  });
+// `id` is accepted and dropped by the write, which replaces the whole set by position. Every image
+// names its Storage object. `src` is no longer a field: an absent or null value is ignored.
+const image = z.strictObject({
+  id: z.string().optional(),
+  name: z.string(),
+  note: z.string(),
+  src: z.null().optional(),
+  storagePath: z.string().regex(LOT_IMAGE_PATH_PATTERN),
+});
 
 const payload = {
   images: z.array(image).default([]),

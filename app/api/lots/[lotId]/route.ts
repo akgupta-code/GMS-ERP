@@ -102,11 +102,7 @@ export async function PATCH(request: Request, { params }: LotRouteContext) {
     return noStore(createErrorResponse("DATABASE_ERROR", "Lot could not be saved.", 500));
   }
 
-  const keptPaths = new Set(
-    parsed.data.images.flatMap((image) =>
-      image.storagePath === undefined ? [] : [image.storagePath]
-    )
-  );
+  const keptPaths = new Set(parsed.data.images.map((image) => image.storagePath));
   const droppedPaths = (storedBefore as string[]).filter((path) => !keptPaths.has(path));
   const removal = await removeLotImageObjects(droppedPaths);
   if (removal) {

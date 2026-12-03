@@ -71,7 +71,7 @@ import { purchaseBilledQuantitySchema, purchaseFieldSchema } from "@/lib/validat
 import { sawingCutAxisSchema } from "@/lib/validations/sawing";
 import type { ContractorProductionAdmission } from "@/types/contractor";
 import type { FactoryFormContext } from "@/types/factory-form-context";
-import type { LotImage } from "@/types/lot-image";
+import type { DraftLotImage } from "@/types/lot-image";
 import type { SaleBooking } from "@/types/sale-booking";
 import type { SlabScrapEntry } from "@/types/slab-scrap";
 import { formatDisplayDateTime } from "@/utils/format-date";
@@ -106,7 +106,7 @@ export interface FactoryDraft {
   labels?: Record<string, string>;
   lines: FactoryLine[];
   lotIds?: string[];
-  lotImages?: LotImage[];
+  lotImages?: DraftLotImage[];
   lotPrices?: Record<string, string>;
   measurements?: Partial<{ length: string; thickness: string; width: string }>;
   /** Highest assigned output sequence, retained even when an unused output is removed. */

@@ -2,9 +2,20 @@ export interface LotImage {
   id: string;
   name: string;
   note: string;
-  /** A data URL for a legacy image, or a short-lived signed URL for a stored one. */
+  /** A short-lived signed URL for the stored object. */
   src: string;
-  /** The Storage object once stored; absent while a legacy image still holds its data URL. */
+  storagePath: string;
+}
+
+/**
+ * A lot image as a draft holds it. A draft keeps the Storage path only; `src` is the signed link
+ * shown for this session and is dropped before the draft is saved.
+ */
+export interface DraftLotImage {
+  id: string;
+  name: string;
+  note: string;
+  src?: string;
   storagePath?: string;
 }
 

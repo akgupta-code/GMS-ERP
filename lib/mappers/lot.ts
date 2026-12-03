@@ -65,8 +65,7 @@ export interface LotImageReadRow {
   name: string;
   note: string;
   position: number;
-  src: string | null;
-  storage_path: string | null;
+  storage_path: string;
 }
 
 interface LotTableGroupRow {
@@ -143,11 +142,12 @@ export function mapLotCompactSlabs(rows: LotCompactSlabRow[]): FactoryRecord[] {
  */
 export function lotToPayload(input: LotCreateInput | LotUpdateInput) {
   return {
-    images: input.images.map((item) =>
-      item.storagePath === undefined
-        ? { id: item.id, name: item.name, note: item.note, src: item.src }
-        : { id: item.id, name: item.name, note: item.note, storage_path: item.storagePath }
-    ),
+    images: input.images.map((item) => ({
+      id: item.id,
+      name: item.name,
+      note: item.note,
+      storage_path: item.storagePath,
+    })),
     name: input.name,
     notes: input.notes,
     quoted_price: input.quotedPrice ?? null,
@@ -230,24 +230,18 @@ export function mapLotTableRows(rows: LotTableReadRow[]): LotTableRow[] {
   }));
 }
 
-/**
- * A stored image is shown through its signed URL, and a legacy image through the data URL it still
- * holds. The read is ordered by `position`, so the stored order is kept.
- */
+/** Each image is shown through its signed URL. The read is ordered by `position`, so the stored order is kept. */
 export function lotImagesFromRows(
   rows: LotImageReadRow[],
   signedUrls: ReadonlyMap<string, string>
 ): LotImage[] {
-  return rows.map((row): LotImage => {
-    if (row.storage_path === null) {
-      return { id: row.image_id, name: row.name, note: row.note, src: row.src ?? "" };
-    }
-    return {
+  return rows.map(
+    (row): LotImage => ({
       id: row.image_id,
       name: row.name,
       note: row.note,
       src: signedUrls.get(row.storage_path) ?? "",
       storagePath: row.storage_path,
-    };
-  });
+    })
+  );
 }

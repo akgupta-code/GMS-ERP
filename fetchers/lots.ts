@@ -79,6 +79,21 @@ export function fetchLotImages(
   });
 }
 
+/** Signed links for a draft's stored images, keyed by storage path. */
+export function fetchLotImageLinks(
+  userId: string,
+  storagePaths: readonly string[],
+  signal?: AbortSignal
+): Promise<Record<string, string>> {
+  return fetchClient("/api/lot-images/links", {
+    body: JSON.stringify({ storagePaths }),
+    cache: "no-store",
+    headers: { "X-Expected-User-Id": userId },
+    method: "POST",
+    signal,
+  });
+}
+
 /** Stores one compressed image; the lot save then names the returned path. */
 export function uploadLotImage(userId: string, image: Blob): Promise<LotImageUpload> {
   return fetchClient("/api/lot-images", {

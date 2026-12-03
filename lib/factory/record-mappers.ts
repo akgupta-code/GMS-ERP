@@ -1,3 +1,4 @@
+import { PROCESSING_STAGES, type ProcessingStage } from "@/constants/consumables";
 import { blockPurchasePreview } from "@/lib/factory/block-purchase-detail-view";
 import type { FactoryRecord, RecordStatus } from "@/lib/factory/data";
 import { dressingPreview } from "@/lib/factory/dressing-detail-view";
@@ -11,19 +12,23 @@ import {
   receivedVolumeText,
 } from "@/lib/factory/factory-operations";
 import { lotPreview } from "@/lib/factory/lot-detail-view";
+import { processingPreview } from "@/lib/factory/processing-detail-view";
 import { receiptPreview } from "@/lib/factory/receipt-detail-view";
 import { saleBookingPreview } from "@/lib/factory/sale-booking-detail-view";
 import { salePreview } from "@/lib/factory/sale-detail-view";
 import { sawingPreview } from "@/lib/factory/sawing-detail-view";
+import { slabPreview } from "@/lib/factory/slab-detail-view";
 import { type AccessRole, canDeleteRecord, canEditSection } from "@/lib/shell/access";
 import type { BlockPurchaseTableRow } from "@/types/block-purchases";
 import type { DressingTableRow } from "@/types/dressing";
 import type { LotTableRow } from "@/types/lots";
+import type { ProcessingTableRow } from "@/types/processing";
 import type { ReceiptTableRow } from "@/types/receipt";
 import type { RecordRowData, RecordRowMobileSummary } from "@/types/record-rows";
 import type { SaleBookingTableRow } from "@/types/sale-bookings";
 import type { SaleTableRow } from "@/types/sales";
 import type { SawingTableRow } from "@/types/sawing";
+import type { SlabTableRow } from "@/types/slabs";
 
 export interface BlockPurchaseRecord extends FactoryRecord {
   /** The server-computed cells this row renders, including its purchase grouping. */
@@ -38,6 +43,16 @@ export interface SawingRecord extends FactoryRecord {
 export interface SaleBookingRecord extends FactoryRecord {
   /** The server-computed cells this row renders. */
   row: SaleBookingTableRow;
+}
+
+export interface SlabRecord extends FactoryRecord {
+  /** The server-computed cells this row renders. */
+  row: SlabTableRow;
+}
+
+export interface ProcessingRecord extends FactoryRecord {
+  /** The server-computed cells this row renders, including its block grouping key. */
+  row: ProcessingTableRow;
 }
 
 /**
@@ -293,5 +308,69 @@ export function saleRecord(row: SaleTableRow): FactoryRecord {
     related: row.lotCodes.join(", "),
     rowData: saleRowData(row),
     status: "Sold",
+  };
+}
+
+export function slabRecord(row: SlabTableRow): SlabRecord {
+  return {
+    date: row.createdOn,
+    id: row.id,
+    material: row.colourName,
+    operation: {
+      id: row.id,
+      lines: [],
+      selectedIds: [],
+      values: {
+        ...(row.cost === null ? {} : { cost: row.cost }),
+        dimensionUnit: "in",
+        length: row.length,
+        piece: row.pieceCode,
+        quarry: row.quarryName,
+        stage: row.stage,
+        width: row.height,
+        ...(row.lotCode === null ? {} : { lot: row.lotCode }),
+      },
+    },
+    // An allocation stamps a lot's members with the lot's (empty) party; the rest stay output.
+    party: row.lotCode === null ? "Sawing output" : "",
+    quantity: "1",
+    related: row.jobCode,
+    row,
+    // The phone list paints `Reserved` from the server row's own held flag, as the registry does.
+    // The sheet's first paint comes from this row too; it never enters the query cache.
+    rowData: { capabilities: { reserved: row.reserved }, detailPreview: slabPreview(row) },
+    status: row.status as RecordStatus,
+  };
+}
+
+export function processingRecord(row: ProcessingTableRow): ProcessingRecord {
+  return {
+    date: row.startedAt.slice(0, 10),
+    id: row.id,
+    material: row.colourName,
+    operation: {
+      id: row.id,
+      lines: [],
+      selectedIds: row.selectedCodes,
+      values: { machine: row.machineName, stage: row.stage, started: row.startedAt },
+    },
+    party: row.stage,
+    quantity: String(row.selectedCodes.length),
+    related: row.selectedCodes.join(", "),
+    row,
+    // What the row's actions, phone-list line and details sheet read: a processing entry is
+    // editable by both roles and its context line is the stage, so neither needs the provider's
+    // record set. The preview belongs to this entry, whichever block group paints the row.
+    rowData: {
+      capabilities: { canDelete: row.canDelete, canEdit: true },
+      detailPreview: processingPreview(row),
+      summary: {
+        kind: "text",
+        text: row.stage
+          ? `Stage ${PROCESSING_STAGES.indexOf(row.stage as ProcessingStage) + 1} of ${PROCESSING_STAGES.length} · ${row.stage}`
+          : "",
+      },
+      target: { id: row.processingId, version: row.version },
+    },
   };
 }

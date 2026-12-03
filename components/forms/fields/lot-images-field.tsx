@@ -1,6 +1,6 @@
 "use client";
 
-import { ImagePlusIcon, Trash2Icon } from "lucide-react";
+import { ImageOffIcon, ImagePlusIcon, Trash2Icon } from "lucide-react";
 import Image from "next/image";
 import { type ChangeEvent, type MouseEvent, useCallback, useEffect, useRef, useState } from "react";
 import { useSessionUserId } from "@/components/providers/session-user-provider";
@@ -19,12 +19,13 @@ import {
 } from "@/constants/lot-images";
 import { uploadLotImage } from "@/fetchers/lots";
 import { createRecordId } from "@/lib/factory/create-record-id";
-import type { LotImage } from "@/types/lot-image";
+import { useLotImageLinks } from "@/queries/lots/use-lot-image-links";
+import type { DraftLotImage } from "@/types/lot-image";
 
 interface LotImagesFieldProps {
-  images: LotImage[];
+  images: DraftLotImage[];
   onBusyChange: (busy: boolean) => void;
-  onChange: (change: (images: LotImage[]) => LotImage[]) => void;
+  onChange: (change: (images: DraftLotImage[]) => DraftLotImage[]) => void;
 }
 
 /** Re-encodes the picked file as a JPEG within the size cap; the server stores the bytes. */
@@ -74,6 +75,12 @@ function prepareImage(file: File): Promise<Blob> {
   });
 }
 
+/** Shown while a stored image's link is read, or when the read failed. */
+function PreviewPlaceholder({ failed }: { failed: boolean }) {
+  if (failed) return <ImageOffIcon className="text-muted-foreground" />;
+  return <div className="size-full animate-pulse bg-muted" />;
+}
+
 export function LotImagesField({ images, onBusyChange, onChange }: LotImagesFieldProps) {
   const userId = useSessionUserId();
   const [error, setError] = useState<string | null>(null);
@@ -81,6 +88,12 @@ export function LotImagesField({ images, onBusyChange, onChange }: LotImagesFiel
   const inputRef = useRef<HTMLInputElement>(null);
   const mounted = useRef(true);
   const isMounted = useCallback(() => mounted.current, []);
+  const storagePaths = images.flatMap((image) =>
+    image.storagePath === undefined ? [] : [image.storagePath]
+  );
+  const links = useLotImageLinks(userId, storagePaths);
+  const previewSrc = (image: DraftLotImage) =>
+    image.storagePath === undefined ? undefined : (links.data?.[image.storagePath] ?? image.src);
   useEffect(() => {
     mounted.current = true;
     return () => {
@@ -177,50 +190,57 @@ export function LotImagesField({ images, onBusyChange, onChange }: LotImagesFiel
       {error ? <FieldError role="alert">{error}</FieldError> : null}
       {images.length > 0 ? (
         <ul className="grid gap-3 sm:grid-cols-2">
-          {images.map((image) => (
-            <li className="flex min-w-0 flex-col border bg-card" key={image.id}>
-              <div className="flex h-44 items-center justify-center overflow-hidden bg-muted/40 p-2">
-                <Image
-                  alt={image.name}
-                  className="h-full w-full object-contain"
-                  height={320}
-                  src={image.src}
-                  unoptimized
-                  width={480}
-                />
-              </div>
-              <div className="flex min-w-0 flex-col gap-3 p-3">
-                <div className="flex min-w-0 items-center justify-between gap-2">
-                  <span className="min-w-0 truncate font-medium text-sm" title={image.name}>
-                    {image.name}
-                  </span>
-                  <Button
-                    aria-label={`Remove ${image.name}`}
-                    data-image={image.id}
-                    onClick={removeImage}
-                    size="icon-sm"
-                    type="button"
-                    variant="ghost"
-                  >
-                    <Trash2Icon />
-                  </Button>
+          {images.map((image) => {
+            const src = previewSrc(image);
+            return (
+              <li className="flex min-w-0 flex-col border bg-card" key={image.id}>
+                <div className="flex h-44 items-center justify-center overflow-hidden bg-muted/40 p-2">
+                  {src === undefined ? (
+                    <PreviewPlaceholder failed={links.isError} />
+                  ) : (
+                    <Image
+                      alt={image.name}
+                      className="h-full w-full object-contain"
+                      height={320}
+                      src={src}
+                      unoptimized
+                      width={480}
+                    />
+                  )}
                 </div>
-                <Field>
-                  <FieldLabel htmlFor={`lot-image-note-${image.id}`}>
-                    Image note (optional)
-                  </FieldLabel>
-                  <Textarea
-                    data-image={image.id}
-                    id={`lot-image-note-${image.id}`}
-                    maxLength={FACTORY_NOTES_MAX_LENGTH}
-                    onChange={updateNote}
-                    rows={2}
-                    value={image.note}
-                  />
-                </Field>
-              </div>
-            </li>
-          ))}
+                <div className="flex min-w-0 flex-col gap-3 p-3">
+                  <div className="flex min-w-0 items-center justify-between gap-2">
+                    <span className="min-w-0 truncate font-medium text-sm" title={image.name}>
+                      {image.name}
+                    </span>
+                    <Button
+                      aria-label={`Remove ${image.name}`}
+                      data-image={image.id}
+                      onClick={removeImage}
+                      size="icon-sm"
+                      type="button"
+                      variant="ghost"
+                    >
+                      <Trash2Icon />
+                    </Button>
+                  </div>
+                  <Field>
+                    <FieldLabel htmlFor={`lot-image-note-${image.id}`}>
+                      Image note (optional)
+                    </FieldLabel>
+                    <Textarea
+                      data-image={image.id}
+                      id={`lot-image-note-${image.id}`}
+                      maxLength={FACTORY_NOTES_MAX_LENGTH}
+                      onChange={updateNote}
+                      rows={2}
+                      value={image.note}
+                    />
+                  </Field>
+                </div>
+              </li>
+            );
+          })}
         </ul>
       ) : null}
     </Field>

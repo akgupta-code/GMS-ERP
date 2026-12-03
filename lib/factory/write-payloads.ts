@@ -4,7 +4,7 @@ import type { FactoryDraft } from "@/lib/factory/factory-operations";
 import type { ScrapRecordInput } from "@/lib/validations/scrap-input";
 import type { FactoryWriteIds, FactoryWriteTarget } from "@/types/factory-edit-record";
 import type { SlabScrapRecordInput } from "@/types/factory-writes";
-import type { LotImage } from "@/types/lot-image";
+import type { DraftLotImage } from "@/types/lot-image";
 
 /** A draft that never touched a field has no entry for it. */
 export function draftText(values: Record<string, string>, key: string): string {
@@ -140,10 +140,9 @@ export function processingSaveBase(draft: FactoryDraft) {
 }
 
 /** A stored image travels as its path; its signed URL is for display and is never saved. */
-function lotImagePayload(image: LotImage) {
-  if (image.storagePath === undefined) {
-    return { id: image.id, name: image.name, note: image.note, src: image.src };
-  }
+function lotImagePayload(image: DraftLotImage) {
+  if (image.storagePath === undefined)
+    throw new Error("An image is missing its data. Add it again.");
   return { id: image.id, name: image.name, note: image.note, storagePath: image.storagePath };
 }
 

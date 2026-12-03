@@ -4,6 +4,7 @@ import { PlusIcon } from "lucide-react";
 import { useCallback, useState } from "react";
 import { TeamAccessPanel } from "@/app/settings/team/components/team-access-panel";
 import { MfaSettingsForm } from "@/components/forms/mfa-settings-form";
+import { PasswordChangeForm } from "@/components/forms/password-change-form";
 import { PushNotificationsSettings } from "@/components/forms/push-notifications-settings";
 import { CreateInviteDialog } from "@/components/modals/create-invite-dialog";
 import { ModuleCard } from "@/components/shared/module-card";
@@ -55,6 +56,9 @@ export function SettingsView({ currentUserId, email, hasTotp, role }: SettingsVi
             </dl>
           </ModuleCard>
           <MfaSettingsForm embedded hasTotp={hasTotp} role={role} />
+          <ModuleCard title="Password">
+            <PasswordChangeForm />
+          </ModuleCard>
           {role === "admin" && env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ? (
             <PushNotificationsSettings />
           ) : null}

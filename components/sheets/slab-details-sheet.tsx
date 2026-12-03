@@ -1,6 +1,7 @@
 "use client";
 
 import { PencilIcon } from "lucide-react";
+import type { ReactNode } from "react";
 import { useRole } from "@/components/providers/role-provider";
 import { useSessionUserId } from "@/components/providers/session-user-provider";
 import { RecordOperationLines } from "@/components/shared/record-operation-lines";
@@ -28,14 +29,24 @@ import {
 import { useSlabDetail } from "@/queries/slabs/use-slab-detail";
 import type { RecordDetailsInput } from "@/types/record-details";
 
-interface SlabDetailsProps extends Omit<RecordDetailsInput, "section"> {}
+interface SlabDetailsProps extends Omit<RecordDetailsInput, "section" | "onEdit"> {
+  extraActions?: ReactNode;
+  onEdit?: () => void;
+  readOnly?: boolean;
+}
 
 /** A line the sheet keeps out: waiting on the detail read, or known to print nothing. */
 function visible([, value]: DetailRow): boolean {
   return value === undefined || (value.trim() !== "" && value !== "—");
 }
 
-function SlabDetails({ record, reference, onEdit }: SlabDetailsProps) {
+function SlabDetails({
+  extraActions,
+  onEdit,
+  readOnly = false,
+  record,
+  reference,
+}: SlabDetailsProps) {
   const { role } = useRole();
   const master = useDraftMasters("slabs", record?.operation);
   const userId = useSessionUserId();
@@ -59,9 +70,10 @@ function SlabDetails({ record, reference, onEdit }: SlabDetailsProps) {
   const yieldRows: DetailRow[] = [["Dimensional wastage", view.dimensionalWastage]];
   const otherRows: DetailRow[] = [["Slab thickness (mm)", view.thickness]];
   const hasOverview = view.dimensions !== "—" || overviewRows.length > 0;
-  const canEdit = record
-    ? resolveRecordRowFlags({ record, role, section: "slabs" }).canEdit
-    : false;
+  const canEdit =
+    !readOnly && onEdit !== undefined && record
+      ? resolveRecordRowFlags({ record, role, section: "slabs" }).canEdit
+      : false;
 
   return (
     <div className="erp-record-details flex flex-col gap-6">
@@ -117,28 +129,41 @@ function SlabDetails({ record, reference, onEdit }: SlabDetailsProps) {
           />
         ) : null}
       </div>
-      <div className="erp-record-details-footer">
+      <div className="erp-record-details-footer flex flex-wrap gap-2">
         {canEdit ? (
           <Button className="w-fit" onClick={onEdit} size="sm" variant="outline">
             <PencilIcon data-icon="inline-start" />
             Edit record
           </Button>
         ) : null}
+        {extraActions}
       </div>
     </div>
   );
 }
 
-interface SlabDetailsSheetProps extends Omit<RecordDetailsInput, "section"> {}
+interface SlabDetailsSheetProps extends SlabDetailsProps {}
 
-export function SlabDetailsSheet({ record, reference, onEdit }: SlabDetailsSheetProps) {
+export function SlabDetailsSheet({
+  extraActions,
+  onEdit,
+  readOnly,
+  record,
+  reference,
+}: SlabDetailsSheetProps) {
   return (
     <SheetContent className="erp-mobile-overlay erp-details-sheet">
       <SheetHeader>
         <SheetTitle>{sectionConfig.slabs.singular} details</SheetTitle>
       </SheetHeader>
       <div className="erp-details-content min-h-0 flex-1 overflow-y-auto p-5">
-        <SlabDetails onEdit={onEdit} record={record} reference={reference} />
+        <SlabDetails
+          extraActions={extraActions}
+          onEdit={onEdit}
+          readOnly={readOnly}
+          record={record}
+          reference={reference}
+        />
       </div>
     </SheetContent>
   );

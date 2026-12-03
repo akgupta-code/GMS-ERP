@@ -4,16 +4,28 @@ import type { ReactNode } from "react";
 import { BlockPurchaseDetailsSheet } from "@/components/sheets/block-purchase-details-sheet";
 import { DressingDetailsSheet } from "@/components/sheets/dressing-details-sheet";
 import { InventoryDetailsSheet } from "@/components/sheets/inventory-details-sheet";
+import { ProcessingDetailsSheet } from "@/components/sheets/processing-details-sheet";
 import { ReceivingDetailsSheet } from "@/components/sheets/receiving-details-sheet";
 import { SaleBookingDetailsSheet } from "@/components/sheets/sale-booking-details-sheet";
 import { SalesDetailsSheet } from "@/components/sheets/sales-details-sheet";
 import { SawingDetailsSheet } from "@/components/sheets/sawing-details-sheet";
+import { SlabDetailsSheet } from "@/components/sheets/slab-details-sheet";
 import { type TraceRowKind, useTraceRecordRow } from "@/queries/trace/use-trace-record-row";
 import type { TraceNode } from "@/types/trace";
 
 interface TraceRecordDetailsProps {
   extraActions?: ReactNode;
   node: TraceNode;
+}
+
+/**
+ * The processing entry a processing node opens. A processing entry node is its own entry; a grouped
+ * processing node opens one only when the server reports that its slabs belong to a single entry.
+ */
+function processingEntryCode(node: TraceNode): string | null {
+  if (node.kind !== "processing") return null;
+  if (node.ref.startsWith("PRC-")) return node.ref;
+  return node.detailRecord?.code ?? null;
 }
 
 function rowKindOf(node: TraceNode): TraceRowKind {
@@ -24,9 +36,9 @@ function rowKindOf(node: TraceNode): TraceRowKind {
     case "dressing":
       return "dressing";
     case "processing":
-      return "sawing";
-    case "scrap":
-      return "lot";
+      return processingEntryCode(node) ? "processing" : "sawing";
+    case "slab":
+      return "slab";
     case "block":
     case "receipt":
     case "sawing":
@@ -39,23 +51,27 @@ function rowKindOf(node: TraceNode): TraceRowKind {
   }
 }
 
+/** The code the module row read addresses: a processing node's entry or its sawing job. */
+function rowCodeOf(node: TraceNode): string {
+  if (node.kind === "processing") return processingEntryCode(node) ?? node.ref;
+  return node.query ?? node.ref;
+}
+
 /**
- * Whether a node opens its module's details sheet. A processing entry and a slab are records whose
- * sheets need the module's own workspace rows, so their panel is the trace summary instead; a
- * processing group keeps the sawing job it groups under.
+ * Whether a node opens its module's details sheet. Scrap stays on the trace summary: scrap is the
+ * end of the flow and has no module sheet in the trace.
  */
 export function hasTraceRecordDetails(node: TraceNode): boolean {
-  if (node.kind === "slab" || node.kind === "scrap") return false;
-  if (node.kind === "processing") return node.ref.startsWith("SAW-");
-  return true;
+  return node.kind !== "scrap";
 }
 
 /** The module details sheet a trace node's record opens, with that module's own row and read. */
 export function TraceRecordDetails({ extraActions, node }: TraceRecordDetailsProps) {
-  const reference = node.kind === "processing" ? node.ref : (node.query ?? node.ref);
-  const record = useTraceRecordRow(rowKindOf(node), reference);
+  const kind = rowKindOf(node);
+  const reference = rowCodeOf(node);
+  const record = useTraceRecordRow(kind, reference);
 
-  switch (node.kind) {
+  switch (kind) {
     case "block":
       return (
         <BlockPurchaseDetailsSheet
@@ -74,7 +90,6 @@ export function TraceRecordDetails({ extraActions, node }: TraceRecordDetailsPro
           reference={reference}
         />
       );
-    case "piece":
     case "dressing":
       return (
         <DressingDetailsSheet
@@ -85,7 +100,6 @@ export function TraceRecordDetails({ extraActions, node }: TraceRecordDetailsPro
         />
       );
     case "sawing":
-    case "processing":
       return (
         <SawingDetailsSheet
           extraActions={extraActions}
@@ -94,8 +108,25 @@ export function TraceRecordDetails({ extraActions, node }: TraceRecordDetailsPro
           reference={reference}
         />
       );
+    case "processing":
+      return (
+        <ProcessingDetailsSheet
+          extraActions={extraActions}
+          readOnly
+          record={record}
+          reference={reference}
+        />
+      );
+    case "slab":
+      return (
+        <SlabDetailsSheet
+          extraActions={extraActions}
+          readOnly
+          record={record}
+          reference={reference}
+        />
+      );
     case "lot":
-    case "available":
       return (
         <InventoryDetailsSheet
           extraActions={extraActions}

@@ -7,6 +7,7 @@ import {
   newFactoryDraft,
 } from "@/lib/factory/factory-operations";
 import { newPurchaseBatchDraft } from "@/lib/factory/purchase-batches";
+import { draftForStorage } from "@/lib/lot-images/draft";
 import type { MasterData } from "@/lib/masters/master-data";
 import { isActiveBooking } from "@/lib/sales/booking-stock";
 import { bookingSlabs, newBookingDraft } from "@/lib/sales/sale-bookings";
@@ -27,7 +28,18 @@ export function findLatestFormDraft(
 }
 
 export function formDraftSourceSnapshot(draft: FactoryDraft): string {
-  return JSON.stringify(factoryDraftSchema.parse(draft));
+  return JSON.stringify(factoryDraftSchema.parse(draftForStorage(draft)));
+}
+
+// A snapshot saved before links were stripped still carries them, so both sides are read in the
+// stored form. A link is signed per read, so comparing raw text would call an unchanged record edited.
+function sourceSnapshotMatches(stored: string | undefined, draft: FactoryDraft): boolean {
+  if (stored === undefined) return false;
+  try {
+    return formDraftSourceSnapshot(JSON.parse(stored)) === formDraftSourceSnapshot(draft);
+  } catch {
+    return false;
+  }
 }
 
 export function formDraftAvailabilityWarning(
@@ -79,7 +91,7 @@ export function formDraftResumeError(
   const record = records[entry.section].find((item) => item.id === entry.sourceId);
   if (!(record?.operation && canEditFactoryRecord(entry.section, record, records)))
     return "The original record is no longer editable. Your draft has been kept.";
-  if (formDraftSourceSnapshot(record.operation) !== entry.sourceSnapshot)
+  if (!sourceSnapshotMatches(entry.sourceSnapshot, record.operation))
     return "This record changed after the draft was started. Your draft has been kept to avoid overwriting newer work.";
   return null;
 }

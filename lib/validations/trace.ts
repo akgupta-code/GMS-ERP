@@ -29,6 +29,7 @@ const recordSchema = z.object({
 });
 
 const nodeSchema = z.object({
+  detailRecord: recordSchema.nullable().optional(),
   id: z.string().min(1),
   kind: z.enum(NODE_KINDS),
   metrics: z.array(metricSchema),

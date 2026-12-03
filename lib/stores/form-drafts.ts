@@ -3,6 +3,7 @@ import {
   BACKEND_FORM_DRAFT_STORAGE_KEY,
   FORM_DRAFT_STORAGE_VERSION,
 } from "@/constants/form-drafts";
+import { draftForStorage } from "@/lib/lot-images/draft";
 import { getUserStorageKey } from "@/lib/stores/user-storage";
 import { type FormDraftEntry, formDraftStorageSchema } from "@/lib/validations/form-drafts";
 
@@ -115,8 +116,9 @@ function updateStoredDrafts(update: (entries: FormDraftEntry[]) => FormDraftEntr
 }
 
 export function saveFormDraft(entry: FormDraftEntry): boolean {
+  const stored = { ...entry, draft: draftForStorage(entry.draft) };
   const update = (entries: FormDraftEntry[]) => [
-    entry,
+    stored,
     ...entries.filter((item) => item.id !== entry.id && !sameDraftModule(item, entry)),
   ];
   if (updateStoredDrafts(update)) return true;

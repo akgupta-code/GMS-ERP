@@ -25,7 +25,6 @@ export const factoryDraftSchema = z.object({
         id: z.string(),
         name: z.string(),
         note: z.string(),
-        src: z.string(),
         storagePath: z.string().optional(),
       })
     )
