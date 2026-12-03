@@ -44,6 +44,8 @@ export interface LotDetail {
   /** Non-scrapped members a transfer can move, the count `getMovableLotSlabs` gates. */
   movableCount: number;
   name: string;
+  /** The lot's own notes, the same text the lot table row carries. */
+  notes: string;
   /** Σ non-scrapped member cost in ₹ as double text; null when the reader is not an admin. */
   productionCost: string | null;
   /** Reference rate per sq. ft. as exact decimal text; null when unset. */

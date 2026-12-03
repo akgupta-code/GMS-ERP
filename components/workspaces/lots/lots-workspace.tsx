@@ -1,5 +1,6 @@
 "use client";
 
+import { usePathname } from "next/navigation";
 import { type ReactNode, useCallback, useState } from "react";
 import { InventoryForm } from "@/components/forms/main/inventory-form";
 import { DeleteRecordDialog } from "@/components/modals/delete-record-dialog";
@@ -79,6 +80,7 @@ export function LotsWorkspace({ bookingsPath = BOOKINGS_PATH }: LotsWorkspacePro
   const { complete: completeAdd, requestIdFor: addRequestIdFor } = useCommandRequestId();
   const { complete: completeTransfer, requestIdFor: transferRequestIdFor } = useCommandRequestId();
   const navigate = useWorkspaceNavigation();
+  const pathname = usePathname();
   const [organisingBlock, setOrganisingBlock] = useState<string | null>(null);
   const [startingSlabIds, setStartingSlabIds] = useState<string[]>();
   const [transferLotId, setTransferLotId] = useState<string | null>(null);
@@ -203,10 +205,13 @@ export function LotsWorkspace({ bookingsPath = BOOKINGS_PATH }: LotsWorkspacePro
       if (!bookingLotId) return;
       setBookingLotId(null);
       navigate(
-        getWorkspaceEntryPath({ action: "booking", customerId, lotId: bookingLotId }, bookingsPath)
+        getWorkspaceEntryPath(
+          { action: "booking", customerId, from: pathname, lotId: bookingLotId },
+          bookingsPath
+        )
       );
     },
-    [bookingLotId, bookingsPath, navigate]
+    [bookingLotId, bookingsPath, navigate, pathname]
   );
   return (
     <FactoryRecordWorkspace

@@ -397,7 +397,7 @@ html {
   .erp-workspace-content:has(.erp-trace-workspace-record) {
     height: 100%;
     min-height: 0;
-    padding-bottom: 0;
+    padding-bottom: 24px;
   }
 
   .erp-workspace-content > *,

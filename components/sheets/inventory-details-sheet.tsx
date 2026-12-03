@@ -61,6 +61,8 @@ interface InventoryDetailsProps extends Omit<RecordDetailsInput, "section" | "on
   onDelete?: (record: FactoryRecord) => void;
   onEdit?: () => void;
   readOnly?: boolean;
+  /** The lot's status when the sheet opens without its row; the row's own status wins. */
+  status?: FactoryRecord["status"];
 }
 
 interface LotDetailGroupProps {
@@ -329,11 +331,13 @@ function InventoryDetails({
   onStartMeasurement,
   onMoveSlabs,
   readOnly = false,
+  status,
 }: InventoryDetailsProps) {
   const { role } = useRole();
   const master = useDraftMasters("lots", record?.operation);
   const userId = useSessionUserId();
   const code = reference ?? record?.id;
+  const badgeStatus = record?.status ?? status;
   const detailQuery = useLotDetail(userId, code);
   const { refetch } = detailQuery;
   const retry = useCallback(async () => {
@@ -368,7 +372,7 @@ function InventoryDetails({
           <h3 className="min-w-0 break-all font-heading font-medium text-xl tracking-tight">
             {code ? formatFactoryCode(code) : <DetailValue className="h-6 w-32" />}
           </h3>
-          {record ? <RecordStatusBadge section="lots" status={record.status} /> : null}
+          {badgeStatus ? <RecordStatusBadge section="lots" status={badgeStatus} /> : null}
         </div>
         <Separator />
         {detailQuery.error ? (
@@ -391,7 +395,7 @@ function InventoryDetails({
           </>
         ) : null}
         <SlabUins uins={view.slabUins} />
-        <RecordDetailFields fields={[]} notes={record?.notes} />
+        <RecordDetailFields fields={[]} notes={view.notes} />
         {lotImages.length ? (
           <section aria-label="Images" className="flex flex-col gap-3">
             <div className="flex items-center justify-between gap-3">
@@ -458,6 +462,7 @@ export function InventoryDetailsSheet({
   onStartMeasurement,
   onMoveSlabs,
   readOnly,
+  status,
 }: InventoryDetailsSheetProps) {
   return (
     <SheetContent className="erp-mobile-overlay erp-details-sheet">
@@ -474,6 +479,7 @@ export function InventoryDetailsSheet({
           readOnly={readOnly}
           record={record}
           reference={reference}
+          status={status}
         />
       </div>
     </SheetContent>

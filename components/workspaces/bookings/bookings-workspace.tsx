@@ -110,7 +110,7 @@ export function BookingsWorkspace({ lotsPath }: BookingsWorkspaceProps) {
           <SaleBookingCustomerDialog
             customers={workspace.customerRecords}
             onContinue={workspace.continueBooking}
-            onOpenChange={workspace.setCustomerOpen}
+            onOpenChange={workspace.closeCustomer}
             open={workspace.customerOpen}
           />
           <DeleteRecordDialog {...workspace.removal.dialog} />

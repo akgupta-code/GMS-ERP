@@ -10,10 +10,16 @@ import { formatActivityRange, formatBlockActivityPeriod } from "@/utils/block-ac
 
 interface BlockActivityPeriodPickerProps {
   onChange: (period: BlockActivityPeriod) => void;
+  /** Extra classes for the trigger, so a caller can match the height of the controls beside it. */
+  triggerClassName?: string;
   value: BlockActivityPeriod;
 }
 
-export function BlockActivityPeriodPicker({ onChange, value }: BlockActivityPeriodPickerProps) {
+export function BlockActivityPeriodPicker({
+  onChange,
+  triggerClassName,
+  value,
+}: BlockActivityPeriodPickerProps) {
   const [open, setOpen] = useState(false);
   const label = formatBlockActivityPeriod(value);
   const dateLabel = value.range ? formatActivityRange(value.range) : label;
@@ -31,7 +37,7 @@ export function BlockActivityPeriodPicker({ onChange, value }: BlockActivityPeri
     <Popover onOpenChange={setOpen} open={open}>
       <PopoverTrigger
         aria-label={`Activity date range: ${accessibleLabel}`}
-        render={<Button type="button" variant="outline" />}
+        render={<Button className={triggerClassName} type="button" variant="outline" />}
       >
         <CalendarDaysIcon aria-hidden="true" data-icon="inline-start" />
         {label}

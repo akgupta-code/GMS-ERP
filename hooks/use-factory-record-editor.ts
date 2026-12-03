@@ -6,6 +6,7 @@ import { useMobileBackNavigation } from "@/hooks/use-mobile-back-navigation";
 import { useRecordWorkspace } from "@/hooks/use-record-workspace";
 import { useSaveFactoryRecord } from "@/hooks/use-save-factory-record";
 import { useWorkspaceEntry } from "@/hooks/use-workspace-entry";
+import { useWorkspaceReturn } from "@/hooks/use-workspace-navigation";
 import type { FactoryRecord, FactorySectionId, RecordView } from "@/lib/factory/data";
 import { formatFactoryCode } from "@/lib/factory/factory-codes";
 import type { FactoryDraft } from "@/lib/factory/factory-operations";
@@ -14,6 +15,7 @@ import { canCreateRecord, canEditSection, prepareSectionDraft } from "@/lib/shel
 import { useFormDrafts } from "@/lib/stores/form-drafts";
 import type { FormDraftEntry } from "@/lib/validations/form-drafts";
 import type { WorkspaceEntry } from "@/lib/validations/workspace-entry";
+import type { WorkspaceReturn } from "@/lib/workspace-return";
 import type {
   FactoryEditRecord,
   FactoryEditSource,
@@ -27,6 +29,8 @@ interface FactoryEditor {
   /** The row's saved draft and write target; absent while a new record is drafted. */
   record?: FactoryEditRecord;
   recoveryId?: string;
+  /** The page the entry that opened this form came from; save, cancel and back return there. */
+  returnTo?: WorkspaceReturn;
 }
 
 interface FactoryRecordEditorOptions {
@@ -96,14 +100,23 @@ export function useFactoryRecordEditor(
   const editingDraft = editingRecord?.draft;
   let view: RecordView = "table";
   if (editor && canEditSection(role, section)) view = editingDraft ? "edit" : "form";
-  const cancelForm = useCallback(() => setEditor(null), []);
-  const openForm = useCallback(() => {
-    if (!canCreateRecord(role, section)) return false;
-    setDetailsOpen(false);
-    setSelectedId(null);
-    setEditor({});
-    return true;
-  }, [role, section, setDetailsOpen, setSelectedId]);
+  const leaveForm = useWorkspaceReturn();
+  const formReturn = editor?.returnTo;
+  const cancelForm = useCallback(() => {
+    setEditor(null);
+    if (formReturn) leaveForm(formReturn);
+  }, [formReturn, leaveForm]);
+  const startForm = useCallback(
+    (returnTo?: WorkspaceReturn) => {
+      if (!canCreateRecord(role, section)) return false;
+      setDetailsOpen(false);
+      setSelectedId(null);
+      setEditor(returnTo ? { returnTo } : {});
+      return true;
+    },
+    [role, section, setDetailsOpen, setSelectedId]
+  );
+  const openForm = useCallback(() => startForm(), [startForm]);
   const openEdit = useCallback(
     async (record: FactoryRecord) => {
       if (!canEditSection(role, section)) return;
@@ -150,11 +163,22 @@ export function useFactoryRecordEditor(
           : `${formatFactoryCode(result.selectedId ?? draft.id)} saved`,
         type: "success",
       });
+      if (formReturn) leaveForm(formReturn);
     },
-    [editSource, editingDraft, editingRecord, role, saveRecords, section, setSelectedId]
+    [
+      editSource,
+      editingDraft,
+      editingRecord,
+      formReturn,
+      leaveForm,
+      role,
+      saveRecords,
+      section,
+      setSelectedId,
+    ]
   );
   const resumeFormDraft = useCallback(
-    async (entry: FormDraftEntry) => {
+    async (entry: FormDraftEntry, returnTo?: WorkspaceReturn) => {
       if (entry.section !== section || entry.role !== role) return;
       let message: string | null;
       try {
@@ -179,7 +203,11 @@ export function useFactoryRecordEditor(
       }
       setSelectedId(entry.sourceId ?? null);
       setDetailsOpen(false);
-      setEditor({ recoveryId: entry.id, ...(record === null ? {} : { record }) });
+      setEditor({
+        recoveryId: entry.id,
+        ...(record === null ? {} : { record }),
+        ...(returnTo === undefined ? {} : { returnTo }),
+      });
     },
     [editSource, role, section, setDetailsOpen, setSelectedId]
   );
@@ -192,19 +220,22 @@ export function useFactoryRecordEditor(
   useEffect(() => {
     syncRole(role);
   }, [role]);
-  const { dismiss: dismissEntry, entry: routeEntry } = useWorkspaceEntry();
+  const { dismiss: dismissEntry, entry: routeEntry, returnTo: routeReturn } = useWorkspaceEntry();
   // The entry's form stands in for the table until the entry is applied: a create waits for the
   // master options its form lists, a resumed draft for its record and checks.
   const entryPending = routeEntry !== null && entryOpensForm(routeEntry, role, section);
-  const handleEntry = useEffectEvent(async (pending: WorkspaceEntry) => {
-    if (pending.action === "new") openForm();
-    else if (pending.action === "resume") {
-      const draft = useFormDrafts.getState().entries.find((item) => item.id === pending.id);
-      if (draft) await resumeFormDraft(draft);
-      else toast.add({ title: "The saved draft is no longer available.", type: "error" });
+  const handleEntry = useEffectEvent(
+    async (pending: WorkspaceEntry, returnTo: WorkspaceReturn | null) => {
+      const origin = returnTo ?? undefined;
+      if (pending.action === "new") startForm(origin);
+      else if (pending.action === "resume") {
+        const draft = useFormDrafts.getState().entries.find((item) => item.id === pending.id);
+        if (draft) await resumeFormDraft(draft, origin);
+        else toast.add({ title: "The saved draft is no longer available.", type: "error" });
+      }
+      // No page holds the whole list any more, so a details link has nothing to resolve itself from.
     }
-    // No page holds the whole list any more, so a details link has nothing to resolve itself from.
-  });
+  );
   const applyingEntry = useRef(false);
   useEffect(() => {
     // Records and master options load after the URL arrives, so an entry waits for them.
@@ -214,8 +245,8 @@ export function useFactoryRecordEditor(
       applyingEntry.current = false;
       dismissEntry();
     };
-    handleEntry(routeEntry).then(release, release);
-  }, [dismissEntry, routeEntry, workspace.isLoading]);
+    handleEntry(routeEntry, routeReturn).then(release, release);
+  }, [dismissEntry, routeEntry, routeReturn, workspace.isLoading]);
   useMobileBackNavigation(view !== "table", cancelForm);
   // The draft provider only asks the edited row's own key back: a resumed edit's source check
   // reads that row, and a recovered new draft keeps its own reference.

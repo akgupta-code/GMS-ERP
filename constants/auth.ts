@@ -1,5 +1,5 @@
-/** Where a signed-in member lands: the blocks overview. */
-export const SIGN_IN_DESTINATION_PATH = "/blocks";
+/** Where a signed-in member lands: the home page. */
+export const SIGN_IN_DESTINATION_PATH = "/home";
 
 /** The TOTP verification code: six digits. */
 export const TOTP_CODE_PATTERN = /^\d{6}$/;

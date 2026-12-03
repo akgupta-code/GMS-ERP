@@ -10,13 +10,25 @@ import { SaleBookingDetailsSheet } from "@/components/sheets/sale-booking-detail
 import { SalesDetailsSheet } from "@/components/sheets/sales-details-sheet";
 import { SawingDetailsSheet } from "@/components/sheets/sawing-details-sheet";
 import { SlabDetailsSheet } from "@/components/sheets/slab-details-sheet";
-import { type TraceRowKind, useTraceRecordRow } from "@/queries/trace/use-trace-record-row";
+import { asRecordStatus } from "@/lib/trace/format";
 import type { TraceNode } from "@/types/trace";
 
 interface TraceRecordDetailsProps {
   extraActions?: ReactNode;
   node: TraceNode;
 }
+
+/** The module record kinds a trace node's details sheet can open. */
+type TraceRowKind =
+  | "block"
+  | "receipt"
+  | "dressing"
+  | "sawing"
+  | "lot"
+  | "booking"
+  | "sale"
+  | "slab"
+  | "processing";
 
 /**
  * The processing entry a processing node opens. A processing entry node is its own entry; a grouped
@@ -51,7 +63,7 @@ function rowKindOf(node: TraceNode): TraceRowKind {
   }
 }
 
-/** The code the module row read addresses: a processing node's entry or its sawing job. */
+/** The code the module details sheet reads: a processing node's entry or its sawing job. */
 function rowCodeOf(node: TraceNode): string {
   if (node.kind === "processing") return processingEntryCode(node) ?? node.ref;
   return node.query ?? node.ref;
@@ -65,89 +77,42 @@ export function hasTraceRecordDetails(node: TraceNode): boolean {
   return node.kind !== "scrap";
 }
 
-/** The module details sheet a trace node's record opens, with that module's own row and read. */
+/**
+ * The module details sheet a trace node's record opens. It opens from the record's code alone, so
+ * it makes the same detail read as the module table's View record, with no table query first.
+ */
 export function TraceRecordDetails({ extraActions, node }: TraceRecordDetailsProps) {
   const kind = rowKindOf(node);
   const reference = rowCodeOf(node);
-  const record = useTraceRecordRow(kind, reference);
 
   switch (kind) {
     case "block":
       return (
-        <BlockPurchaseDetailsSheet
-          extraActions={extraActions}
-          readOnly
-          record={record}
-          reference={reference}
-        />
+        <BlockPurchaseDetailsSheet extraActions={extraActions} readOnly reference={reference} />
       );
     case "receipt":
-      return (
-        <ReceivingDetailsSheet
-          extraActions={extraActions}
-          readOnly
-          record={record}
-          reference={reference}
-        />
-      );
+      return <ReceivingDetailsSheet extraActions={extraActions} readOnly reference={reference} />;
     case "dressing":
-      return (
-        <DressingDetailsSheet
-          extraActions={extraActions}
-          readOnly
-          record={record}
-          reference={reference}
-        />
-      );
+      return <DressingDetailsSheet extraActions={extraActions} readOnly reference={reference} />;
     case "sawing":
-      return (
-        <SawingDetailsSheet
-          extraActions={extraActions}
-          readOnly
-          record={record}
-          reference={reference}
-        />
-      );
+      return <SawingDetailsSheet extraActions={extraActions} readOnly reference={reference} />;
     case "processing":
-      return (
-        <ProcessingDetailsSheet
-          extraActions={extraActions}
-          readOnly
-          record={record}
-          reference={reference}
-        />
-      );
+      return <ProcessingDetailsSheet extraActions={extraActions} readOnly reference={reference} />;
     case "slab":
-      return (
-        <SlabDetailsSheet
-          extraActions={extraActions}
-          readOnly
-          record={record}
-          reference={reference}
-        />
-      );
+      return <SlabDetailsSheet extraActions={extraActions} readOnly reference={reference} />;
     case "lot":
       return (
         <InventoryDetailsSheet
           extraActions={extraActions}
           readOnly
-          record={record}
           reference={reference}
+          status={asRecordStatus(node.status)}
         />
       );
     case "booking":
-      return (
-        <SaleBookingDetailsSheet
-          extraActions={extraActions}
-          readOnly
-          record={record}
-          reference={reference}
-        />
-      );
+      return <SaleBookingDetailsSheet extraActions={extraActions} readOnly reference={reference} />;
     case "sale":
-      return (
-        <SalesDetailsSheet extraActions={extraActions} record={record} reference={reference} />
-      );
+      return <SalesDetailsSheet extraActions={extraActions} reference={reference} />;
     default:
       return null;
   }

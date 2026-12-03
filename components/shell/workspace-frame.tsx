@@ -6,7 +6,8 @@ import { RootProfileMenu } from "@/components/erp/root-profile-menu";
 import { ErpShell } from "@/components/shell/erp-shell";
 import { BLOCKS_BASE_PATH, ERP_NAVIGATION } from "@/constants/erp-navigation";
 import { useWorkspaceNavigationState } from "@/hooks/use-workspace-navigation";
-import type { WorkspaceSection } from "@/lib/shell/workspace";
+import { getNavigationHref } from "@/lib/shell/navigation";
+import type { ErpNavigationSection } from "@/types/erp-navigation";
 
 interface WorkspaceFrameProps {
   children: ReactNode;
@@ -19,9 +20,9 @@ interface WorkspaceFrameProps {
 export function WorkspaceFrame({ children }: WorkspaceFrameProps) {
   const { isPending, navigate } = useWorkspaceNavigationState();
   const onNavigate = useCallback(
-    (section: WorkspaceSection) => {
-      const item = ERP_NAVIGATION.items.find((entry) => entry.section === section);
-      if (item) navigate(item.href);
+    (section: ErpNavigationSection) => {
+      const href = getNavigationHref(section);
+      if (href) navigate(href);
     },
     [navigate]
   );

@@ -1,14 +1,9 @@
-import { z } from "zod";
 import { readRecordTrace } from "@/lib/api/trace-read";
+import { traceRecordCodeSchema } from "@/lib/validations/trace-code";
 
 interface BlockTraceRouteContext {
   params: Promise<{ blockCode: string }>;
 }
-
-const BLOCK_CODE = z
-  .string()
-  .max(200)
-  .regex(/^[A-Za-z0-9][A-Za-z0-9-]*$/);
 
 export function GET(request: Request, { params }: BlockTraceRouteContext) {
   return readRecordTrace({
@@ -21,7 +16,7 @@ export function GET(request: Request, { params }: BlockTraceRouteContext) {
         return { message: "Invalid block trace parameters.", ok: false } as const;
       }
       const { blockCode } = await params;
-      const parsed = BLOCK_CODE.safeParse(blockCode);
+      const parsed = traceRecordCodeSchema.safeParse(blockCode);
       return parsed.success
         ? ({ ok: true, value: { code: parsed.data, kind: "block" } } as const)
         : ({ message: "Block not found.", ok: false, status: 404 } as const);

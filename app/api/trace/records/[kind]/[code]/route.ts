@@ -1,15 +1,11 @@
 import { z } from "zod";
 import { readRecordTrace } from "@/lib/api/trace-read";
 import { TRACE_RECORD_KINDS } from "@/lib/trace/record-kinds";
+import { traceRecordCodeSchema } from "@/lib/validations/trace-code";
 
 interface RecordTraceRouteContext {
   params: Promise<{ code: string; kind: string }>;
 }
-
-const RECORD_CODE = z
-  .string()
-  .max(200)
-  .regex(/^[A-Za-z0-9][A-Za-z0-9/._-]*$/);
 
 export function GET(request: Request, { params }: RecordTraceRouteContext) {
   return readRecordTrace({
@@ -20,7 +16,7 @@ export function GET(request: Request, { params }: RecordTraceRouteContext) {
       }
       const { code, kind } = await params;
       const parsedKind = z.enum(TRACE_RECORD_KINDS).safeParse(kind);
-      const parsedCode = RECORD_CODE.safeParse(code);
+      const parsedCode = traceRecordCodeSchema.safeParse(code);
       if (!(parsedKind.success && parsedCode.success)) {
         return { message: "Trace not found.", ok: false, status: 404 } as const;
       }

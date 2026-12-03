@@ -1,5 +1,7 @@
 import type { MetadataRoute } from "next";
+import { HOME_PATH } from "@/constants/erp-navigation";
 
+/** `id` and `scope` stay at `/`, so an installed app keeps its identity; only the launch page moves. */
 export default function manifest(): MetadataRoute.Manifest {
   return {
     background_color: "#09090b",
@@ -21,7 +23,7 @@ export default function manifest(): MetadataRoute.Manifest {
     name: "Granite ERP",
     scope: "/",
     short_name: "Granite ERP",
-    start_url: "/",
+    start_url: HOME_PATH,
     theme_color: "#18181b",
   };
 }

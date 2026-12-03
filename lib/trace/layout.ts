@@ -22,9 +22,8 @@ const COMPACT_NODE_WIDTH = 184;
 const NODE_BASE_HEIGHT = 92;
 const NODE_METRIC_HEIGHT = 18;
 
-function metricRows(direction: TraceDirection): number {
-  return direction === "TB" ? 2 : 3;
-}
+/** Metric rows a card shows; a phone's narrower card fits fewer. Layout and the card both read it. */
+export const TRACE_METRIC_ROWS: Record<TraceDirection, number> = { LR: 3, TB: 2 };
 
 function nodeWidth(direction: TraceDirection): number {
   return direction === "TB" ? COMPACT_NODE_WIDTH : NODE_WIDTH;
@@ -32,7 +31,8 @@ function nodeWidth(direction: TraceDirection): number {
 
 function nodeHeight(node: TraceNode, direction: TraceDirection): number {
   return (
-    NODE_BASE_HEIGHT + Math.min(node.metrics.length, metricRows(direction)) * NODE_METRIC_HEIGHT
+    NODE_BASE_HEIGHT +
+    Math.min(node.metrics.length, TRACE_METRIC_ROWS[direction]) * NODE_METRIC_HEIGHT
   );
 }
 

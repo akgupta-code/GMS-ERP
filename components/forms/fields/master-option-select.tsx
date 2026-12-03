@@ -1,21 +1,14 @@
 "use client";
 
 import { CheckIcon, ChevronDownIcon } from "lucide-react";
-import {
-  type ChangeEvent,
-  type KeyboardEvent,
-  type MouseEvent,
-  useCallback,
-  useId,
-  useMemo,
-  useState,
-} from "react";
+import { type MouseEvent, useCallback, useId, useMemo, useState } from "react";
+import { OptionSearchInput } from "@/components/forms/fields/option-search-input";
 import { useSessionUserId } from "@/components/providers/session-user-provider";
 import { Button } from "@/components/ui/button";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
-import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from "@/components/ui/popover";
 import { Spinner } from "@/components/ui/spinner";
+import { cn } from "@/lib/utils";
 import { useMasterOptionSearch } from "@/queries/master-options/use-master-option-search";
 import type { MasterOptionKind } from "@/types/master-option";
 
@@ -26,6 +19,8 @@ const TRIGGER_CLASS =
 interface MasterOptionSelectProps {
   /** An optional "All …" row, shown when no option is chosen. */
   allLabel?: string;
+  /** Extra classes for the popover, merged over its default width; a caller widens it for a dense list. */
+  contentClassName?: string;
   disabled?: boolean;
   /** Ids the caller has already chosen, left out of the page and the total. */
   exclude?: readonly string[];
@@ -40,6 +35,8 @@ interface MasterOptionSelectProps {
   quarry?: string | null;
   /** The chosen option's label, so a choice shows even when it is on no loaded page. */
   selectedLabel?: string | null;
+  /** Extra classes for the closed trigger, merged over its default height and text size. */
+  triggerClassName?: string;
   /** A consumable type, as the processing form narrows its stock list. */
   type?: string | null;
   value: string;
@@ -53,6 +50,7 @@ interface MasterOptionSelectProps {
  */
 export function MasterOptionSelect({
   allLabel,
+  contentClassName,
   disabled = false,
   exclude,
   id,
@@ -62,13 +60,13 @@ export function MasterOptionSelect({
   quarry = null,
   selectedLabel = null,
   type = null,
+  triggerClassName,
   value,
 }: MasterOptionSelectProps) {
   const userId = useSessionUserId();
   const fallbackId = useId();
   const triggerId = id ?? fallbackId;
   const [open, setOpen] = useState(false);
-  const [input, setInput] = useState("");
   const [search, setSearch] = useState("");
   const params = useMemo(
     () => ({ exclude, kind, quarry, search, type }),
@@ -84,21 +82,9 @@ export function MasterOptionSelect({
     setOpen(next);
     if (!next) {
       // A fresh open starts from the first page of an empty search.
-      setInput("");
       setSearch("");
     }
   }, []);
-  const runSearch = useCallback(() => setSearch(input.trim()), [input]);
-  const submit = useCallback(
-    (event: KeyboardEvent<HTMLInputElement>) => {
-      if (event.key === "Enter") {
-        // The popover is rendered inside the form, so Enter must never submit the record form.
-        event.preventDefault();
-        runSearch();
-      }
-    },
-    [runSearch]
-  );
   const choose = useCallback(
     (event: MouseEvent<HTMLButtonElement>) => {
       const optionId = event.currentTarget.dataset.option;
@@ -114,10 +100,6 @@ export function MasterOptionSelect({
     onChange("", "");
     changeOpen(false);
   }, [changeOpen, onChange]);
-  const changeInput = useCallback(
-    (event: ChangeEvent<HTMLInputElement>) => setInput(event.target.value),
-    []
-  );
   const loadMore = useCallback(() => {
     options.fetchNextPage().catch(() => undefined);
   }, [options.fetchNextPage]);
@@ -159,7 +141,7 @@ export function MasterOptionSelect({
         render={
           <button
             aria-label={selectedLabel ?? allLabel ?? label}
-            className={TRIGGER_CLASS}
+            className={cn(TRIGGER_CLASS, triggerClassName)}
             data-placeholder={value ? undefined : ""}
             disabled={disabled}
             id={triggerId}
@@ -172,23 +154,13 @@ export function MasterOptionSelect({
       </PopoverTrigger>
       <PopoverContent
         align="start"
-        className="erp-mobile-options w-(--anchor-width) min-w-0 max-w-[calc(100vw-2rem)]"
+        className={cn(
+          "erp-mobile-options w-(--anchor-width) min-w-0 max-w-[calc(100vw-2rem)]",
+          contentClassName
+        )}
       >
         <PopoverTitle className="sr-only">{label}</PopoverTitle>
-        <div className="flex items-center gap-2">
-          <Input
-            aria-label={`Search ${label.toLowerCase()}`}
-            autoComplete="off"
-            className="flex-1"
-            onChange={changeInput}
-            onKeyDown={submit}
-            spellCheck={false}
-            value={input}
-          />
-          <Button className="max-md:min-h-12" onClick={runSearch} type="button" variant="outline">
-            Search
-          </Button>
-        </div>
+        <OptionSearchInput label={label} onSearch={setSearch} value={search} />
         {allLabel ? (
           <button
             aria-current={value === "" ? "true" : undefined}

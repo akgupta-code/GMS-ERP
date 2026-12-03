@@ -1,7 +1,8 @@
-import type { WorkspaceSection } from "@/lib/shell/workspace";
+import type { ErpNavigationSection } from "@/types/erp-navigation";
 
+/** The bottom bar's shortcuts before the More menu, in order. */
 export const MOBILE_NAVIGATION_SECTIONS = [
-  "sawing",
+  "home",
   "processing",
   "lots",
-] as const satisfies readonly WorkspaceSection[];
+] as const satisfies readonly ErpNavigationSection[];

@@ -7,29 +7,38 @@ import { Button } from "@/components/ui/button";
 import { ERP_NAVIGATION } from "@/constants/erp-navigation";
 import { MOBILE_NAVIGATION_SECTIONS } from "@/constants/mobile-navigation";
 import { type WorkspaceSection, workspaceConfig } from "@/lib/shell/workspace";
-import type { ErpNavigationGroup, ErpNavigationItem } from "@/types/erp-navigation";
+import type {
+  ErpHomeItem,
+  ErpNavigationGroup,
+  ErpNavigationItem,
+  ErpNavigationSection,
+} from "@/types/erp-navigation";
 
 interface MobileNavigationProps {
   counts?: Record<WorkspaceSection, number>;
   /** Defaults to the root navigation. */
   groups?: readonly ErpNavigationGroup[];
+  /** Defaults to the root navigation's home item. */
+  home?: ErpHomeItem;
   items?: readonly ErpNavigationItem[];
-  onNavigate: (section: WorkspaceSection) => void;
-  section: WorkspaceSection;
+  onNavigate: (section: ErpNavigationSection) => void;
+  section: ErpNavigationSection;
 }
 
 export function MobileNavigation({
   section,
   counts,
   groups = ERP_NAVIGATION.groups,
+  home = ERP_NAVIGATION.home,
   items = ERP_NAVIGATION.items,
   onNavigate,
 }: MobileNavigationProps) {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [search, setSearch] = useState("");
   const menuTitleRef = useRef<HTMLHeadingElement>(null);
-  const shortcutItems = MOBILE_NAVIGATION_SECTIONS.flatMap((shortcutSection) =>
-    items.filter((item) => item.section === shortcutSection)
+  const shortcutItems = MOBILE_NAVIGATION_SECTIONS.flatMap<ErpHomeItem | ErpNavigationItem>(
+    (shortcutSection) =>
+      shortcutSection === "home" ? [home] : items.filter((item) => item.section === shortcutSection)
   );
   const isMenuActive = !shortcutItems.some((item) => item.section === section);
 
@@ -46,7 +55,7 @@ export function MobileNavigation({
   );
   const handleSelect = useCallback(
     (event: MouseEvent<HTMLElement>) => {
-      const destination = items.find(
+      const destination = [home, ...items].find(
         (item) => item.section === event.currentTarget.dataset.section
       );
       if (destination) {
@@ -56,7 +65,7 @@ export function MobileNavigation({
         }
       }
     },
-    [items, onNavigate, section]
+    [home, items, onNavigate, section]
   );
 
   return (
@@ -79,7 +88,9 @@ export function MobileNavigation({
           aria-expanded={isMenuOpen}
           aria-haspopup="dialog"
           aria-label={
-            isMenuActive ? `Menu, current section: ${workspaceConfig[section].label}` : "Menu"
+            isMenuActive && section !== "home"
+              ? `Menu, current section: ${workspaceConfig[section].label}`
+              : "Menu"
           }
           onClick={openMenu}
           variant="ghost"
@@ -91,6 +102,7 @@ export function MobileNavigation({
       <MobileModuleSheet
         counts={counts}
         groups={groups}
+        home={home}
         items={items}
         onOpenChange={handleOpenChange}
         onSearch={handleSearch}

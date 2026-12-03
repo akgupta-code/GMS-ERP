@@ -60,11 +60,13 @@ export const traceBlockOptionSchema = z.object({
   colour: z.string(),
   purchase_number: z.number().int().positive(),
   quarry: z.string(),
+  total_count: z.number().int().nonnegative(),
 });
 
 export const traceLotOptionSchema = z.object({
   lot_number: z.number().int().positive(),
   name: z.string(),
+  total_count: z.number().int().nonnegative(),
 });
 
 const flowNodeSchema = z.object({

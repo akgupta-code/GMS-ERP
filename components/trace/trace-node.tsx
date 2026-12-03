@@ -4,7 +4,7 @@ import { Handle, type NodeProps, Position } from "@xyflow/react";
 import { RecordStatusBadge } from "@/components/shared/record-status-badge";
 import { TRACE_KIND_APPEARANCE } from "@/constants/trace";
 import { asRecordStatus, formatTraceMetric, formatTraceNodeTitle } from "@/lib/trace/format";
-import type { TraceFlowNode } from "@/lib/trace/layout";
+import { TRACE_METRIC_ROWS, type TraceFlowNode } from "@/lib/trace/layout";
 import { cn } from "@/lib/utils";
 
 /** The card's frame: a selected node rings, the focus is tinted, and any other node hovers. */
@@ -62,7 +62,7 @@ export function TraceNode({ data, selected }: NodeProps<TraceFlowNode>) {
         ) : null}
         {node.metrics.length > 0 ? (
           <span className="mt-1 flex flex-col gap-0.5">
-            {node.metrics.slice(0, direction === "TB" ? 2 : 3).map((metric) => (
+            {node.metrics.slice(0, TRACE_METRIC_ROWS[direction]).map((metric) => (
               <span className="flex items-baseline justify-between gap-3" key={metric.label}>
                 <span className="truncate text-muted-foreground" title={metric.label}>
                   {metric.label}

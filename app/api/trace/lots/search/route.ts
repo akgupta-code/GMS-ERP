@@ -12,7 +12,12 @@ export function GET(request: Request) {
         ? ({ message: "Invalid lot search parameters.", ok: false } as const)
         : ({ ok: true, value: option } as const);
     },
-    read: (supabase, option) => supabase.rpc("search_trace_lots", { p_query: option.search }),
+    read: (supabase, option) =>
+      supabase.rpc("search_trace_lots", {
+        p_limit: option.pageSize,
+        p_offset: (option.page - 1) * option.pageSize,
+        p_query: option.search,
+      }),
     request,
     route: "/api/trace/lots/search",
     schema: z.array(traceLotOptionSchema),
@@ -22,7 +27,7 @@ export function GET(request: Request) {
           lotCode: `LOT-${row.lot_number}`,
           name: row.name,
         })),
-        rows.length
+        rows[0]?.total_count ?? 0
       ),
   });
 }

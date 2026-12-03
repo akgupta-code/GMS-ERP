@@ -23,13 +23,14 @@ import {
   SidebarProvider,
   useSidebar,
 } from "@/components/ui/sidebar";
+import { ERP_NAVIGATION } from "@/constants/erp-navigation";
 import { useMobileBackNavigation } from "@/hooks/use-mobile-back-navigation";
 import { useSidebarAutoCollapse } from "@/hooks/use-sidebar-auto-collapse";
 import type { RecordView } from "@/lib/factory/data";
 import type { MasterCategory } from "@/lib/masters/master-data";
 import { getNavigationCountLabel, getNavigationCountUnit } from "@/lib/shell/navigation";
 import { type WorkspaceSection, workspaceConfig } from "@/lib/shell/workspace";
-import type { ErpNavigation } from "@/types/erp-navigation";
+import type { ErpNavigation, ErpNavigationSection } from "@/types/erp-navigation";
 
 interface ErpShellProps {
   children: ReactNode;
@@ -40,9 +41,9 @@ interface ErpShellProps {
   mobileNavigation?: ReactNode;
   navigation: ErpNavigation;
   navigationPending: boolean;
-  onNavigate: (section: WorkspaceSection) => void;
+  onNavigate: (section: ErpNavigationSection) => void;
   profileMenu: ReactNode;
-  section?: WorkspaceSection;
+  section?: ErpNavigationSection;
   view?: RecordView;
 }
 
@@ -52,7 +53,7 @@ function ErpSidebar({
   navigation,
   onNavigate,
 }: Pick<ErpShellProps, "section" | "counts" | "navigation"> & {
-  onNavigate: (section: WorkspaceSection) => void;
+  onNavigate: (section: ErpNavigationSection) => void;
 }) {
   const { role } = useRole();
   const { openMobile, setOpenMobile, state, toggleSidebar } = useSidebar();
@@ -164,11 +165,18 @@ function defaultMobileHeading({
 }: {
   counts?: Record<WorkspaceSection, number>;
   masterCategory?: MasterCategory | null;
-  section?: WorkspaceSection;
+  section?: ErpNavigationSection;
   view?: RecordView;
 }): ReactNode {
   if (!section) {
     return null;
+  }
+  if (section === "home") {
+    return (
+      <div className="flex min-w-0 items-center gap-2">
+        <span className="truncate font-medium text-sm">{ERP_NAVIGATION.home.label}</span>
+      </div>
+    );
   }
   if (section === "blocks" || section === "receiving") {
     return <BlockNavigation />;

@@ -2,6 +2,7 @@
 
 import { ArrowRightIcon, type LucideIcon } from "lucide-react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { type MouseEvent, useCallback } from "react";
 import { BlockPurchaseEditForm } from "@/components/forms/main/block-purchase-edit-form";
 import { PurchaseBatchForm } from "@/components/forms/main/purchase-batch-form";
@@ -67,9 +68,10 @@ export function BlocksWorkspace({
     },
   });
   const navigate = useWorkspaceNavigation();
+  const pathname = usePathname();
   const receive = useCallback(
-    () => navigate(getWorkspaceEntryPath({ action: "new" }, receivingPath)),
-    [navigate, receivingPath]
+    () => navigate(getWorkspaceEntryPath({ action: "new", from: pathname }, receivingPath)),
+    [navigate, pathname, receivingPath]
   );
   const openRecords = useCallback(
     (event: MouseEvent<HTMLAnchorElement>) => {

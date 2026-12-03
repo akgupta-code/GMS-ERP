@@ -4,6 +4,7 @@ import {
   FactoryIcon,
   Grid2X2Icon,
   HandshakeIcon,
+  HouseIcon,
   LayersIcon,
   RecycleIcon,
   ScissorsIcon,
@@ -16,6 +17,8 @@ import type { MasterCategory } from "@/lib/masters/master-data";
 import type { ErpNavigation } from "@/types/erp-navigation";
 
 export const BLOCKS_BASE_PATH = "/blocks";
+
+export const HOME_PATH = "/home";
 
 export const BLOCKS_PURCHASES_PATH = "/blocks/purchases";
 
@@ -50,6 +53,7 @@ export const ERP_NAVIGATION: ErpNavigation = {
     { adminOnly: true, id: "admin", label: "Administration" },
     { id: "insights", label: "Insights" },
   ],
+  home: { href: HOME_PATH, icon: HouseIcon, label: "Home", section: "home" },
   items: [
     {
       group: "inventory",

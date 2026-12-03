@@ -11,15 +11,18 @@ import { MobileNavigation } from "@/components/shell/mobile-navigation";
 import {
   BLOCK_LINKS,
   ERP_NAVIGATION,
+  HOME_PATH,
   LOTS_PATH,
   MASTER_CATEGORIES,
   MASTERS_BASE_PATH,
 } from "@/constants/erp-navigation";
 import { useWorkspaceNavigationState } from "@/hooks/use-workspace-navigation";
 import type { MasterCategory } from "@/lib/masters/master-data";
+import { getNavigationHref } from "@/lib/shell/navigation";
 import type { WorkspaceSection } from "@/lib/shell/workspace";
 import { useWorkspacePresentationStore } from "@/lib/stores/workspace-presentation-store";
 import { useStageCounts } from "@/queries/stage-counts/use-stage-counts";
+import type { ErpNavigationSection } from "@/types/erp-navigation";
 
 /**
  * The root shell's navigation only lists integrated sections, so the untouched sections stay at
@@ -71,7 +74,9 @@ export function ErpRootShell({ children }: ErpRootShellProps) {
   const activeItem = [...ERP_NAVIGATION.items]
     .sort((left, right) => right.href.length - left.href.length)
     .find((item) => pathname === item.href || pathname.startsWith(`${item.href}/`));
-  const section: WorkspaceSection = activeItem?.section ?? "masters";
+  // The home page is a navigation target of its own, not a workspace section.
+  const section: ErpNavigationSection =
+    pathname === HOME_PATH ? "home" : (activeItem?.section ?? "masters");
   const stageSections = ERP_NAVIGATION.items.map((item) => item.section);
   const masterCategory = section === "masters" ? masterCategoryFromPath(pathname) : null;
   // The sidebar and bottom navigation treat receipts as part of the block section.
@@ -80,17 +85,18 @@ export function ErpRootShell({ children }: ErpRootShellProps) {
     state.pathname === pathname ? state.view : "table"
   );
   const onNavigate = useCallback(
-    (nextSection: WorkspaceSection) => {
-      const item = ERP_NAVIGATION.items.find((entry) => entry.section === nextSection);
-      if (item) {
-        navigate(item.href);
+    (nextSection: ErpNavigationSection) => {
+      const href = getNavigationHref(nextSection);
+      if (href) {
+        navigate(href);
       }
     },
     [navigate]
   );
 
-  const headerContent =
-    section === "masters" ? (
+  let headerContent: ReactNode = null;
+  if (section === "masters") {
+    headerContent = (
       <FactoryFlow
         masterBasePath={MASTERS_BASE_PATH}
         masterCategories={MASTER_CATEGORIES}
@@ -98,7 +104,9 @@ export function ErpRootShell({ children }: ErpRootShellProps) {
         onNavigate={onNavigate}
         section="masters"
       />
-    ) : (
+    );
+  } else if (section !== "home") {
+    headerContent = (
       <FactoryFlow
         blockLinks={BLOCK_LINKS}
         lotsPath={LOTS_PATH}
@@ -107,6 +115,7 @@ export function ErpRootShell({ children }: ErpRootShellProps) {
         sections={stageSections}
       />
     );
+  }
 
   let mobileHeaderContent: ReactNode;
   if (section === "blocks") {
@@ -136,6 +145,7 @@ export function ErpRootShell({ children }: ErpRootShellProps) {
           <MobileNavigation
             counts={stageCounts}
             groups={ERP_NAVIGATION.groups}
+            home={ERP_NAVIGATION.home}
             items={ERP_NAVIGATION.items}
             onNavigate={onNavigate}
             section={navigationSection}

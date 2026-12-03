@@ -16,6 +16,8 @@ export interface LotDetailView {
   movableCount?: number;
   /** The lot's own name, `—` when it has none. */
   name?: string;
+  /** The lot's own notes, as the row and the detail read both carry them. */
+  notes?: string;
   /** `money` text, or `Not set`. */
   quotedPrice?: string;
   /** The booking-reserved slab count. */
@@ -39,6 +41,7 @@ export function lotDetailView(detail: LotDetail): LotDetailView {
     cumulativeArea: decimal(Number(detail.area)),
     movableCount: detail.movableCount,
     name: detail.name.trim() ? detail.name : "—",
+    notes: detail.notes,
     quotedPrice: formatQuotedPrice(detail.quotedPrice ?? undefined),
     reservedSlabs: String(detail.reservedSlabs),
     slabUins: detail.slabUins,
@@ -61,6 +64,7 @@ export function lotPreview(row: LotTableRow): LotDetailView {
     availableSlabs: String(row.availableSlabs),
     cumulativeArea: decimal(Number(row.cumulativeArea)),
     name: row.name.trim() ? row.name : "—",
+    notes: row.notes,
     quotedPrice: formatQuotedPrice(row.quotedPrice ?? undefined),
     reservedSlabs: String(row.reservedSlabs),
     stockedAt: formatDisplayDateTime(row.stockedAt),

@@ -1,14 +1,9 @@
-import { z } from "zod";
 import { readRecordTrace } from "@/lib/api/trace-read";
+import { traceRecordCodeSchema } from "@/lib/validations/trace-code";
 
 interface LotTraceRouteContext {
   params: Promise<{ lotCode: string }>;
 }
-
-const LOT_CODE = z
-  .string()
-  .max(200)
-  .regex(/^(?:LOT-)?[0-9]+$/i);
 
 export function GET(request: Request, { params }: LotTraceRouteContext) {
   return readRecordTrace({
@@ -18,7 +13,7 @@ export function GET(request: Request, { params }: LotTraceRouteContext) {
         return { message: "Invalid lot trace parameters.", ok: false } as const;
       }
       const { lotCode } = await params;
-      const parsed = LOT_CODE.safeParse(lotCode);
+      const parsed = traceRecordCodeSchema.safeParse(lotCode);
       return parsed.success
         ? ({ ok: true, value: { code: parsed.data, kind: "lot" } } as const)
         : ({ message: "Lot not found.", ok: false, status: 404 } as const);

@@ -7,7 +7,7 @@ import {
   sankeyLeft,
   sankeyLinkHorizontal,
 } from "d3-sankey";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import type { TraceFlowLink, TraceFlowNode, TraceFlowPanel } from "@/types/trace";
 
@@ -23,25 +23,26 @@ const LABEL_EDGE = 12;
 const LABEL_LENGTH = 16;
 const LABEL_STEP = 28;
 
+/** Keyed by the stage id the quarry flow carries, so renaming a stage label keeps its colour. */
 const NODE_FILL: Record<string, string> = {
-  Available: "rgb(var(--chart-1-rgb))",
-  "Awaiting dressing": "var(--muted-foreground)",
-  "Awaiting sawing": "var(--muted-foreground)",
-  Dressed: "rgb(var(--chart-2-rgb))",
-  "Dressing loss": "var(--destructive)",
-  "In lots": "rgb(var(--chart-4-rgb))",
-  Processing: "var(--muted-foreground)",
-  Received: "rgb(var(--chart-1-rgb))",
-  Reserved: "rgb(var(--chart-5-rgb))",
-  "Sawing loss": "var(--destructive)",
-  Sawn: "rgb(var(--chart-3-rgb))",
-  Scrapped: "var(--destructive)",
-  Slabs: "rgb(var(--chart-4-rgb))",
-  Sold: "var(--success)",
+  "volume:available": "rgb(var(--chart-1-rgb))",
+  "volume:awaiting": "var(--muted-foreground)",
+  "volume:awaiting-sawing": "var(--muted-foreground)",
+  "volume:dressed": "rgb(var(--chart-2-rgb))",
+  "volume:in-lots": "rgb(var(--chart-4-rgb))",
+  "volume:loss": "var(--destructive)",
+  "volume:processing": "var(--muted-foreground)",
+  "volume:received": "rgb(var(--chart-1-rgb))",
+  "volume:reserved": "rgb(var(--chart-5-rgb))",
+  "volume:sawing-loss": "var(--destructive)",
+  "volume:sawn": "rgb(var(--chart-3-rgb))",
+  "volume:scrapped": "var(--destructive)",
+  "volume:slabs": "rgb(var(--chart-4-rgb))",
+  "volume:sold": "var(--success)",
 };
 
-function fillFor(label: string): string {
-  return NODE_FILL[label] ?? "rgb(var(--chart-1-rgb))";
+function fillFor(stageId: string): string {
+  return NODE_FILL[stageId] ?? "rgb(var(--chart-1-rgb))";
 }
 
 function formatValue(value: number, digits: number): string {
@@ -109,14 +110,24 @@ interface FlowLinkShapeProps extends FlowShapeProps {
   link: LaidLink;
 }
 
-function FlowLinkShape({ active, activate, clearActive, digits, link, unit }: FlowLinkShapeProps) {
-  const source = link.source as LaidNode;
-  const target = link.target as LaidNode;
-  const path = LINK_PATH(link);
-  const share = percent(link.value, source.value ?? 0);
-  const description = `${source.label} to ${target.label} · ${formatValue(link.value, digits)} ${unit} · ${share} of ${source.label}`;
-  const highlighted = active !== null && (source.id === active || target.id === active);
-  const focus = useCallback(() => activate(source.id), [activate, source.id]);
+interface FlowHoverTargetProps {
+  activate: (id: string) => void;
+  children: ReactNode;
+  clearActive: () => void;
+  description: string;
+  /** The node the item highlights when focused or hovered. */
+  focusId: string;
+}
+
+/** An SVG item that focuses and hovers into the highlight, and shows its description as a tooltip. */
+function FlowHoverTarget({
+  activate,
+  children,
+  clearActive,
+  description,
+  focusId,
+}: FlowHoverTargetProps) {
+  const focus = useCallback(() => activate(focusId), [activate, focusId]);
 
   return (
     <Tooltip>
@@ -135,17 +146,37 @@ function FlowLinkShape({ active, activate, clearActive, digits, link, unit }: Fl
           />
         }
       >
-        <path
-          d={path ?? undefined}
-          fill="none"
-          stroke={fillFor(source.label)}
-          strokeOpacity={highlighted ? 0.55 : 0.24}
-          strokeWidth={Math.max(1, link.width ?? 1)}
-        />
-        <path d={path ?? undefined} fill="none" stroke="transparent" strokeWidth={12} />
+        {children}
       </TooltipTrigger>
       <TooltipContent>{description}</TooltipContent>
     </Tooltip>
+  );
+}
+
+function FlowLinkShape({ active, activate, clearActive, digits, link, unit }: FlowLinkShapeProps) {
+  const source = link.source as LaidNode;
+  const target = link.target as LaidNode;
+  const path = LINK_PATH(link);
+  const share = percent(link.value, source.value ?? 0);
+  const description = `${source.label} to ${target.label} · ${formatValue(link.value, digits)} ${unit} · ${share} of ${source.label}`;
+  const highlighted = active !== null && (source.id === active || target.id === active);
+
+  return (
+    <FlowHoverTarget
+      activate={activate}
+      clearActive={clearActive}
+      description={description}
+      focusId={source.id}
+    >
+      <path
+        d={path ?? undefined}
+        fill="none"
+        stroke={fillFor(source.id)}
+        strokeOpacity={highlighted ? 0.55 : 0.24}
+        strokeWidth={Math.max(1, link.width ?? 1)}
+      />
+      <path d={path ?? undefined} fill="none" stroke="transparent" strokeWidth={12} />
+    </FlowHoverTarget>
   );
 }
 
@@ -205,47 +236,34 @@ function FlowNodeShape({
       ? ""
       : ` · ${formatValue(node.areaSqft, 2)} sq ft · ${node.slabs ?? 0} slabs`;
   const description = `${node.label} · ${value} ${unit} · ${share}${sourceNode ? ` of ${sourceNode.label}` : ""}${detail}`;
-  const focus = useCallback(() => activate(node.id), [activate, node.id]);
   const highlighted = active !== null && node.id === active;
   const x0 = node.x0 ?? 0;
   const x1 = node.x1 ?? 0;
 
   return (
-    <Tooltip>
-      <TooltipTrigger
-        render={
-          // biome-ignore lint/a11y/useSemanticElements: An SVG group carries the focusable flow item; no button element exists in SVG.
-          <g
-            aria-label={description}
-            className="outline-none"
-            onBlur={clearActive}
-            onFocus={focus}
-            onPointerEnter={focus}
-            onPointerLeave={clearActive}
-            role="button"
-            tabIndex={0}
-          />
-        }
-      >
-        <rect
-          fill={fillFor(node.label)}
-          height={Math.max(1, (node.y1 ?? 0) - (node.y0 ?? 0))}
-          opacity={highlighted || active === null ? 1 : 0.5}
-          stroke={highlighted ? "var(--ring)" : undefined}
-          strokeWidth={highlighted ? 2 : 0}
-          width={Math.max(1, x1 - x0)}
-          x={x0}
-          y={node.y0 ?? 0}
-        />
-        <FlowNodeLabel
-          labelY={labelY}
-          lastColumn={lastColumn}
-          node={node}
-          valueText={`${value} ${unit}`}
-        />
-      </TooltipTrigger>
-      <TooltipContent>{description}</TooltipContent>
-    </Tooltip>
+    <FlowHoverTarget
+      activate={activate}
+      clearActive={clearActive}
+      description={description}
+      focusId={node.id}
+    >
+      <rect
+        fill={fillFor(node.id)}
+        height={Math.max(1, (node.y1 ?? 0) - (node.y0 ?? 0))}
+        opacity={highlighted || active === null ? 1 : 0.5}
+        stroke={highlighted ? "var(--ring)" : undefined}
+        strokeWidth={highlighted ? 2 : 0}
+        width={Math.max(1, x1 - x0)}
+        x={x0}
+        y={node.y0 ?? 0}
+      />
+      <FlowNodeLabel
+        labelY={labelY}
+        lastColumn={lastColumn}
+        node={node}
+        valueText={`${value} ${unit}`}
+      />
+    </FlowHoverTarget>
   );
 }
 

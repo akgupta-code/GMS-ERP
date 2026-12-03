@@ -48,7 +48,7 @@ function fetchTraceOptions<T>(
   );
 }
 
-/** One page of the block picker's search. The read is capped at 20 matches by the server. */
+/** One page of the block picker's search; the server clamps the page size to 50. */
 export async function fetchTraceBlockOptions(
   userId: string,
   search: string,
@@ -73,7 +73,7 @@ export async function fetchTraceBlockOptions(
   };
 }
 
-/** One page of the lot picker's search. The read is capped at 20 matches by the server. */
+/** One page of the lot picker's search; the server clamps the page size to 50. */
 export async function fetchTraceLotOptions(
   userId: string,
   search: string,

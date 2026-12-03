@@ -8,6 +8,7 @@ import {
   MiniMap,
   type NodeTypes,
   type OnMoveStart,
+  Panel,
   ReactFlow,
   ReactFlowProvider,
   useReactFlow,
@@ -15,6 +16,7 @@ import {
 import { Maximize2Icon } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { TraceNode } from "@/components/trace/trace-node";
+import { Button } from "@/components/ui/button";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import { layoutTrace, type TraceDirection } from "@/lib/trace/layout";
 import { traceViewport } from "@/lib/trace/viewport";
@@ -104,7 +106,20 @@ function Canvas({ direction, graph, onSelectNode }: CanvasProps) {
           onMoveStart={handleMoveStart}
         >
           <Background color="var(--border)" gap={20} size={1} />
-          {compact ? null : (
+          {compact ? (
+            <Panel position="bottom-left">
+              <Button
+                aria-label="Fit view"
+                className="size-11"
+                onClick={fitView}
+                size="icon"
+                type="button"
+                variant="outline"
+              >
+                <Maximize2Icon aria-hidden="true" />
+              </Button>
+            </Panel>
+          ) : (
             <Controls position="bottom-left" showFitView={false} showInteractive={false}>
               <ControlButton aria-label="Fit view" onClick={fitView} title="Fit view" type="button">
                 <Maximize2Icon aria-hidden="true" />

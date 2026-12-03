@@ -14,7 +14,7 @@ import { useMobileBackNavigation } from "@/hooks/use-mobile-back-navigation";
 import { useRecordDelete } from "@/hooks/use-record-delete";
 import { useRecordWorkspace } from "@/hooks/use-record-workspace";
 import { useWorkspaceEntry } from "@/hooks/use-workspace-entry";
-import { useWorkspaceNavigation } from "@/hooks/use-workspace-navigation";
+import { useWorkspaceNavigation, useWorkspaceReturn } from "@/hooks/use-workspace-navigation";
 import { ApiError } from "@/lib/api-utils";
 import type { FactoryRecord, RecordView } from "@/lib/factory/data";
 import { formatFactoryCode } from "@/lib/factory/factory-codes";
@@ -26,6 +26,7 @@ import type { AccessRole } from "@/lib/shell/access";
 import { useFormDrafts } from "@/lib/stores/form-drafts";
 import type { FormDraftEntry } from "@/lib/validations/form-drafts";
 import type { WorkspaceEntry } from "@/lib/validations/workspace-entry";
+import type { WorkspaceReturn } from "@/lib/workspace-return";
 import { useBookingCustomers } from "@/queries/booking-customers/use-booking-customers";
 import { lotsKeys } from "@/queries/lots/keys";
 import { saleBookingsKeys } from "@/queries/sale-bookings/keys";
@@ -48,6 +49,8 @@ interface BookingEditor {
   /** The recovered draft's lots, so the context still names them. */
   lotIds?: string[];
   recoveryId?: string;
+  /** The page the entry that opened this form came from; save, cancel and back return there. */
+  returnTo?: WorkspaceReturn;
   revision?: number;
 }
 
@@ -288,7 +291,10 @@ export function useBookingsWorkspace({ lotsPath = LOTS_PATH }: BookingsWorkspace
   const selectedBooking = useSaleBookingDetail(userId, selectedBookingCode).data;
   const [editor, setEditor] = useState<BookingEditor | null>(null);
   const [customerOpen, setCustomerOpen] = useState(false);
-  const { dismiss: dismissEntry, entry: routeEntry } = useWorkspaceEntry();
+  const { dismiss: dismissEntry, entry: routeEntry, returnTo: routeReturn } = useWorkspaceEntry();
+  const leaveForm = useWorkspaceReturn();
+  // The customer picker a new-booking entry opens returns to its origin until a customer continues.
+  const [pickerReturn, setPickerReturn] = useState<WorkspaceReturn | null>(null);
   // The form the route's entry opens stands in for the table until the entry is applied, so a link
   // that opens a form never paints the list or fires its reads first.
   const entryForm = useMemo(
@@ -358,15 +364,27 @@ export function useBookingsWorkspace({ lotsPath = LOTS_PATH }: BookingsWorkspace
       setCustomerOpen(false);
       setSelectedId(null);
       setDetailsOpen(false);
-      setEditor({ customerId });
+      setEditor({ customerId, ...(pickerReturn === null ? {} : { returnTo: pickerReturn }) });
+      setPickerReturn(null);
     },
-    [setDetailsOpen, setSelectedId]
+    [pickerReturn, setDetailsOpen, setSelectedId]
   );
+  const closeCustomer = useCallback(
+    (open: boolean) => {
+      setCustomerOpen(open);
+      if (open || pickerReturn === null) return;
+      setPickerReturn(null);
+      leaveForm(pickerReturn);
+    },
+    [leaveForm, pickerReturn]
+  );
+  const formReturn = editor?.returnTo;
   const cancelForm = useCallback(() => {
     const returnToInventory = editor && !editor.bookingId && !editor.dispatch;
     setEditor(null);
-    if (returnToInventory) navigate(lotsPath);
-  }, [editor, lotsPath, navigate]);
+    if (formReturn) leaveForm(formReturn);
+    else if (returnToInventory) navigate(lotsPath);
+  }, [editor, formReturn, leaveForm, lotsPath, navigate]);
   const openEdit = useCallback(
     (record: FactoryRecord) => {
       // An active booking is editable until a change or a dispatch waits for review
@@ -406,6 +424,7 @@ export function useBookingsWorkspace({ lotsPath = LOTS_PATH }: BookingsWorkspace
           : `${formatFactoryCode(result.selectedId)} saved`,
         type: "success",
       });
+      if (formReturn) leaveForm(formReturn);
     },
     [
       completeCreate,
@@ -414,6 +433,8 @@ export function useBookingsWorkspace({ lotsPath = LOTS_PATH }: BookingsWorkspace
       editor,
       form.data,
       formBooking?.revision,
+      formReturn,
+      leaveForm,
       saveBookingCommand,
       setSelectedId,
     ]
@@ -458,6 +479,7 @@ export function useBookingsWorkspace({ lotsPath = LOTS_PATH }: BookingsWorkspace
         throw new Error("The original booking is no longer available. Your draft has been kept.");
       }
       const { revision } = editor;
+      const dispatchReturn = editor.returnTo;
       const ids = dispatchContext.data?.writeIds;
       const recordId = context?.edit?.target?.recordId;
       if (role === "admin") {
@@ -475,6 +497,7 @@ export function useBookingsWorkspace({ lotsPath = LOTS_PATH }: BookingsWorkspace
         completeDispatch();
         setEditor(null);
         toast.add({ title: "Dispatched · completed sale recorded in Sales", type: "success" });
+        if (dispatchReturn) leaveForm(dispatchReturn);
         return;
       }
       // An employee records the load for an administrator; the request carries no date because the load
@@ -490,6 +513,7 @@ export function useBookingsWorkspace({ lotsPath = LOTS_PATH }: BookingsWorkspace
       completeDispatch();
       setEditor(null);
       toast.add({ title: "Dispatch requested · awaiting admin approval", type: "success" });
+      if (dispatchReturn) leaveForm(dispatchReturn);
     },
     [
       completeDispatch,
@@ -498,6 +522,7 @@ export function useBookingsWorkspace({ lotsPath = LOTS_PATH }: BookingsWorkspace
       dispatchContext.data,
       dispatchRequestIdFor,
       editor,
+      leaveForm,
       role,
       requestDispatchCommand,
     ]
@@ -558,7 +583,7 @@ export function useBookingsWorkspace({ lotsPath = LOTS_PATH }: BookingsWorkspace
     toast.add({ title: "Dispatch request withdrawn · slabs stay reserved", type: "success" });
   }, [selectedBooking, withdrawDispatchCommand]);
   const resumeFormDraft = useCallback(
-    async (draft: FormDraftEntry) => {
+    async (draft: FormDraftEntry, returnTo?: WorkspaceReturn) => {
       const next = draftEditor(draft, role);
       if (next === null) return;
       let message: string | null;
@@ -573,12 +598,12 @@ export function useBookingsWorkspace({ lotsPath = LOTS_PATH }: BookingsWorkspace
       }
       setSelectedId(next.bookingId ?? null);
       setDetailsOpen(false);
-      setEditor(next);
+      setEditor(returnTo === undefined ? next : { ...next, returnTo });
     },
     [editSource, role, setDetailsOpen, setSelectedId]
   );
   const startBooking = useCallback(
-    async (customerId: string, lotId?: string) => {
+    async (customerId: string, lotId?: string, returnTo?: WorkspaceReturn) => {
       const customer = customerRecords.find((item) => item.customerId === customerId);
       if (!customer) {
         toast.add({
@@ -610,26 +635,34 @@ export function useBookingsWorkspace({ lotsPath = LOTS_PATH }: BookingsWorkspace
       }
       setSelectedId(null);
       setDetailsOpen(false);
-      setEditor({ customerId, lotId });
+      setEditor({
+        customerId,
+        lotId,
+        ...(returnTo === undefined ? {} : { returnTo }),
+      });
     },
     [customerRecords, queryClient, setDetailsOpen, setSelectedId, userId]
   );
-  const handleEntry = useEffectEvent(async (pending: WorkspaceEntry) => {
-    if (pending.action === "new") {
-      openForm();
-      return;
+  const handleEntry = useEffectEvent(
+    async (pending: WorkspaceEntry, returnTo: WorkspaceReturn | null) => {
+      const origin = returnTo ?? undefined;
+      if (pending.action === "new") {
+        setPickerReturn(returnTo);
+        openForm();
+        return;
+      }
+      if (pending.action === "booking") {
+        await startBooking(pending.customerId, pending.lotId, origin);
+        return;
+      }
+      if (pending.action === "resume") {
+        const draft = useFormDrafts.getState().entries.find((item) => item.id === pending.id);
+        if (draft) await resumeFormDraft(draft, origin);
+        else toast.add({ title: "The saved draft is no longer available.", type: "error" });
+      }
+      // No page holds the whole list any more, so a details link has nothing to resolve itself from.
     }
-    if (pending.action === "booking") {
-      await startBooking(pending.customerId, pending.lotId);
-      return;
-    }
-    if (pending.action === "resume") {
-      const draft = useFormDrafts.getState().entries.find((item) => item.id === pending.id);
-      if (draft) await resumeFormDraft(draft);
-      else toast.add({ title: "The saved draft is no longer available.", type: "error" });
-    }
-    // No page holds the whole list any more, so a details link has nothing to resolve itself from.
-  });
+  );
   const applyingEntry = useRef(false);
   useEffect(() => {
     // Root records load after the URL arrives, so an entry waits for them; a booking entry also
@@ -641,8 +674,8 @@ export function useBookingsWorkspace({ lotsPath = LOTS_PATH }: BookingsWorkspace
       applyingEntry.current = false;
       dismissEntry();
     };
-    handleEntry(routeEntry).then(release, release);
-  }, [customers.isPending, dismissEntry, isLoading, routeEntry]);
+    handleEntry(routeEntry, routeReturn).then(release, release);
+  }, [customers.isPending, dismissEntry, isLoading, routeEntry, routeReturn]);
   useMobileBackNavigation(view !== "table", cancelForm);
   const reservedSlabIds = merged?.reserved ?? new Set<string>();
   return {
@@ -651,10 +684,11 @@ export function useBookingsWorkspace({ lotsPath = LOTS_PATH }: BookingsWorkspace
     awaitingCreateContext,
     cancelBooking,
     cancelForm,
+    /** The customer picker's lookup, the same read the provider serves. */
+    closeCustomer,
     closeDetails,
     continueBooking,
     customerOpen,
-    /** The customer picker's lookup, the same read the provider serves. */
     customerRecords,
     draftKey: `bookings:${view}:${selectedId}:${role}:${editor?.recoveryId}`,
     draftProps: {
@@ -704,7 +738,6 @@ export function useBookingsWorkspace({ lotsPath = LOTS_PATH }: BookingsWorkspace
     saveDispatch,
     /** The booking the open details sheet reads, `BKG-n`. */
     selectedBookingCode,
-    setCustomerOpen,
     startDispatch,
     view,
     withdrawDispatch,

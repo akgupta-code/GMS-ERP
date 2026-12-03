@@ -26,6 +26,8 @@ interface UsePagedOptionSearchOptions<T> {
   /** The picker's key for a search. The hook appends the page size, so every page of one
    * search shares an entry, and a new search never reuses the previous one's pages. */
   queryKey: (search: string) => readonly unknown[];
+  /** How long a search settles before it reaches the server; a picker that searches on an explicit commit passes 0. */
+  searchDelayMs?: number;
 }
 
 /**
@@ -39,9 +41,10 @@ export function usePagedOptionSearch<T>({
   pageSize = PAGED_OPTION_PAGE_SIZE,
   queryKey,
   enabled = true,
+  searchDelayMs = PAGED_OPTION_SEARCH_DELAY_MS,
 }: UsePagedOptionSearchOptions<T>) {
   const [search, setSearch] = useState("");
-  const debouncedSearch = useDebouncedValue(search, PAGED_OPTION_SEARCH_DELAY_MS);
+  const debouncedSearch = useDebouncedValue(search, searchDelayMs);
   const query = useInfiniteQuery<
     PagedOptions<T>,
     Error,

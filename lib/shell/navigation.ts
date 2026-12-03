@@ -12,8 +12,16 @@ import {
   WarehouseIcon,
   WorkflowIcon,
 } from "lucide-react";
+import { ERP_NAVIGATION } from "@/constants/erp-navigation";
 import type { WorkspaceSection } from "@/lib/shell/workspace";
+import type { ErpNavigationSection } from "@/types/erp-navigation";
 import { pluralNoun } from "@/utils/pluralize";
+
+/** The route a navigation target opens: the home page, or a workspace section's own route. */
+export function getNavigationHref(section: ErpNavigationSection): string | undefined {
+  if (section === "home") return ERP_NAVIGATION.home.href;
+  return ERP_NAVIGATION.items.find((item) => item.section === section)?.href;
+}
 
 export const navigationGroups = [
   { icon: WarehouseIcon, id: "inventory", label: "Intake" },

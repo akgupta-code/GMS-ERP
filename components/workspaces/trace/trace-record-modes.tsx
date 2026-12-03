@@ -30,9 +30,9 @@ const blockPicker: TracePickerConfig = {
   getOptionValue: (option) => option.code,
   placeholder: "Choose block…",
   renderOption: (option) => (
-    <span className="flex min-w-0 flex-col">
-      <span className="truncate">{formatFactoryCode(option.code)}</span>
-      <span className="truncate text-muted-foreground">{option.detail}</span>
+    <span className="flex min-w-0 flex-col gap-1">
+      <span className="break-words">{formatFactoryCode(option.code)}</span>
+      <span className="break-words text-muted-foreground">{option.detail}</span>
     </span>
   ),
 };
@@ -44,9 +44,9 @@ const lotPicker: TracePickerConfig = {
   getOptionValue: (option) => option.code,
   placeholder: "Choose lot…",
   renderOption: (option) => (
-    <span className="flex min-w-0 flex-col">
-      <span className="truncate">{option.code}</span>
-      <span className="truncate text-muted-foreground">{option.detail}</span>
+    <span className="flex min-w-0 flex-col gap-1">
+      <span className="break-words">{option.code}</span>
+      <span className="break-words text-muted-foreground">{option.detail}</span>
     </span>
   ),
 };
@@ -98,13 +98,14 @@ export function TraceRecordModeControls({
   const Picker = RECORD_PICKERS[mode];
   if (config.picker && Picker) {
     return (
-      <div className="flex w-full min-w-0 max-w-sm items-center gap-1">
-        <div className="min-w-0 flex-1">
+      <div className="flex w-full min-w-0 items-center gap-1 sm:w-auto">
+        <div className="min-w-0 flex-1 sm:w-56 sm:flex-none">
           <Picker onChange={onChange} userId={userId} value={code} />
         </div>
         {hasCode ? (
           <Button
             aria-label={`Clear ${mode}`}
+            className="size-11"
             onClick={onClear}
             size="icon-sm"
             type="button"
@@ -126,6 +127,7 @@ export function TraceRecordModeControls({
       </Badge>
       <Button
         aria-label={`Clear ${config.label}`}
+        className="size-11"
         onClick={onClearStage}
         size="icon-sm"
         type="button"

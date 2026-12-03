@@ -2,6 +2,7 @@ import { z } from "zod";
 import { MONTH_PATTERN } from "@/constants/production-reports";
 import { SESSION_STATE_STORAGE_VERSION } from "@/constants/session-state";
 import { TRACE_RECORD_KINDS, TRACE_STAGE_KINDS } from "@/lib/trace/record-kinds";
+import { traceRecordCodeSchema } from "@/lib/validations/trace-code";
 import type { ProcessingOverviewPeriod } from "@/types/processing-overview";
 import type { BlockActivityPeriod, BlockActivityPreset } from "@/types/production-reports";
 import type { TraceMode, TraceQuarrySelection } from "@/types/trace";
@@ -69,12 +70,10 @@ export const adminSettingsTabSchema: z.ZodType<SettingsTab> = z.enum([
 
 export const employeeSettingsTabSchema: z.ZodType<SettingsTab> = z.enum(["profile"]);
 
-const TRACE_CODE_PATTERN = /^[A-Za-z0-9/-]{0,200}$/;
-
 export const traceModeSchema: z.ZodType<TraceMode> = z.enum(["quarry", ...TRACE_RECORD_KINDS]);
 
 /** A record code as the trace URL carries it; "" is a cleared selection. */
-export const traceCodeSchema: z.ZodType<string> = z.string().regex(TRACE_CODE_PATTERN);
+export const traceCodeSchema: z.ZodType<string> = z.union([z.literal(""), traceRecordCodeSchema]);
 
 /** The last stage trace: its record, and the toggle view its chip's clear returns to. */
 export const traceStageSchema = z.object({

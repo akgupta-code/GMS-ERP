@@ -7,24 +7,31 @@ import { MobileModuleMenu } from "@/components/shell/mobile-module-menu";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
 import { SheetContent, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import type { WorkspaceSection } from "@/lib/shell/workspace";
-import type { ErpNavigationGroup, ErpNavigationItem } from "@/types/erp-navigation";
+import type {
+  ErpHomeItem,
+  ErpNavigationGroup,
+  ErpNavigationItem,
+  ErpNavigationSection,
+} from "@/types/erp-navigation";
 
 interface MobileModuleSheetProps {
   counts?: Record<WorkspaceSection, number>;
   groups?: readonly ErpNavigationGroup[];
+  home?: ErpHomeItem;
   items?: readonly ErpNavigationItem[];
   onOpenChange: (open: boolean) => void;
   onSearch: (event: ChangeEvent<HTMLInputElement>) => void;
   onSelect: (event: MouseEvent<HTMLElement>) => void;
   open: boolean;
   search: string;
-  section: WorkspaceSection;
+  section: ErpNavigationSection;
   titleRef: RefObject<HTMLHeadingElement | null>;
 }
 
 export function MobileModuleSheet({
   counts,
   groups,
+  home,
   items,
   onOpenChange,
   onSearch,
@@ -50,6 +57,7 @@ export function MobileModuleSheet({
           <MobileModuleMenu
             counts={counts}
             groups={groups}
+            home={home}
             items={items}
             onSelect={onSelect}
             scope="all"

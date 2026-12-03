@@ -12,7 +12,12 @@ export function GET(request: Request) {
         ? ({ message: "Invalid block search parameters.", ok: false } as const)
         : ({ ok: true, value: option } as const);
     },
-    read: (supabase, option) => supabase.rpc("search_trace_blocks", { p_query: option.search }),
+    read: (supabase, option) =>
+      supabase.rpc("search_trace_blocks", {
+        p_limit: option.pageSize,
+        p_offset: (option.page - 1) * option.pageSize,
+        p_query: option.search,
+      }),
     request,
     route: "/api/trace/blocks/search",
     schema: z.array(traceBlockOptionSchema),
@@ -24,7 +29,7 @@ export function GET(request: Request) {
           purchaseNumber: row.purchase_number,
           quarry: row.quarry,
         })),
-        rows.length
+        rows[0]?.total_count ?? 0
       ),
   });
 }
