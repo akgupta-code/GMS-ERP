@@ -27,13 +27,13 @@ interface TracePickerProps {
   value: string;
 }
 
-/** The closed picker's trigger, the same height and text size as the toolbar's other controls. */
+/** The closed picker's trigger, styled like the `Select` triggers beside it; 44px on mobile like the toolbar's other controls. */
 const TRIGGER_CLASS =
-  "flex h-11 w-full min-w-0 items-center justify-between gap-1.5 rounded-none border border-input bg-transparent py-2 pr-2 pl-2.5 text-sm whitespace-nowrap transition-colors outline-none select-none focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 data-placeholder:text-muted-foreground dark:bg-input/30 dark:hover:bg-input/50";
+  "flex h-8 w-full min-w-0 items-center justify-between gap-1.5 rounded-none border border-input bg-transparent py-2 pr-2 pl-2.5 text-xs whitespace-nowrap transition-colors outline-none select-none focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 data-placeholder:text-muted-foreground max-md:h-11 max-md:text-sm dark:bg-input/30 dark:hover:bg-input/50";
 
-/** Wide enough for a search box beside its button and a full secondary line; never wider than the viewport. */
+/** The option popover's default width and padding on desktop; on mobile it spans the full row between the gutters. */
 const POPOVER_CLASS =
-  "erp-mobile-options w-(--anchor-width) min-w-[min(20rem,calc(100vw-2rem))] max-w-[calc(100vw-2rem)] gap-3 p-3";
+  "erp-mobile-options w-(--anchor-width) min-w-0 max-w-[calc(100vw-2rem)] max-md:w-[calc(100vw-2*var(--erp-mobile-gutter))] max-md:gap-3 max-md:p-3";
 
 /**
  * The trace page's one record picker, shared by every mode. Nothing is requested while the user
@@ -115,7 +115,7 @@ export function TracePicker({ config, fetcher, onChange, queryKey, value }: Trac
                 <li key={optionValue}>
                   <button
                     aria-current={optionValue === value ? "true" : undefined}
-                    className="flex min-h-11 w-full items-center justify-between gap-3 whitespace-normal px-3 py-2.5 text-left text-xs hover:bg-muted focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring/50 md:min-h-10"
+                    className="flex min-h-9 w-full items-center justify-between gap-2 whitespace-normal px-2 py-2 text-left text-xs hover:bg-muted focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring/50 max-md:min-h-11 max-md:gap-3 max-md:px-3 max-md:py-2.5"
                     data-option={optionValue}
                     onClick={choose}
                     type="button"

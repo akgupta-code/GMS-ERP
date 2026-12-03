@@ -12,15 +12,15 @@ interface TraceHeaderProps {
   onModeChange: (values: string[]) => void;
 }
 
-/** The toolbar's control height and text size; the trigger, period and clear controls use the same. */
-const TOGGLE_ITEM_CLASS = "h-11 text-sm";
+/** Mobile touch size for the toolbar's controls; desktop keeps the compact shadcn toggle size. */
+const TOGGLE_ITEM_CLASS = "max-md:h-11 max-md:text-sm";
 
 export function TraceHeader({ children, mode, onModeChange }: TraceHeaderProps) {
   const modeConfig = TRACE_MODES[mode];
   // Quarry and the block and lot pickers take their own row; stage records stay on the toolbar row.
   const ownRow = modeConfig.kind === "scope" || (modeConfig.kind === "record" && modeConfig.picker);
   return (
-    <header className="flex min-w-0 flex-wrap items-center gap-2 sm:flex-nowrap sm:items-end sm:justify-between">
+    <header className="flex min-w-0 flex-wrap items-center gap-2 md:flex-nowrap md:items-end md:justify-between">
       <div className="flex min-w-0 shrink-0 items-center gap-3">
         <h1 className="sr-only font-heading font-semibold text-3xl tracking-tight md:not-sr-only">
           Trace
@@ -44,7 +44,7 @@ export function TraceHeader({ children, mode, onModeChange }: TraceHeaderProps) 
                 value={value}
               >
                 <Icon aria-hidden="true" />
-                <span className="sr-only sm:not-sr-only">{config.label}</span>
+                <span className="sr-only md:not-sr-only">{config.label}</span>
               </ToggleGroupItem>
             );
           })}
@@ -54,8 +54,8 @@ export function TraceHeader({ children, mode, onModeChange }: TraceHeaderProps) 
         className={cn(
           "flex min-w-0 items-center gap-2",
           ownRow
-            ? "w-full justify-start sm:w-auto sm:flex-none sm:justify-end"
-            : "flex-1 justify-end sm:w-auto sm:flex-none"
+            ? "w-full justify-start md:w-auto md:flex-none md:justify-end"
+            : "flex-1 justify-end md:w-auto md:flex-none"
         )}
       >
         {children}

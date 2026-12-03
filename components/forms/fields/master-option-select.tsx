@@ -164,7 +164,7 @@ export function MasterOptionSelect({
         {allLabel ? (
           <button
             aria-current={value === "" ? "true" : undefined}
-            className="flex min-h-9 w-full items-center gap-2 whitespace-normal px-2 py-2 text-left text-xs hover:bg-muted focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring/50 max-md:min-h-11"
+            className="flex min-h-9 w-full items-center gap-2 whitespace-normal px-2 py-2 text-left text-xs hover:bg-muted focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring/50 max-md:min-h-11 max-md:gap-3 max-md:px-3 max-md:py-2.5"
             onClick={chooseAll}
             type="button"
           >
@@ -177,12 +177,12 @@ export function MasterOptionSelect({
               <li key={option.id}>
                 <button
                   aria-current={option.id === value ? "true" : undefined}
-                  className="flex min-h-9 w-full items-center justify-between gap-2 whitespace-normal px-2 py-2 text-left text-xs hover:bg-muted focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring/50 max-md:min-h-11"
+                  className="flex min-h-9 w-full items-center justify-between gap-2 whitespace-normal px-2 py-2 text-left text-xs hover:bg-muted focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring/50 max-md:min-h-11 max-md:gap-3 max-md:px-3 max-md:py-2.5"
                   data-option={option.id}
                   onClick={choose}
                   type="button"
                 >
-                  <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                  <span className="flex min-w-0 flex-1 flex-col gap-0.5 max-md:gap-1">
                     <span className="truncate">{option.label}</span>
                     {option.detail ? (
                       <span className="text-muted-foreground">{option.detail}</span>
@@ -209,6 +209,7 @@ export function MasterOptionSelect({
         )}
         {options.hasNextPage ? (
           <Button
+            className="max-md:min-h-11 max-md:w-full"
             disabled={options.isFetchingNextPage}
             onClick={loadMore}
             type="button"

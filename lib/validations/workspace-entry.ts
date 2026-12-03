@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { TRACE_PATH } from "@/constants/erp-navigation";
 
 /** An app path on this origin: a single leading slash, no backslash, no scheme or host. */
 export function isInternalPath(value: string): boolean {
@@ -8,6 +9,19 @@ export function isInternalPath(value: string): boolean {
 
 /** The page a form returns to. An external or malformed value is dropped, not rejected. */
 const returnPathSchema = z.string().refine(isInternalPath).optional().catch(undefined);
+
+/**
+ * The trace page an edit returns to: the trace's own path with its query, nothing else. Any other
+ * page, an absolute URL or a `//` path is dropped, so an edit cannot send the user elsewhere.
+ */
+const traceReturnPathSchema = z
+  .string()
+  .refine(
+    (value) =>
+      isInternalPath(value) && new URL(value, "https://erp.invalid").pathname === TRACE_PATH
+  )
+  .optional()
+  .catch(undefined);
 
 export const workspaceEntrySchema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("new"), from: returnPathSchema }),
@@ -19,6 +33,7 @@ export const workspaceEntrySchema = z.discriminatedUnion("action", [
   }),
   z.object({ action: z.literal("details"), from: returnPathSchema, id: z.string().min(1) }),
   z.object({ action: z.literal("resume"), from: returnPathSchema, id: z.string().min(1) }),
+  z.object({ action: z.literal("edit"), from: traceReturnPathSchema, id: z.string().min(1) }),
 ]);
 
 export type WorkspaceEntry = z.infer<typeof workspaceEntrySchema>;

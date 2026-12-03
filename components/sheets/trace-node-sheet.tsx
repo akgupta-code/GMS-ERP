@@ -13,65 +13,83 @@ import {
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
-import { TRACE_KIND_APPEARANCE, TRACE_KIND_HREF, traceNodeHref } from "@/constants/trace";
+import { TRACE_KIND_APPEARANCE, TRACE_SCRAP_LINK } from "@/constants/trace";
 import { asRecordStatus, formatTraceMetric, formatTraceNodeTitle } from "@/lib/trace/format";
 import { traceRecordHref } from "@/lib/trace/modes";
-import type { TraceNode } from "@/types/trace";
+import type { TraceEdge, TraceNode, TraceNodeRecord } from "@/types/trace";
 
 interface TraceCrossLink {
   href: string;
   label: string;
 }
 
-/** Starts a trace from this node's record, unless the node is the trace's own focus. */
-function traceCrossLink(node: TraceNode | null, focusId: string | null): TraceCrossLink | null {
-  if (!node?.record || node.id === focusId) return null;
-  return { href: traceRecordHref(node.record), label: "Trace from here" };
+/** The block count a receipt node carries in its metrics; 0 when the node reports none. */
+function receiptBlockCount(node: TraceNode): number {
+  const blocks = node.metrics.find((metric) => metric.label === "Blocks");
+  return blocks ? Number(blocks.value) : 0;
 }
 
-interface TraceNodeActionsProps {
-  crossLink: TraceCrossLink | null;
-  href: string;
-  target: { href: string; label: string };
+/** How many blocks or pieces feed a sawing node, counted from the trace's own edges. */
+function sawingInputCount(node: TraceNode, edges: TraceEdge[]): number {
+  return edges.filter(
+    (edge) =>
+      edge.target === node.id &&
+      (edge.source.startsWith("piece:") || edge.source.startsWith("block:"))
+  ).length;
 }
 
-function TraceNodeActions({ crossLink, href, target }: TraceNodeActionsProps) {
+/**
+ * The record a module sheet's "Trace from here" starts from, or null where a trace from the node
+ * would not change the graph. An available node starts from its lot, not from its one slab.
+ */
+function traceFromRecord(node: TraceNode, edges: TraceEdge[]): TraceNodeRecord | null {
+  switch (node.kind) {
+    case "available":
+      return node.query === null ? null : { code: node.query, kind: "lot" };
+    case "lot":
+    case "booking":
+    case "sale":
+      return node.record;
+    case "receipt":
+      return receiptBlockCount(node) > 1 ? node.record : null;
+    case "sawing":
+      return sawingInputCount(node, edges) > 1 ? node.record : null;
+    default:
+      return null;
+  }
+}
+
+/** Starts a trace from a record, unless the node is the trace's own focus. */
+function traceCrossLink(
+  node: TraceNode,
+  focusId: string | null,
+  record: TraceNodeRecord | null
+): TraceCrossLink | null {
+  if (!record || node.id === focusId) return null;
+  return { href: traceRecordHref(record), label: "Trace from here" };
+}
+
+function TraceCrossLinkButton({ link }: { link: TraceCrossLink }) {
   return (
-    <>
-      <Button
-        className="w-fit"
-        nativeButton={false}
-        render={<Link href={href} />}
-        size="sm"
-        variant="outline"
-      >
-        <ExternalLinkIcon aria-hidden="true" data-icon="inline-start" />
-        {target.label}
-      </Button>
-      {crossLink ? (
-        <Button
-          className="w-fit"
-          nativeButton={false}
-          render={<Link href={crossLink.href} />}
-          size="sm"
-          variant="outline"
-        >
-          <WorkflowIcon aria-hidden="true" data-icon="inline-start" />
-          {crossLink.label}
-        </Button>
-      ) : null}
-    </>
+    <Button
+      className="w-fit"
+      nativeButton={false}
+      render={<Link href={link.href} />}
+      size="sm"
+      variant="outline"
+    >
+      <WorkflowIcon aria-hidden="true" data-icon="inline-start" />
+      {link.label}
+    </Button>
   );
 }
 
 interface TraceNodeSummarySheetProps {
   crossLink: TraceCrossLink | null;
-  href: string;
   node: TraceNode;
-  target: { href: string; label: string };
 }
 
-function TraceNodeSummarySheet({ crossLink, href, node, target }: TraceNodeSummarySheetProps) {
+function TraceNodeSummarySheet({ crossLink, node }: TraceNodeSummarySheetProps) {
   const status = asRecordStatus(node.status);
   const appearance = TRACE_KIND_APPEARANCE[node.kind];
   const rows: DetailRow[] = node.metrics.map((metric) => [metric.label, formatTraceMetric(metric)]);
@@ -105,7 +123,17 @@ function TraceNodeSummarySheet({ crossLink, href, node, target }: TraceNodeSumma
               </DetailSection>
             ) : null}
             <div className="flex flex-wrap gap-2">
-              <TraceNodeActions crossLink={crossLink} href={href} target={target} />
+              <Button
+                className="w-fit"
+                nativeButton={false}
+                render={<Link href={TRACE_SCRAP_LINK.href} />}
+                size="sm"
+                variant="outline"
+              >
+                <ExternalLinkIcon aria-hidden="true" data-icon="inline-start" />
+                {TRACE_SCRAP_LINK.label}
+              </Button>
+              {crossLink ? <TraceCrossLinkButton link={crossLink} /> : null}
             </div>
           </div>
         </div>
@@ -115,26 +143,29 @@ function TraceNodeSummarySheet({ crossLink, href, node, target }: TraceNodeSumma
 }
 
 interface TraceNodeSheetProps {
+  edges: TraceEdge[];
   focusId: string | null;
   node: TraceNode | null;
   onOpenChange: (open: boolean) => void;
   open: boolean;
 }
 
-export function TraceNodeSheet({ focusId, node, onOpenChange, open }: TraceNodeSheetProps) {
-  const href = node ? traceNodeHref(node) : "";
-  const target = node ? TRACE_KIND_HREF[node.kind] : null;
-  const crossLink = traceCrossLink(node, focusId);
+export function TraceNodeSheet({ edges, focusId, node, onOpenChange, open }: TraceNodeSheetProps) {
   let content: ReactNode = null;
-  if (node && target) {
-    content = hasTraceRecordDetails(node) ? (
-      <TraceRecordDetails
-        extraActions={<TraceNodeActions crossLink={crossLink} href={href} target={target} />}
-        node={node}
-      />
-    ) : (
-      <TraceNodeSummarySheet crossLink={crossLink} href={href} node={node} target={target} />
-    );
+  if (node) {
+    if (hasTraceRecordDetails(node)) {
+      const crossLink = traceCrossLink(node, focusId, traceFromRecord(node, edges));
+      content = (
+        <TraceRecordDetails
+          extraActions={crossLink ? <TraceCrossLinkButton link={crossLink} /> : null}
+          node={node}
+        />
+      );
+    } else {
+      content = (
+        <TraceNodeSummarySheet crossLink={traceCrossLink(node, focusId, node.record)} node={node} />
+      );
+    }
   }
 
   return (

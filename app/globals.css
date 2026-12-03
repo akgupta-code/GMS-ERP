@@ -288,6 +288,7 @@ html {
 .erp-details-content {
   display: flex;
   min-height: 0;
+  padding: 0;
   overflow: hidden;
 }
 
@@ -303,7 +304,9 @@ html {
 .erp-record-details-body {
   flex: 1;
   min-height: 0;
+  padding: 20px;
   overflow-y: auto;
+  scrollbar-gutter: stable;
 }
 
 .erp-record-details-footer {
@@ -313,7 +316,7 @@ html {
   gap: 8px;
   align-items: center;
   justify-content: flex-end;
-  padding: 16px 0 0;
+  padding: 16px 20px 20px;
   background: var(--card);
   border-top: 1px solid var(--border);
 }
@@ -323,7 +326,13 @@ html {
 }
 
 @media (max-width: 767px) {
-  :is(.erp-shell, .erp-mobile-overlay, [data-auth-screen]) {
+  /* Option popovers portal to the body, outside the shell, so they carry the gutter themselves. */
+  :is(
+    .erp-shell,
+    .erp-mobile-overlay,
+    [data-auth-screen],
+    .erp-mobile-options
+  ) {
     --erp-mobile-gutter: 16px;
     --erp-mobile-control-height: 44px;
     --erp-mobile-input-height: 48px;

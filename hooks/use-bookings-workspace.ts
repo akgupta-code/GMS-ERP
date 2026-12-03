@@ -216,6 +216,7 @@ function entryBookingForm(entry: WorkspaceEntry, role: AccessRole): BookingEdito
   if (entry.action === "booking") {
     return { customerId: entry.customerId, lotId: entry.lotId };
   }
+  if (entry.action === "edit") return { bookingId: entry.id };
   if (entry.action !== "resume") return null;
   const draft = useFormDrafts.getState().entries.find((item) => item.id === entry.id);
   return draft === undefined ? null : draftEditor(draft, role);
@@ -399,6 +400,26 @@ export function useBookingsWorkspace({ lotsPath = LOTS_PATH }: BookingsWorkspace
   const editSelectedRecord = useCallback(() => {
     if (workspace.selectedRecord) openEdit(workspace.selectedRecord);
   }, [openEdit, workspace.selectedRecord]);
+  /** A route entry's edit: the booking's own read answers the status check `openEdit` makes on a row. */
+  const openEditBooking = useCallback(
+    async (code: string, returnTo?: WorkspaceReturn) => {
+      let detail: SaleBookingDetail;
+      try {
+        detail = await queryClient.fetchQuery({
+          queryFn: ({ signal }) => fetchSaleBookingDetail(userId, code, signal),
+          queryKey: saleBookingsKeys.detail(userId, code),
+        });
+      } catch {
+        toast.add({ title: "The booking could not be checked. Try again.", type: "error" });
+        return;
+      }
+      if (detail.status !== "Booked" && detail.status !== "Partially dispatched") return;
+      setSelectedId(code);
+      setDetailsOpen(false);
+      setEditor({ bookingId: code, ...(returnTo === undefined ? {} : { returnTo }) });
+    },
+    [queryClient, setDetailsOpen, setSelectedId, userId]
+  );
   const saveBooking = useCallback(
     async (draft: FactoryDraft) => {
       const editingId = editor?.bookingId ?? null;
@@ -653,6 +674,10 @@ export function useBookingsWorkspace({ lotsPath = LOTS_PATH }: BookingsWorkspace
       }
       if (pending.action === "booking") {
         await startBooking(pending.customerId, pending.lotId, origin);
+        return;
+      }
+      if (pending.action === "edit") {
+        await openEditBooking(pending.id, origin);
         return;
       }
       if (pending.action === "resume") {

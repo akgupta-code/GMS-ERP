@@ -51,8 +51,9 @@ const EDIT_LOAD_FAILURE = "The record could not be loaded. Try again.";
 
 /**
  * Whether the entry opens a form in this section, so the workspace can paint a shell in place of its
- * table until the entry is applied. A create needs the section's create permission; a resume needs
- * the saved draft and the same role and section that can edit here.
+ * table until the entry is applied. A create needs the section's create permission; an edit needs
+ * the section's edit permission; a resume needs the saved draft and the same role and section that
+ * can edit here.
  */
 function entryOpensForm(
   entry: WorkspaceEntry,
@@ -60,6 +61,7 @@ function entryOpensForm(
   section: FactorySectionId
 ): boolean {
   if (entry.action === "new") return canCreateRecord(role, section);
+  if (entry.action === "edit") return canEditSection(role, section);
   if (entry.action !== "resume" || !canEditSection(role, section)) return false;
   const draft = useFormDrafts.getState().entries.find((item) => item.id === entry.id);
   return draft?.section === section && draft.role === role;
@@ -117,22 +119,27 @@ export function useFactoryRecordEditor(
     [role, section, setDetailsOpen, setSelectedId]
   );
   const openForm = useCallback(() => startForm(), [startForm]);
-  const openEdit = useCallback(
-    async (record: FactoryRecord) => {
+  // The row's Edit record and a route entry's edit both open a row through this one read.
+  const openEditReference = useCallback(
+    async (reference: string, returnTo?: WorkspaceReturn) => {
       if (!canEditSection(role, section)) return;
       let loaded: FactoryEditRecord | null;
       try {
-        loaded = await editSource.load(record.id);
+        loaded = await editSource.load(reference);
       } catch {
         toast.add({ title: EDIT_LOAD_FAILURE, type: "error" });
         return;
       }
       if (!loaded?.canEdit) return;
-      setSelectedId(record.id);
+      setSelectedId(reference);
       setDetailsOpen(false);
-      setEditor({ record: loaded });
+      setEditor({ record: loaded, ...(returnTo === undefined ? {} : { returnTo }) });
     },
     [editSource, role, section, setDetailsOpen, setSelectedId]
+  );
+  const openEdit = useCallback(
+    (record: FactoryRecord) => openEditReference(record.id),
+    [openEditReference]
   );
   const editSelectedRecord = useCallback(() => {
     const record = workspace.selectedRecord;
@@ -228,6 +235,7 @@ export function useFactoryRecordEditor(
     async (pending: WorkspaceEntry, returnTo: WorkspaceReturn | null) => {
       const origin = returnTo ?? undefined;
       if (pending.action === "new") startForm(origin);
+      else if (pending.action === "edit") await openEditReference(pending.id, origin);
       else if (pending.action === "resume") {
         const draft = useFormDrafts.getState().entries.find((item) => item.id === pending.id);
         if (draft) await resumeFormDraft(draft, origin);

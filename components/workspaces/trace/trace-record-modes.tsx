@@ -98,14 +98,14 @@ export function TraceRecordModeControls({
   const Picker = RECORD_PICKERS[mode];
   if (config.picker && Picker) {
     return (
-      <div className="flex w-full min-w-0 items-center gap-1 sm:w-auto">
-        <div className="min-w-0 flex-1 sm:w-56 sm:flex-none">
+      <div className="flex w-full min-w-0 items-center gap-1 md:w-auto">
+        <div className="min-w-0 flex-1 md:w-56 md:flex-none">
           <Picker onChange={onChange} userId={userId} value={code} />
         </div>
         {hasCode ? (
           <Button
             aria-label={`Clear ${mode}`}
-            className="size-11"
+            className="max-md:size-11"
             onClick={onClear}
             size="icon-sm"
             type="button"
@@ -127,7 +127,7 @@ export function TraceRecordModeControls({
       </Badge>
       <Button
         aria-label={`Clear ${config.label}`}
-        className="size-11"
+        className="max-md:size-11"
         onClick={onClearStage}
         size="icon-sm"
         type="button"

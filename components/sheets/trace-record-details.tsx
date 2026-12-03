@@ -1,6 +1,9 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { PencilIcon } from "lucide-react";
+import { usePathname, useSearchParams } from "next/navigation";
+import { type ReactNode, useCallback } from "react";
+import { useRole } from "@/components/providers/role-provider";
 import { BlockPurchaseDetailsSheet } from "@/components/sheets/block-purchase-details-sheet";
 import { DressingDetailsSheet } from "@/components/sheets/dressing-details-sheet";
 import { InventoryDetailsSheet } from "@/components/sheets/inventory-details-sheet";
@@ -10,8 +13,23 @@ import { SaleBookingDetailsSheet } from "@/components/sheets/sale-booking-detail
 import { SalesDetailsSheet } from "@/components/sheets/sales-details-sheet";
 import { SawingDetailsSheet } from "@/components/sheets/sawing-details-sheet";
 import { SlabDetailsSheet } from "@/components/sheets/slab-details-sheet";
+import { Button } from "@/components/ui/button";
+import {
+  BLOCKS_PURCHASES_PATH,
+  BLOCKS_RECEIVED_PATH,
+  BOOKINGS_PATH,
+  LOTS_PATH,
+  PIECES_PATH,
+  PROCESSING_PATH,
+  SAWING_PATH,
+  SLABS_PATH,
+} from "@/constants/erp-navigation";
+import { useWorkspaceNavigation } from "@/hooks/use-workspace-navigation";
+import type { FactorySectionId } from "@/lib/factory/data";
+import { type AccessRole, canEditSection } from "@/lib/shell/access";
 import { asRecordStatus } from "@/lib/trace/format";
 import type { TraceNode } from "@/types/trace";
+import { getWorkspaceEntryPath } from "@/utils/workspace-route";
 
 interface TraceRecordDetailsProps {
   extraActions?: ReactNode;
@@ -77,42 +95,108 @@ export function hasTraceRecordDetails(node: TraceNode): boolean {
   return node.kind !== "scrap";
 }
 
+/** The module page and section each record kind edits in; a sale and a scrap have no edit here. */
+const EDIT_MODULE: Partial<Record<TraceRowKind, { path: string; section: FactorySectionId }>> = {
+  block: { path: BLOCKS_PURCHASES_PATH, section: "blocks" },
+  dressing: { path: PIECES_PATH, section: "pieces" },
+  lot: { path: LOTS_PATH, section: "lots" },
+  processing: { path: PROCESSING_PATH, section: "processing" },
+  receipt: { path: BLOCKS_RECEIVED_PATH, section: "receiving" },
+  sawing: { path: SAWING_PATH, section: "sawing" },
+  slab: { path: SLABS_PATH, section: "slabs" },
+};
+
+/**
+ * The module URL that opens this record's edit, returning to the trace page it came from; null where
+ * the record has no edit for this role. Nothing is read here: the module's own edit read decides the
+ * lock and the permission once its page opens. A booking edits while its status is active, which the
+ * node already carries.
+ */
+function editHrefOf(
+  kind: TraceRowKind,
+  node: TraceNode,
+  role: AccessRole,
+  reference: string,
+  returnPath: string
+): string | null {
+  const entry = { action: "edit", from: returnPath, id: reference } as const;
+  if (kind === "booking") {
+    const active = node.status === "Booked" || node.status === "Partially dispatched";
+    return active ? getWorkspaceEntryPath(entry, BOOKINGS_PATH) : null;
+  }
+  const target = EDIT_MODULE[kind];
+  if (!(target && canEditSection(role, target.section))) return null;
+  return getWorkspaceEntryPath(entry, target.path);
+}
+
+/**
+ * The footer's Edit record. It navigates in-app, so the module's save and cancel can go back to the
+ * trace page the edit came from.
+ */
+function TraceEditButton({ href }: { href: string }) {
+  const navigate = useWorkspaceNavigation();
+  const edit = useCallback(() => navigate(href), [href, navigate]);
+  return (
+    <Button className="w-fit" onClick={edit} size="sm" variant="outline">
+      <PencilIcon data-icon="inline-start" />
+      Edit record
+    </Button>
+  );
+}
+
 /**
  * The module details sheet a trace node's record opens. It opens from the record's code alone, so
- * it makes the same detail read as the module table's View record, with no table query first.
+ * it makes the same detail read as the module table's View record, with no table query first. Edit
+ * record opens the module's own edit page, and that page returns here when the edit ends.
  */
 export function TraceRecordDetails({ extraActions, node }: TraceRecordDetailsProps) {
   const kind = rowKindOf(node);
   const reference = rowCodeOf(node);
+  const { role } = useRole();
+  const pathname = usePathname();
+  const search = useSearchParams().toString();
+  const editHref = editHrefOf(
+    kind,
+    node,
+    role,
+    reference,
+    search === "" ? pathname : `${pathname}?${search}`
+  );
+  const actions = editHref ? (
+    <>
+      <TraceEditButton href={editHref} />
+      {extraActions}
+    </>
+  ) : (
+    extraActions
+  );
 
   switch (kind) {
     case "block":
-      return (
-        <BlockPurchaseDetailsSheet extraActions={extraActions} readOnly reference={reference} />
-      );
+      return <BlockPurchaseDetailsSheet extraActions={actions} readOnly reference={reference} />;
     case "receipt":
-      return <ReceivingDetailsSheet extraActions={extraActions} readOnly reference={reference} />;
+      return <ReceivingDetailsSheet extraActions={actions} readOnly reference={reference} />;
     case "dressing":
-      return <DressingDetailsSheet extraActions={extraActions} readOnly reference={reference} />;
+      return <DressingDetailsSheet extraActions={actions} readOnly reference={reference} />;
     case "sawing":
-      return <SawingDetailsSheet extraActions={extraActions} readOnly reference={reference} />;
+      return <SawingDetailsSheet extraActions={actions} readOnly reference={reference} />;
     case "processing":
-      return <ProcessingDetailsSheet extraActions={extraActions} readOnly reference={reference} />;
+      return <ProcessingDetailsSheet extraActions={actions} readOnly reference={reference} />;
     case "slab":
-      return <SlabDetailsSheet extraActions={extraActions} readOnly reference={reference} />;
+      return <SlabDetailsSheet extraActions={actions} readOnly reference={reference} />;
     case "lot":
       return (
         <InventoryDetailsSheet
-          extraActions={extraActions}
+          extraActions={actions}
           readOnly
           reference={reference}
           status={asRecordStatus(node.status)}
         />
       );
     case "booking":
-      return <SaleBookingDetailsSheet extraActions={extraActions} readOnly reference={reference} />;
+      return <SaleBookingDetailsSheet extraActions={actions} readOnly reference={reference} />;
     case "sale":
-      return <SalesDetailsSheet extraActions={extraActions} reference={reference} />;
+      return <SalesDetailsSheet extraActions={actions} reference={reference} />;
     default:
       return null;
   }

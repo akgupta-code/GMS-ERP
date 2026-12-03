@@ -207,6 +207,7 @@ export function TraceWorkspace() {
         </section>
       </WorkspaceContent>
       <TraceNodeSheet
+        edges={data?.edges ?? []}
         focusId={data?.focus ?? null}
         node={record ? selectedNode : null}
         onOpenChange={closeSheet}
