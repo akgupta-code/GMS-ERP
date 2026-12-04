@@ -3,11 +3,11 @@ import { logDatabaseError } from "@/lib/api/log-database-error";
 import { createErrorResponse, createSuccessResponse } from "@/lib/api-utils";
 import { authorizeMember } from "@/lib/auth/require-member";
 import { hasSameOrigin } from "@/lib/auth/require-same-origin";
+import { sniffImage } from "@/lib/images/storage";
 import {
   newLotImagePath,
   removeLotImageObjects,
   signLotImagePaths,
-  sniffLotImage,
 } from "@/lib/lot-images/storage";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 
@@ -47,7 +47,7 @@ export async function POST(request: Request) {
   if (bytes.byteLength > LOT_IMAGE_MAX_BYTES) {
     return noStore(createErrorResponse("VALIDATION_ERROR", "Choose a smaller image.", 413));
   }
-  const image = sniffLotImage(bytes);
+  const image = sniffImage(bytes);
   if (image === null) {
     return noStore(createErrorResponse("VALIDATION_ERROR", "Choose a JPEG, PNG or WebP image."));
   }

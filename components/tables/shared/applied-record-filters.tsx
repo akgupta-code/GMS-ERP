@@ -7,12 +7,16 @@ import type { AppliedRecordFilter, RecordFacetDefinition } from "@/types/record-
 import type { TableFilters } from "@/types/record-table";
 import { getAppliedRecordFilters, removeAppliedRecordFilter } from "@/utils/applied-record-filters";
 
-interface AppliedFilterChipProps {
-  filter: AppliedRecordFilter;
-  onRemove: (filter: AppliedRecordFilter) => void;
+interface AppliedFilterChipProps<T extends { id: string; label: string }> {
+  filter: T;
+  onRemove: (filter: T) => void;
 }
 
-function AppliedFilterChip({ filter, onRemove }: AppliedFilterChipProps) {
+/** One applied filter as a chip: its name and value, and a × that removes it. Shared with the Day Book. */
+export function AppliedFilterChip<T extends { id: string; label: string }>({
+  filter,
+  onRemove,
+}: AppliedFilterChipProps<T>) {
   const remove = useCallback(() => onRemove(filter), [filter, onRemove]);
   const separator = filter.label.indexOf(": ");
   const name = separator < 0 ? "" : filter.label.slice(0, separator);

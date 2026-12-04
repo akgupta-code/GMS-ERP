@@ -14,7 +14,7 @@ export interface SearchHelpField {
   label: string;
 }
 
-const MATCHING_RULES = [
+export const MATCHING_RULES = [
   "Every word must match somewhere in the row; words can match different fields.",
   "Case does not matter, and partial text matches.",
   "Single letters are ignored when other words are typed.",
@@ -28,6 +28,23 @@ export const SEARCH_HELP_RULES = [
 ] as const;
 
 export const MASTER_SEARCH_HELP_RULES = [...MATCHING_RULES, "Search applies as you type."] as const;
+
+/** The day book feed's and History's search. The administrator-only accounting note is never searched, so it is not listed. */
+export const DAYBOOK_SEARCH_HELP: SearchHelpEntry = {
+  fields: [
+    { label: "Entry code (DBK-)" },
+    { label: "Particulars" },
+    { label: "Description" },
+    { label: "Author" },
+    { label: "Type" },
+  ],
+  label: "day book entries",
+  rules: [
+    ...MATCHING_RULES,
+    "Codes work with or without DBK-.",
+    "Press Enter or Search to search; it combines with filters.",
+  ],
+};
 
 /** The record tables' search help, keyed by record section; dispatches has no table of its own. */
 export const RECORD_SEARCH_HELP: Partial<Record<RecordSection | "scrap-history", SearchHelpEntry>> =

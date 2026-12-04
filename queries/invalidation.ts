@@ -5,6 +5,7 @@ import { carrierKeys } from "@/queries/carriers/keys";
 import { consumableKeys } from "@/queries/consumables/keys";
 import { contractorKeys } from "@/queries/contractors/keys";
 import { customerKeys } from "@/queries/customers/keys";
+import { daybookKeys } from "@/queries/daybook/keys";
 import { dressingKeys } from "@/queries/dressing/keys";
 import { dressingMachineKeys } from "@/queries/dressing-machines/keys";
 import { dressingOverviewKeys } from "@/queries/dressing-overview/keys";
@@ -76,6 +77,16 @@ const READ_KEYS = {
   contractorList: (userId: string) => [contractorKeys.lists(userId)] as const,
   /** `list_customers` and the paged `query_customers` under its list prefix. */
   customers: (userId: string) => [customerKeys.lists(userId)] as const,
+  /** `daybook_attention_counts`: the administrator's three attention counts. */
+  daybookAttention: (userId: string) => [daybookKeys.attentionCounts(userId)] as const,
+  /** `get_daybook_entry`: every open entry sheet. */
+  daybookDetails: (userId: string) => [daybookKeys.details(userId)] as const,
+  /** `query_daybook_feed`: every open pending feed. */
+  daybookFeed: (userId: string) => [daybookKeys.feed(userId)] as const,
+  /** `daybook_filter_options`: the type and author choices of the feed and History. */
+  daybookFilterOptions: (userId: string) => [daybookKeys.filterOptions(userId)] as const,
+  /** `query_daybook_history`: every open History page. */
+  daybookHistory: (userId: string) => [daybookKeys.history(userId)] as const,
   /** `query_dressing_entries`: entries, cuts, pieces, purchases, blocks, receipt lines, machines. */
   dressing: (userId: string) =>
     [
@@ -196,6 +207,14 @@ export type WriteKind =
   | "contractor"
   | "contractorPayment"
   | "customer"
+  | "daybookClearHistory"
+  | "daybookCreate"
+  | "daybookDelete"
+  | "daybookDone"
+  | "daybookEdit"
+  | "daybookNote"
+  | "daybookReopen"
+  | "daybookView"
   | "dispatch"
   | "dispatchRequest"
   | "dressing"
@@ -294,6 +313,52 @@ const WRITE_READS = {
     "bookingForms",
     "sales",
   ],
+  /** Clear history deletes done entries: History, their open sheets and the filter choices refresh. */
+  daybookClearHistory: [
+    "daybookFeed",
+    "daybookHistory",
+    "daybookDetails",
+    "daybookAttention",
+    "daybookFilterOptions",
+  ],
+  /**
+   * A new entry joins the pending feed, raises the day book count and the attention counts, and may
+   * add an author to the filter choices.
+   */
+  daybookCreate: ["daybookFeed", "daybookAttention", "daybookFilterOptions", "stageCounts"],
+  /** A deleted entry leaves the feed or History, its open sheet, and the count when it was pending. */
+  daybookDelete: [
+    "daybookFeed",
+    "daybookHistory",
+    "daybookDetails",
+    "daybookAttention",
+    "daybookFilterOptions",
+    "stageCounts",
+  ],
+  /** A done entry leaves the feed, joins History and lowers the count and the attention counts. */
+  daybookDone: [
+    "daybookFeed",
+    "daybookHistory",
+    "daybookDetails",
+    "daybookAttention",
+    "daybookFilterOptions",
+    "stageCounts",
+  ],
+  /** An edit changes a pending entry's row, its changed flags, its open sheet and the attention counts. It never notifies. */
+  daybookEdit: ["daybookFeed", "daybookDetails", "daybookAttention"],
+  /** A note is visible to administrators on the feed, History and the sheet. */
+  daybookNote: ["daybookFeed", "daybookHistory", "daybookDetails"],
+  /** A reopened entry returns to the feed, leaves History and raises the count and the attention counts. */
+  daybookReopen: [
+    "daybookFeed",
+    "daybookHistory",
+    "daybookDetails",
+    "daybookAttention",
+    "daybookFilterOptions",
+    "stageCounts",
+  ],
+  /** A view moves the changed-after-view and not-viewed flags on the feed, History, the sheet and the counts. */
+  daybookView: ["daybookFeed", "daybookHistory", "daybookDetails", "daybookAttention"],
   /**
    * A load writes the dispatch rows and the sale, turns the slabs `Sold` and every named lot
    * `Sold`, and changes the booking's remaining area.

@@ -1106,6 +1106,13 @@ html {
   }
 }
 
+/* Buttons do not press down: cancel the active:translate-y-px that the shared Button variants add (components/ui/button.tsx, shadcn-owned). The :root prefix lifts specificity above the utility's (0,3,0). Only the translate variable is reset, so hover, focus and transitions are unchanged. */
+/* Covers Links rendered as buttons (data-slot on the element) and the calendar's previous/next buttons, which take the variant class without data-slot. */
+:root [data-slot="button"]:active:not([aria-haspopup]),
+:root [data-slot="calendar"] nav > button:active:not([aria-haspopup]) {
+  --tw-translate-y: 0px;
+}
+
 /* Trace canvas: React Flow's own look replaced with the app's card, border and status tokens. */
 .trace-canvas {
   --xy-edge-stroke: var(--muted-foreground);

@@ -8,6 +8,8 @@ import { createServerSupabaseClient } from "@/lib/supabase/server";
 const stageCountsRowSchema = z.object({
   blocks: z.number().int().nonnegative(),
   bookings: z.number().int().nonnegative(),
+  // Null for an employee: the day book count is an administrator's.
+  daybook_pending: z.number().int().nonnegative().nullable(),
   lots: z.number().int().nonnegative(),
   pieces: z.number().int().nonnegative(),
   processing: z.number().int().nonnegative(),

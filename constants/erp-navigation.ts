@@ -6,6 +6,7 @@ import {
   HandshakeIcon,
   HouseIcon,
   LayersIcon,
+  NotebookPenIcon,
   RecycleIcon,
   ScissorsIcon,
   Settings2Icon,
@@ -13,6 +14,7 @@ import {
   TruckIcon,
   WorkflowIcon,
 } from "lucide-react";
+import { DAYBOOK_PATH } from "@/constants/daybook";
 import type { MasterCategory } from "@/lib/masters/master-data";
 import type { ErpNavigation } from "@/types/erp-navigation";
 
@@ -47,6 +49,7 @@ export const TRACE_PATH = "/trace";
 /** Lists only the modules that are wired to Supabase. */
 export const ERP_NAVIGATION: ErpNavigation = {
   groups: [
+    { id: "factory", label: "Factory" },
     { id: "inventory", label: "Intake" },
     { id: "production", label: "Production" },
     { id: "sales", label: "Stockyard" },
@@ -55,6 +58,13 @@ export const ERP_NAVIGATION: ErpNavigation = {
   ],
   home: { href: HOME_PATH, icon: HouseIcon, label: "Home", section: "home" },
   items: [
+    {
+      group: "factory",
+      href: DAYBOOK_PATH,
+      icon: NotebookPenIcon,
+      label: "Day book",
+      section: "daybook",
+    },
     {
       group: "inventory",
       href: BLOCKS_BASE_PATH,

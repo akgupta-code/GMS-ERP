@@ -5,6 +5,7 @@ import Link from "next/link";
 import { type MouseEvent, useCallback, useMemo } from "react";
 import { BlockNavigation } from "@/components/shell/block-navigation";
 import { MasterCategorySwitcher } from "@/components/shell/master-category-switcher";
+import { DAYBOOK_PATH } from "@/constants/daybook";
 import { LOTS_PATH, MASTERS_BASE_PATH } from "@/constants/erp-navigation";
 import { SALES_WORKFLOW_SECTIONS } from "@/constants/sale-bookings";
 import { factoryStages } from "@/lib/factory/factory-operations";
@@ -23,6 +24,7 @@ export function FactoryFlow({
   masterCategories,
   lotsPath = LOTS_PATH,
   sections,
+  subpage,
 }: {
   section: WorkspaceSection;
   blockLinks?: readonly { href: string; label: string }[];
@@ -34,6 +36,8 @@ export function FactoryFlow({
   onNavigate: (section: WorkspaceSection) => void;
   /** Restrict the stage strip to these sections. */
   sections?: readonly WorkspaceSection[];
+  /** The page inside the section, as the last breadcrumb step; the day book's History. */
+  subpage?: string;
 }) {
   const group = getNavigationGroup(section);
   const groupLabel = navigationGroups.find((item) => item.id === group)?.label;
@@ -90,6 +94,26 @@ export function FactoryFlow({
             </>
           ) : null}
         </ol>
+      </nav>
+    );
+  }
+  if (section === "daybook") {
+    return (
+      <nav aria-label="Day book breadcrumb" className="flex items-center gap-2 text-xs">
+        {subpage === undefined ? (
+          <span aria-current="page">Day book</span>
+        ) : (
+          <>
+            <Link
+              className="focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-sidebar-ring"
+              href={DAYBOOK_PATH}
+            >
+              Day book
+            </Link>
+            <ArrowRightIcon aria-hidden="true" className="size-3 shrink-0" />
+            <span aria-current="page">{subpage}</span>
+          </>
+        )}
       </nav>
     );
   }

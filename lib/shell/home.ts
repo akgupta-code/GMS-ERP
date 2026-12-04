@@ -1,4 +1,5 @@
 import { type LucideIcon, PlusIcon, RecycleIcon, TruckIcon } from "lucide-react";
+import { DAYBOOK_PATH } from "@/constants/daybook";
 import {
   BLOCKS_BASE_PATH,
   BLOCKS_RECEIVED_PATH,
@@ -61,6 +62,16 @@ const HOME_ACTION_SPECS: Partial<Record<WorkspaceSection, readonly HomeActionSpe
       primary: true,
     },
   ],
+  daybook: [
+    {
+      allowed: () => true,
+      icon: PlusIcon,
+      id: "daybook-new",
+      label: () => "New entry",
+      path: DAYBOOK_PATH,
+      primary: true,
+    },
+  ],
   lots: [factoryAction("lots-create", "lots", LOTS_PATH, PlusIcon)],
   pieces: [factoryAction("pieces-dress", "pieces", PIECES_PATH, PlusIcon)],
   processing: [factoryAction("processing-log", "processing", PROCESSING_PATH, PlusIcon)],
@@ -77,11 +88,18 @@ const HOME_ACTION_SPECS: Partial<Record<WorkspaceSection, readonly HomeActionSpe
   ],
 };
 
+/** The sections whose pending count the home entry shows. The factory sections show none. */
+const HOME_COUNT_SECTIONS: readonly WorkspaceSection[] = ["daybook"];
+
 /**
  * The home page's sections in the sidebar's order, each with the create actions its role may use.
- * A group the role cannot see in the navigation is left out.
+ * A group the role cannot see in the navigation is left out. `counts` is absent while the stage
+ * counts load or fail, so no entry shows a count then.
  */
-export function getHomeGroups(role: AccessRole): HomeGroup[] {
+export function getHomeGroups(
+  role: AccessRole,
+  counts?: Partial<Record<WorkspaceSection, number>>
+): HomeGroup[] {
   return ERP_NAVIGATION.groups
     .filter((group) => !group.adminOnly || role === "admin")
     .flatMap((group) => ERP_NAVIGATION.items.filter((item) => item.group === group.id))
@@ -97,6 +115,7 @@ export function getHomeGroups(role: AccessRole): HomeGroup[] {
             primary: spec.primary,
           })
         ),
+      count: HOME_COUNT_SECTIONS.includes(item.section) ? counts?.[item.section] : undefined,
       href: item.href,
       icon: item.icon,
       id: item.section,

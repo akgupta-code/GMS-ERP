@@ -4,6 +4,7 @@ import { UserRoundCogIcon, UserRoundIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useState } from "react";
 import { useRole } from "@/components/providers/role-provider";
+import { useSessionUserId } from "@/components/providers/session-user-provider";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import {
@@ -23,15 +24,16 @@ export function RootProfileMenu() {
   const router = useRouter();
   const [supabase] = useState(createBrowserSupabaseClient);
   const { role } = useRole();
+  const userId = useSessionUserId();
   const roleLabel = role === "admin" ? "Admin view" : "Employee view";
   const signOut = useCallback(async () => {
     // A shared device must stop receiving this administrator's approvals after sign-out.
-    if (role === "admin") await unsubscribePushDevice();
+    if (role === "admin") await unsubscribePushDevice(userId);
     clearSessionState();
     await supabase.auth.signOut();
     router.replace("/login");
     router.refresh();
-  }, [role, router, supabase]);
+  }, [role, router, supabase, userId]);
   const openSettings = useCallback(() => router.push("/settings"), [router]);
 
   return (

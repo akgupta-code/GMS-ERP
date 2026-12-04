@@ -2,6 +2,8 @@
 export interface StageCounts {
   blocks: number;
   bookings: number;
+  /** Pending day book entries; `null` for an employee, who has no day book count. */
+  daybook_pending: number | null;
   lots: number;
   pieces: number;
   processing: number;

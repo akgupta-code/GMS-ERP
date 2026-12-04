@@ -5,6 +5,7 @@ export type ApiErrorCode =
   | "VALIDATION_ERROR"
   | "FORBIDDEN"
   | "CONFLICT"
+  | "CHANGED_AFTER_VIEW"
   | "SERVER_ERROR";
 
 export type ApiResponse<T> =

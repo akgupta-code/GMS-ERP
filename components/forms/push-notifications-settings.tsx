@@ -12,26 +12,63 @@ const STATE_MESSAGES: Partial<Record<PushPermissionState, string>> = {
   unsupported: "This browser doesn't support notifications.",
 };
 
-/** The administrator's approval-notification switch for this device. */
+interface AlertSwitchRowProps {
+  checked: boolean;
+  disabled: boolean;
+  id: string;
+  label: string;
+  onCheckedChange: (next: boolean) => void;
+}
+
+function AlertSwitchRow({ checked, disabled, id, label, onCheckedChange }: AlertSwitchRowProps) {
+  return (
+    <div className="flex items-center justify-between gap-3">
+      <Label className="font-normal text-muted-foreground text-sm" htmlFor={id}>
+        {label}
+      </Label>
+      <Switch
+        aria-label={label}
+        checked={checked}
+        disabled={disabled}
+        id={id}
+        onCheckedChange={onCheckedChange}
+      />
+    </div>
+  );
+}
+
+/** This device's approval-request and day book switches. Each is independent of the other. */
 export function PushNotificationsSettings() {
-  const { enabled, error, pending, ready, state, toggle } = usePushNotifications();
+  const {
+    approvalEnabled,
+    daybookEnabled,
+    error,
+    pending,
+    ready,
+    state,
+    toggleApproval,
+    toggleDaybook,
+  } = usePushNotifications();
+  // A device that cannot receive notifications at all shows both switches as unavailable.
   const disabled = !ready || pending || (state !== "on" && state !== "off");
   const message = STATE_MESSAGES[state];
 
   return (
     <ModuleCard title="Notifications">
-      <div className="flex items-center justify-between gap-3">
-        <Label className="font-normal text-muted-foreground text-sm" htmlFor="approval-requests">
-          Approval requests
-        </Label>
-        <Switch
-          aria-label="Approval requests"
-          checked={enabled}
-          disabled={disabled}
-          id="approval-requests"
-          onCheckedChange={toggle}
-        />
-      </div>
+      <AlertSwitchRow
+        checked={approvalEnabled}
+        disabled={disabled}
+        id="approval-requests"
+        label="Approval requests"
+        onCheckedChange={toggleApproval}
+      />
+      <AlertSwitchRow
+        checked={daybookEnabled}
+        disabled={disabled}
+        id="daybook-alerts"
+        label="Day book alerts"
+        onCheckedChange={toggleDaybook}
+      />
       {message ? <p className="text-muted-foreground text-sm">{message}</p> : null}
       {error ? (
         <p className="text-destructive text-sm" role="alert">

@@ -1,5 +1,6 @@
 import { ChevronRightIcon } from "lucide-react";
 import { useId } from "react";
+import { PendingStageBadge } from "@/components/shell/pending-stage-badge";
 import { Button } from "@/components/ui/button";
 import { HomeLink } from "@/components/workspaces/home/home-link";
 import type { HomeGroup } from "@/types/home";
@@ -31,6 +32,9 @@ export function HomeListGroup({ label, sections }: HomeListGroupProps) {
                 <section.icon className="size-4" />
               </span>
               <span className="min-w-0 flex-1 truncate font-medium">{section.label}</span>
+              {section.count === undefined ? null : (
+                <PendingStageBadge count={section.count} section={section.id} />
+              )}
               <ChevronRightIcon
                 aria-hidden="true"
                 className="size-4 shrink-0 text-muted-foreground"

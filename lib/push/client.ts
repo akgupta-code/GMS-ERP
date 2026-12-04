@@ -62,9 +62,10 @@ export async function registerPushServiceWorker(): Promise<ServiceWorkerRegistra
  * Best-effort removal before sign-out: a shared device must stop receiving an administrator's
  * approval notifications. The local unsubscribe runs first, because it is what actually stops
  * delivery; the server row is then deleted with a short timeout. Every failure is swallowed and
- * sign-out continues, and a leftover row is harmless because its next push answers 410.
+ * sign-out continues, and a leftover row is harmless because its next push answers 410. Without the
+ * signed-in user id the server request cannot be made, so only the local unsubscribe runs.
  */
-export async function unsubscribePushDevice(): Promise<void> {
+export async function unsubscribePushDevice(userId: string | null): Promise<void> {
   if (!("serviceWorker" in navigator)) return;
   try {
     const registration = await navigator.serviceWorker.getRegistration();
@@ -76,8 +77,9 @@ export async function unsubscribePushDevice(): Promise<void> {
     } catch {
       // Removing the server row still stops delivery, so continue.
     }
+    if (userId === null) return;
     await Promise.race([
-      deletePushSubscription(endpoint).catch(() => undefined),
+      deletePushSubscription(userId, endpoint).catch(() => undefined),
       new Promise<void>((resolve) => {
         setTimeout(resolve, 2500);
       }),

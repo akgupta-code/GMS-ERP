@@ -19,6 +19,7 @@ import {
 } from "@/constants/lot-images";
 import { uploadLotImage } from "@/fetchers/lots";
 import { createRecordId } from "@/lib/factory/create-record-id";
+import { compressPhoto } from "@/lib/images/compress-photo";
 import { useLotImageLinks } from "@/queries/lots/use-lot-image-links";
 import type { DraftLotImage } from "@/types/lot-image";
 
@@ -26,53 +27,6 @@ interface LotImagesFieldProps {
   images: DraftLotImage[];
   onBusyChange: (busy: boolean) => void;
   onChange: (change: (images: DraftLotImage[]) => DraftLotImage[]) => void;
-}
-
-/** Re-encodes the picked file as a JPEG within the size cap; the server stores the bytes. */
-function prepareImage(file: File): Promise<Blob> {
-  return new Promise((resolve, reject) => {
-    const url = URL.createObjectURL(file);
-    const image = new window.Image();
-    image.onload = () => {
-      URL.revokeObjectURL(url);
-      try {
-        const scale = Math.min(1, LOT_IMAGE_MAX_DIMENSION / Math.max(image.width, image.height));
-        const canvas = document.createElement("canvas");
-        canvas.width = Math.max(1, Math.round(image.width * scale));
-        canvas.height = Math.max(1, Math.round(image.height * scale));
-        const context = canvas.getContext("2d");
-        if (!context) {
-          reject(new Error("Unable to process this image."));
-          return;
-        }
-        context.fillStyle = "white";
-        context.fillRect(0, 0, canvas.width, canvas.height);
-        context.drawImage(image, 0, 0, canvas.width, canvas.height);
-        canvas.toBlob(
-          (blob) => {
-            if (blob === null) {
-              reject(new Error("Unable to process this image."));
-              return;
-            }
-            if (blob.size > LOT_IMAGE_MAX_BYTES) {
-              reject(new Error("Image is too large to save. Choose a smaller image."));
-              return;
-            }
-            resolve(blob);
-          },
-          "image/jpeg",
-          LOT_IMAGE_JPEG_QUALITY
-        );
-      } catch {
-        reject(new Error("Unable to process this image."));
-      }
-    };
-    image.onerror = () => {
-      URL.revokeObjectURL(url);
-      reject(new Error("Unable to read this image."));
-    };
-    image.src = url;
-  });
 }
 
 /** Shown while a stored image's link is read, or when the read failed. */
@@ -133,7 +87,12 @@ export function LotImagesField({ images, onBusyChange, onChange }: LotImagesFiel
       setBusy(true);
       onBusyChange(true);
       try {
-        const uploaded = await uploadLotImage(userId, await prepareImage(file));
+        const blob = await compressPhoto(file, {
+          maxBytes: LOT_IMAGE_MAX_BYTES,
+          maxDimension: LOT_IMAGE_MAX_DIMENSION,
+          quality: LOT_IMAGE_JPEG_QUALITY,
+        });
+        const uploaded = await uploadLotImage(userId, blob);
         // The component can unmount while the upload is pending.
         // biome-ignore lint/suspicious/noUnnecessaryConditions: Effect cleanup can change this ref during the await.
         if (!isMounted()) return;

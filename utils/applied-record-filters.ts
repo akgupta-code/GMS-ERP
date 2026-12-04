@@ -16,7 +16,7 @@ function rangeLabel(min: string | undefined, max: string | undefined) {
   return min ? `≥ ${min}` : `≤ ${max}`;
 }
 
-function dateRangeLabel({ from, to }: TableFilters) {
+export function dateRangeLabel({ from, to }: Pick<TableFilters, "from" | "to">) {
   if (from && to) return `${formatDisplayDate(from)} – ${formatDisplayDate(to)}`;
   return from ? `From ${formatDisplayDate(from)}` : `To ${formatDisplayDate(to)}`;
 }

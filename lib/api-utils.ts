@@ -101,6 +101,7 @@ function isApiErrorCode(value: unknown): value is ApiErrorCode {
     value === "VALIDATION_ERROR" ||
     value === "FORBIDDEN" ||
     value === "CONFLICT" ||
+    value === "CHANGED_AFTER_VIEW" ||
     value === "SERVER_ERROR"
   );
 }

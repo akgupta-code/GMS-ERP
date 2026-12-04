@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
 import { AppWorkspaceProvider } from "@/components/providers/app-workspace-provider";
 import { RoleProvider } from "@/components/providers/role-provider";
+import { SessionUserProvider } from "@/components/providers/session-user-provider";
 import { WorkspaceFrame } from "@/components/shell/workspace-frame";
 import { getMembershipSession } from "@/lib/auth/require-membership";
 
@@ -18,9 +19,11 @@ export default async function SettingsLayout({ children }: SettingsLayoutProps) 
 
   return (
     <RoleProvider role={session.role}>
-      <AppWorkspaceProvider key={session.userId} userId={session.userId}>
-        <WorkspaceFrame>{children}</WorkspaceFrame>
-      </AppWorkspaceProvider>
+      <SessionUserProvider userId={session.userId}>
+        <AppWorkspaceProvider key={session.userId} userId={session.userId}>
+          <WorkspaceFrame>{children}</WorkspaceFrame>
+        </AppWorkspaceProvider>
+      </SessionUserProvider>
     </RoleProvider>
   );
 }

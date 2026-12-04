@@ -5,12 +5,15 @@ function readPayload(event) {
   if (!event.data) return fallback;
   try {
     const data = event.data.json();
-    return {
+    const payload = {
       body: typeof data.body === "string" ? data.body : fallback.body,
       tag: typeof data.tag === "string" && data.tag ? data.tag : fallback.tag,
       title: typeof data.title === "string" && data.title ? data.title : fallback.title,
       url: typeof data.url === "string" && data.url ? data.url : fallback.url,
     };
+    // The kind tells the open page which alert it is ("daybook"); approval payloads carry none.
+    if (typeof data.kind === "string" && data.kind) payload.kind = data.kind;
+    return payload;
   } catch {
     return fallback;
   }
@@ -71,8 +74,14 @@ self.addEventListener("notificationclick", (event) => {
       const existing = windows.find((client) => client.focused) || windows[0];
       if (existing) {
         try {
-          // Already on the target path: focus it, so an in-progress form is not reloaded.
-          if (new URL(existing.url).pathname === new URL(url, self.location.origin).pathname) {
+          // Already on the target path: focus it, so an in-progress form is not reloaded. A target with
+          // a query (a day book entry) must match that query too, or the entry would not open.
+          const current = new URL(existing.url);
+          const target = new URL(url, self.location.origin);
+          if (
+            current.pathname === target.pathname &&
+            (target.search === "" || current.search === target.search)
+          ) {
             await existing.focus();
             return;
           }

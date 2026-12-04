@@ -8,6 +8,7 @@ import { ErpShell } from "@/components/shell/erp-shell";
 import { FactoryFlow } from "@/components/shell/factory-flow";
 import { MasterCategorySwitcher } from "@/components/shell/master-category-switcher";
 import { MobileNavigation } from "@/components/shell/mobile-navigation";
+import { DAYBOOK_HISTORY_PATH } from "@/constants/daybook";
 import {
   BLOCK_LINKS,
   ERP_NAVIGATION,
@@ -18,7 +19,7 @@ import {
 } from "@/constants/erp-navigation";
 import { useWorkspaceNavigationState } from "@/hooks/use-workspace-navigation";
 import type { MasterCategory } from "@/lib/masters/master-data";
-import { getNavigationHref } from "@/lib/shell/navigation";
+import { getNavigationHref, getSectionCounts } from "@/lib/shell/navigation";
 import type { WorkspaceSection } from "@/lib/shell/workspace";
 import { useWorkspacePresentationStore } from "@/lib/stores/workspace-presentation-store";
 import { useStageCounts } from "@/queries/stage-counts/use-stage-counts";
@@ -31,6 +32,7 @@ import type { ErpNavigationSection } from "@/types/erp-navigation";
 const emptyStageCounts: Record<WorkspaceSection, number> = {
   blocks: 0,
   bookings: 0,
+  daybook: 0,
   dispatches: 0,
   lots: 0,
   masters: 0,
@@ -66,7 +68,8 @@ export function ErpRootShell({ children }: ErpRootShellProps) {
   const userId = useSessionUserId();
   const { data: stageCountData } = useStageCounts(userId);
   const stageCounts = useMemo<Record<WorkspaceSection, number> | undefined>(
-    () => (stageCountData ? { ...emptyStageCounts, ...stageCountData } : undefined),
+    () =>
+      stageCountData ? { ...emptyStageCounts, ...getSectionCounts(stageCountData) } : undefined,
     [stageCountData]
   );
   // The active item is the longest matching root href, so `/pieces` and `/blocks/*` are
@@ -113,6 +116,7 @@ export function ErpRootShell({ children }: ErpRootShellProps) {
         onNavigate={onNavigate}
         section={section}
         sections={stageSections}
+        subpage={pathname === DAYBOOK_HISTORY_PATH ? "History" : undefined}
       />
     );
   }
