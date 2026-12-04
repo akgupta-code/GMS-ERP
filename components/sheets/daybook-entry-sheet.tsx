@@ -28,6 +28,8 @@ export interface DaybookEntryNavigation {
 
 interface DaybookEntrySheetProps {
   entryId: string;
+  /** The address the sheet's history entry carries (phones), with this entry's `entry=` parameter. */
+  historyUrl?: string;
   /** The list the entry belongs to, for Previous, Next and Done-and-next. */
   navigation?: DaybookEntryNavigation;
   /**
@@ -36,6 +38,8 @@ interface DaybookEntrySheetProps {
    */
   onLockChange?: (locked: boolean) => void;
   onOpenChange: (open: boolean) => void;
+  /** The entry is no longer visible to this member, so the page drops it from the address. */
+  onUnavailable?: () => void;
   open: boolean;
   /** The feed or History row the sheet opened from. A notification's deep link has none. */
   preview?: DaybookEntry | DaybookHistoryRow;
@@ -44,8 +48,10 @@ interface DaybookEntrySheetProps {
 /** One day book entry, opened from a card, a History row or a notification. */
 export function DaybookEntrySheet({
   entryId,
+  historyUrl,
   navigation,
   onLockChange,
+  onUnavailable,
   onOpenChange,
   open,
   preview,
@@ -75,7 +81,7 @@ export function DaybookEntrySheet({
     [close, navigation, noteDirty]
   );
   return (
-    <BackDismissibleSheet onOpenChange={onOpenChange} open={open}>
+    <BackDismissibleSheet historyUrl={historyUrl} onOpenChange={onOpenChange} open={open}>
       <SheetContent className="erp-mobile-overlay erp-details-sheet" data-daybook-entry-sheet="">
         <SheetHeader>
           {/* The close button sits top-right (44px on a phone), so the row keeps clear of it. The steps
@@ -121,6 +127,7 @@ export function DaybookEntrySheet({
             onDoneNext={advanceAfterDone}
             onEditingChange={setEditing}
             onNoteDirtyChange={setNoteDirty}
+            onUnavailable={onUnavailable}
             preview={preview}
             successorOf={navigation ? successorOf : undefined}
           />

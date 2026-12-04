@@ -9,7 +9,7 @@ import {
   RotateCcwIcon,
   Trash2Icon,
 } from "lucide-react";
-import { type ReactNode, useCallback, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useState } from "react";
 import { type DaybookEditableEntry, DaybookEntryForm } from "@/components/forms/daybook-entry-form";
 import { DaybookNoteForm } from "@/components/forms/daybook-note-form";
 import { DeleteRecordDialog } from "@/components/modals/delete-record-dialog";
@@ -358,6 +358,8 @@ interface DaybookEntryDetailsProps {
   onEditingChange: (editing: boolean) => void;
   /** Reports whether the administrator's accounting note has unsaved text. */
   onNoteDirtyChange?: (dirty: boolean) => void;
+  /** Reported once when the read says the entry is gone or not visible to this member. */
+  onUnavailable?: () => void;
   /** The row the sheet opened from. It paints the card while the detail read is pending. */
   preview?: DaybookEntry | DaybookHistoryRow;
   /** The entry after this one in its list, read before a Done removes this one. */
@@ -379,6 +381,7 @@ export function DaybookEntryDetails({
   onDoneNext,
   onEditingChange,
   onNoteDirtyChange,
+  onUnavailable,
   preview,
   successorOf,
 }: DaybookEntryDetailsProps) {
@@ -405,9 +408,13 @@ export function DaybookEntryDetails({
   const startEdit = useCallback(() => onEditingChange(true), [onEditingChange]);
   const stopEdit = useCallback(() => onEditingChange(false), [onEditingChange]);
   const toggleEarlier = useCallback(() => setEarlierOpen((open) => !open), []);
+  const removed = isRemovedError(error);
+  useEffect(() => {
+    if (removed) onUnavailable?.();
+  }, [onUnavailable, removed]);
 
   const entry = detail ?? preview;
-  if (isRemovedError(error)) {
+  if (removed) {
     return (
       <StateBody>
         <RemovedNotice />

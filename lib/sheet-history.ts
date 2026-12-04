@@ -2,7 +2,7 @@ const SHEET_HISTORY_KEY = "graniteSheetStack";
 
 export interface SheetHistoryEnvironment {
   addEventListener: (type: "popstate", listener: () => void) => void;
-  history: Pick<History, "back" | "pushState" | "state">;
+  history: Pick<History, "back" | "pushState" | "replaceState" | "state">;
   location: Pick<Location, "href">;
   removeEventListener: (type: "popstate", listener: () => void) => void;
 }
@@ -11,6 +11,8 @@ interface SheetEntry {
   closed: boolean;
   id: string;
   onBack: () => void;
+  /** The owner supplied `url`, so the entry is pushed under it rather than the page it opened on. */
+  pinned: boolean;
   registered: boolean;
   url: string;
 }
@@ -42,15 +44,20 @@ export class SheetHistory {
     this.pendingBack = false;
   }
 
-  open(onBack: () => void): () => void {
+  /**
+   * `url` is the address the sheet's entry is pushed under, for a sheet whose page writes its own
+   * `entry=` parameter. Without it the entry takes the address the sheet opened on.
+   */
+  open(onBack: () => void, url?: string): () => void {
     this.nextId += 1;
     const entry: SheetEntry = {
       closed: false,
       // Works on HTTP LAN addresses too, where crypto.randomUUID is unavailable.
       id: `sheet-${Date.now()}-${this.nextId}`,
       onBack,
+      pinned: url !== undefined,
       registered: false,
-      url: this.environment.location.href,
+      url: url ?? this.environment.location.href,
     };
     this.entries.set(entry.id, entry);
     if (!this.listening) {
@@ -78,6 +85,21 @@ export class SheetHistory {
       this.close(entry);
     }
     this.afterPendingBack(onReady);
+  }
+
+  /**
+   * Replaces the current URL without adding an entry, keeping the stack in the state. Sheets opened
+   * on this URL follow it, so closing one still pops its entry instead of reading the change as a
+   * page change and leaving the entry behind.
+   */
+  replaceUrl(url: string): void {
+    const current = this.environment.location.href;
+    for (const entry of this.entries.values()) {
+      if (entry.url === current) {
+        entry.url = url;
+      }
+    }
+    this.environment.history.replaceState(this.environment.history.state, "", url);
   }
 
   private push(entry: SheetEntry): void {
@@ -120,13 +142,23 @@ export class SheetHistory {
     }
   }
 
+  /**
+   * Whether a popped-to state has left this entry: its page changed, or its entry is no longer on the
+   * stack. A pinned entry still waiting to be pushed takes the page it lands on, not the page the back
+   * navigation left: the sheet it replaces was popped, and this one is about to open.
+   */
+  private isLeft(entry: SheetEntry, stack: string[]): boolean {
+    const waitingPinned = entry.pinned && !entry.registered;
+    const changedPage = !waitingPinned && entry.url !== this.environment.location.href;
+    return changedPage || (entry.registered && !stack.includes(entry.id));
+  }
+
   private readonly handlePopState = (): void => {
     this.pendingBack = false;
     const stack = getSheetStack(this.environment.history.state);
     const callbacks: Array<() => void> = [];
     for (const entry of this.entries.values()) {
-      const changedPage = entry.url !== this.environment.location.href;
-      if (changedPage || (entry.registered && !stack.includes(entry.id))) {
+      if (this.isLeft(entry, stack)) {
         this.entries.delete(entry.id);
         if (!entry.closed) {
           entry.closed = true;

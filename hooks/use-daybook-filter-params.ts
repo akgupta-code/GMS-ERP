@@ -2,6 +2,7 @@
 
 import { usePathname, useSearchParams } from "next/navigation";
 import { type SetStateAction, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { replacePageUrl } from "@/hooks/use-mobile-back-navigation";
 import {
   type DaybookHistoryUrlState,
   parseDaybookFeedParams,
@@ -51,9 +52,10 @@ function useDaybookParamState<T>(codec: DaybookParamCodec<T>) {
         typeof action === "function" ? (action as (current: T) => T)(valueRef.current) : action;
       valueRef.current = next;
       setValue(next);
+      // Every key outside this codec, `entry` included, is kept from the live address.
       const query = codec.write(new URLSearchParams(window.location.search), next).toString();
       lastQuery.current = query;
-      window.history.replaceState(null, "", query ? `${pathname}?${query}` : pathname);
+      replacePageUrl(query ? `${pathname}?${query}` : pathname);
     },
     [codec, pathname]
   );

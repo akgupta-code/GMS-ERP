@@ -26,7 +26,14 @@ import {
 import { DaybookTimeline } from "@/components/workspaces/daybook/daybook-timeline";
 import { DAYBOOK_HISTORY_DEFAULT_PAGE_SIZE, DAYBOOK_PATH } from "@/constants/daybook";
 import { rowAfter, useDaybookEntryStepper } from "@/hooks/use-daybook-entry-stepper";
+import {
+  clearDaybookEntryUrl,
+  useDaybookEntryParam,
+  withDaybookEntry,
+} from "@/hooks/use-daybook-entry-url";
 import { useDaybookHistoryFilters } from "@/hooks/use-daybook-filter-params";
+import { useIsMobile } from "@/hooks/use-mobile";
+import { replacePageUrl } from "@/hooks/use-mobile-back-navigation";
 import { useWriteFailure } from "@/hooks/use-write-failure";
 import { formatFactoryDateTime } from "@/lib/daybook/factory-time";
 import { groupRowsByDay } from "@/lib/daybook/group-entries";
@@ -42,9 +49,11 @@ const ALL_AUTHORS = "all";
 
 interface OpenEntry {
   id: string;
-  /** The History row the entry was opened from. */
-  preview: DaybookEntry;
+  /** The History row the entry was opened from. A notification's or a reload's link has none. */
+  preview?: DaybookEntry;
   session: number;
+  /** The address with this entry's `entry=` parameter; a phone's sheet history entry carries it. */
+  url: string;
 }
 
 /** The administrator's History: done entries, newest done first, with a type and date filter. */
@@ -188,6 +197,7 @@ function DaybookHistoryContent() {
   const { authorId, from, page, search, to, typeKey } = urlFilters;
   const [entry, setEntry] = useState<OpenEntry | null>(null);
   const [entryOpen, setEntryOpen] = useState(false);
+  const isMobile = useIsMobile();
   const trimmedSearch = search.trim();
   const filterOptions = useDaybookFilterOptions(userId);
   const history = useDaybookHistory(userId, {
@@ -213,10 +223,18 @@ function DaybookHistoryContent() {
     }
   }, [isPlaceholderData, isSuccess, page, rows.length, setUrlFilters]);
 
-  const openEntry = useCallback((row: DaybookEntry) => {
-    setEntry((current) => ({ id: row.id, preview: row, session: (current?.session ?? 0) + 1 }));
-    setEntryOpen(true);
-  }, []);
+  // A phone's open sheet pushes its history entry under this address, so the page's own address is
+  // left alone there; a desktop has no sheet history and carries the parameter in the page address.
+  const showEntry = useCallback(
+    (id: string, preview?: DaybookEntry) => {
+      const url = withDaybookEntry(window.location.href, id);
+      if (!isMobile) replacePageUrl(url);
+      setEntry((current) => ({ id, preview, session: (current?.session ?? 0) + 1, url }));
+      setEntryOpen(true);
+    },
+    [isMobile]
+  );
+  const openEntry = useCallback((row: DaybookEntry) => showEntry(row.id, row), [showEntry]);
 
   // The sheet moves through the rows of this page, and on to the next or previous page at its edges.
   const pager = useMemo(
@@ -263,7 +281,12 @@ function DaybookHistoryContent() {
     [setUrlFilters]
   );
   const retryHistory = useCallback(() => refetch(), [refetch]);
-  const closeEntry = useCallback((open: boolean) => setEntryOpen(open), []);
+  // Closing drops the entry from the address; on a phone the Back that closes the sheet already has.
+  const closeEntry = useCallback((open: boolean) => {
+    setEntryOpen(open);
+    if (!open) clearDaybookEntryUrl();
+  }, []);
+  useDaybookEntryParam((id) => showEntry(id));
 
   // Reopen asks for confirmation through the provider's dialog.
   const reopenRow = useCallback(
@@ -373,9 +396,11 @@ function DaybookHistoryContent() {
       {entry ? (
         <DaybookEntrySheet
           entryId={entry.id}
+          historyUrl={entry.url}
           key={entry.session}
           navigation={navigation}
           onOpenChange={closeEntry}
+          onUnavailable={clearDaybookEntryUrl}
           open={entryOpen}
           preview={entry.preview}
         />

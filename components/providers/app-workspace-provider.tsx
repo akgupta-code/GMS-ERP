@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react";
 import { useEffect, useState } from "react";
-import { Toaster } from "@/components/ui/toast";
+import { AppToaster } from "@/components/providers/app-toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { SESSION_REVALIDATION_INTERVAL_MS } from "@/constants/auth";
 import { fetchSessionRevalidation } from "@/fetchers/auth";
@@ -92,7 +92,7 @@ export function AppWorkspaceProvider({
 
   return (
     <TooltipProvider>
-      <Toaster>{children}</Toaster>
+      <AppToaster>{children}</AppToaster>
     </TooltipProvider>
   );
 }

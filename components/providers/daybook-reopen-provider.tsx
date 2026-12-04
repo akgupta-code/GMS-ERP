@@ -22,15 +22,18 @@ interface DaybookReopenContextValue {
   pendingEntryId: string | null;
   /** Opens the Reopen confirmation for an entry. Nothing is reopened until the reader confirms. */
   requestReopen: (target: DaybookReopenTarget) => void;
-  /** Reopens at once, with no confirmation. Only the Undo of a Done uses this. */
-  undoDone: (target: DaybookReopenTarget) => void;
+  /**
+   * Reopens at once, with no confirmation. Resolves once the lists hold the entry again; rejects with
+   * the error to show. Only the Undo of a Done uses this, and it shows the error itself.
+   */
+  undoDone: (target: DaybookReopenTarget) => Promise<void>;
 }
 
 const DaybookReopenContext = createContext<DaybookReopenContextValue | null>(null);
 
 /**
  * Owns Reopen for the day book screens. A confirmed Reopen (the entry sheet and a History row) opens
- * the one dialog first; the Undo of a Done reopens at once. Both go through `perform`, the only place
+ * the one dialog first; the Undo of a Done reopens at once. Both go through `reopenEntry`, the only place
  * that calls the reopen mutation.
  */
 export function DaybookReopenProvider({ children }: { children: ReactNode }) {
@@ -40,7 +43,9 @@ export function DaybookReopenProvider({ children }: { children: ReactNode }) {
   const { isPending, mutateAsync: reopen, variables } = useReopenDaybookEntry(userId);
   const [target, setTarget] = useState<DaybookReopenTarget | null>(null);
 
-  const perform = useCallback(
+  // Resolves once the mutation's read refresh has finished, so the entry is back in the lists. Rejects
+  // with the message to show, which the caller presents.
+  const reopenEntry = useCallback(
     async (next: DaybookReopenTarget) => {
       try {
         await reopen({ entryId: next.id, version: next.version });
@@ -49,7 +54,7 @@ export function DaybookReopenProvider({ children }: { children: ReactNode }) {
         if (failure instanceof ApiError && failure.status === 404) {
           await invalidateWrite(queryClient, "daybookDelete", userId).catch(() => undefined);
         }
-        toast.add({ title: failure.message, type: "error" });
+        throw failure;
       }
     },
     [queryClient, reopen, userId, writeFailure]
@@ -57,12 +62,7 @@ export function DaybookReopenProvider({ children }: { children: ReactNode }) {
 
   const requestReopen = useCallback((next: DaybookReopenTarget) => setTarget(next), []);
 
-  const undoDone = useCallback(
-    (next: DaybookReopenTarget) => {
-      perform(next).catch(() => undefined);
-    },
-    [perform]
-  );
+  const undoDone = useCallback((next: DaybookReopenTarget) => reopenEntry(next), [reopenEntry]);
 
   const onOpenChange = useCallback((open: boolean) => {
     if (!open) setTarget(null);
@@ -70,9 +70,11 @@ export function DaybookReopenProvider({ children }: { children: ReactNode }) {
 
   const confirm = useCallback(async () => {
     if (target === null) return;
-    await perform(target);
+    await reopenEntry(target).catch((failure: Error) => {
+      toast.add({ title: failure.message, type: "error" });
+    });
     setTarget(null);
-  }, [perform, target]);
+  }, [reopenEntry, target]);
 
   const value = useMemo<DaybookReopenContextValue>(
     () => ({

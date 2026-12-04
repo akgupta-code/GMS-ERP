@@ -81,12 +81,17 @@ export function ApprovalNotificationListener() {
           .catch(() => undefined);
       }
       if (!document.hasFocus()) return;
+      const id = `approval-notification-${payload.url}`;
       toast.add({
         actionProps: {
           children: "View",
-          onClick: () => router.push(payload.url),
+          onClick: () => {
+            toast.close(id);
+            router.push(payload.url);
+          },
         },
         description: payload.body,
+        id,
         title: payload.title,
         type: "info",
       });

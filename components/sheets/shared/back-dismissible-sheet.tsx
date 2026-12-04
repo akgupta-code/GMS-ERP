@@ -5,7 +5,10 @@ import { type ComponentProps, useCallback, useEffect, useRef, useState } from "r
 import { Sheet } from "@/components/ui/sheet";
 import { useMobileBackNavigation } from "@/hooks/use-mobile-back-navigation";
 
-interface BackDismissibleSheetProps extends ComponentProps<typeof Sheet> {}
+interface BackDismissibleSheetProps extends ComponentProps<typeof Sheet> {
+  /** The address the sheet's history entry is pushed under, when the page writes its own parameters. */
+  historyUrl?: string;
+}
 
 /**
  * The sheet's exit transition and the overlay's fade run for 200ms and 150ms
@@ -16,6 +19,7 @@ const STUCK_CLOSE_UNMOUNT_MS = 350;
 export function BackDismissibleSheet({
   open,
   defaultOpen = false,
+  historyUrl,
   onOpenChange,
   onOpenChangeComplete,
   actionsRef: externalActionsRef,
@@ -30,7 +34,7 @@ export function BackDismissibleSheet({
   const wasOpen = useRef(isOpen);
   const stuckCloseTimer = useRef<number | null>(null);
 
-  useMobileBackNavigation(isOpen, closeOnBack);
+  useMobileBackNavigation(isOpen, closeOnBack, historyUrl);
 
   const cancelStuckCloseCheck = useCallback(() => {
     if (stuckCloseTimer.current === null) return;

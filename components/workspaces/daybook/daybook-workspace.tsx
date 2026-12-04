@@ -2,7 +2,6 @@
 
 import { PlusIcon } from "lucide-react";
 import Link from "next/link";
-import { usePathname, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { DaybookReopenProvider } from "@/components/providers/daybook-reopen-provider";
 import { useRole } from "@/components/providers/role-provider";
@@ -19,14 +18,18 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { DaybookFeed, type DaybookFeedStatus } from "@/components/workspaces/daybook/daybook-feed";
 import { DAYBOOK_HISTORY_PATH } from "@/constants/daybook";
 import { rowAfter, useDaybookEntryStepper } from "@/hooks/use-daybook-entry-stepper";
+import {
+  clearDaybookEntryUrl,
+  useDaybookEntryParam,
+  withDaybookEntry,
+} from "@/hooks/use-daybook-entry-url";
 import { useDaybookFeedFilters } from "@/hooks/use-daybook-filter-params";
 import { useDaybookKeyboardNavigation } from "@/hooks/use-daybook-keyboard-navigation";
 import { useDaybookQuickDone } from "@/hooks/use-daybook-quick-done";
 import { useIsMobile } from "@/hooks/use-mobile";
-import { useMobileBackNavigation } from "@/hooks/use-mobile-back-navigation";
+import { replacePageUrl, useMobileBackNavigation } from "@/hooks/use-mobile-back-navigation";
 import { useWorkspaceEntry } from "@/hooks/use-workspace-entry";
 import { useWorkspaceReturn } from "@/hooks/use-workspace-navigation";
-import { daybookEntryIdSchema } from "@/lib/validations/daybook";
 import type { WorkspaceReturn } from "@/lib/workspace-return";
 import { useDaybookAttentionCounts } from "@/queries/daybook/use-daybook-attention-counts";
 import { useDaybookFeed } from "@/queries/daybook/use-daybook-feed";
@@ -73,11 +76,13 @@ interface OpenEntry {
   preview?: DaybookEntry | DaybookHistoryRow;
   /** Changes on every open, so the sheet's body starts from a clean state each time. */
   session: number;
+  /** The address with this entry's `entry=` parameter; a phone's sheet history entry carries it. */
+  url: string;
 }
 
 /**
  * The day book feed. `?action=new` opens quick add, and `from` names the page it returns to on Save
- * or Cancel; `?entry=<id>` opens an entry (notifications).
+ * or Cancel; `?entry=<id>` opens an entry (notifications, reloads and shared links).
  */
 export function DaybookWorkspace() {
   return (
@@ -91,9 +96,6 @@ function DaybookWorkspaceContent() {
   const { role } = useRole();
   const isAdmin = role === "admin";
   const userId = useSessionUserId();
-  const pathname = usePathname();
-  const searchParams = useSearchParams();
-  const entryParam = searchParams.get("entry");
   const { dismiss, entry: pendingAction, returnTo: routeReturn } = useWorkspaceEntry();
   const leaveDaybook = useWorkspaceReturn();
   // The pending count is the admin's stage count; it is null for an employee, so no badge shows.
@@ -103,7 +105,6 @@ function DaybookWorkspaceContent() {
   const [returnTo, setReturnTo] = useState<WorkspaceReturn | null>(null);
   const [entry, setEntry] = useState<OpenEntry | null>(null);
   const [entryOpen, setEntryOpen] = useState(false);
-  const handledEntry = useRef<string | null>(null);
   const isMobile = useIsMobile();
   // The search and filters live in the URL, so a refresh or a shared link keeps them. The search reaches the query only once it is committed: by submit, or by clearing it.
   const [filters, setFilters] = useDaybookFeedFilters(isAdmin);
@@ -121,12 +122,24 @@ function DaybookWorkspaceContent() {
   // The entry the sheet shows, or the keyboard's highlight while the sheet is closed.
   const [activeEntryId, setActiveEntryId] = useState<string | null>(null);
 
-  const showEntry = useCallback((id: string, preview?: DaybookEntry | DaybookHistoryRow) => {
-    setActiveEntryId(id);
-    setEntry((current) => ({ id, preview, session: (current?.session ?? 0) + 1 }));
-    setEntryOpen(true);
-  }, []);
+  // A phone's open sheet pushes its history entry under this address, so the page's own address is
+  // left alone there; a desktop has no sheet history and carries the parameter in the page address.
+  const showEntry = useCallback(
+    (id: string, preview?: DaybookEntry | DaybookHistoryRow) => {
+      const url = withDaybookEntry(window.location.href, id);
+      if (!isMobile) replacePageUrl(url);
+      setActiveEntryId(id);
+      setEntry((current) => ({ id, preview, session: (current?.session ?? 0) + 1, url }));
+      setEntryOpen(true);
+    },
+    [isMobile]
+  );
   const openEntry = useCallback((row: DaybookEntry) => showEntry(row.id, row), [showEntry]);
+  // Closing drops the entry from the address; on a phone the Back that closes the sheet already has.
+  const handleEntryOpenChange = useCallback((open: boolean) => {
+    setEntryOpen(open);
+    if (!open) clearDaybookEntryUrl();
+  }, []);
   const openQuickAdd = useCallback(() => setQuickAddOpen(true), []);
 
   // Moving to a row opens it when the sheet is open, and only highlights it otherwise.
@@ -235,21 +248,7 @@ function DaybookWorkspaceContent() {
   const backToOrigin = useCallback(() => closeQuickAdd(false), [closeQuickAdd]);
   useMobileBackNavigation(quickAddOpen && returnTo !== null, backToOrigin);
 
-  useEffect(() => {
-    if (entryParam === null) {
-      handledEntry.current = null;
-      return;
-    }
-    if (handledEntry.current === entryParam) return;
-    handledEntry.current = entryParam;
-    // Consume the parameter before the sheet registers its history entry.
-    const search = new URLSearchParams(searchParams.toString());
-    search.delete("entry");
-    const remaining = search.toString();
-    window.history.replaceState(null, "", remaining ? `${pathname}?${remaining}` : pathname);
-    const parsed = daybookEntryIdSchema.safeParse(entryParam);
-    if (parsed.success) showEntry(parsed.data);
-  }, [entryParam, pathname, searchParams, showEntry]);
+  useDaybookEntryParam((id) => showEntry(id));
 
   return (
     <>
@@ -288,10 +287,12 @@ function DaybookWorkspaceContent() {
       {entry ? (
         <DaybookEntrySheet
           entryId={entry.id}
+          historyUrl={entry.url}
           key={entry.session}
           navigation={navigation}
           onLockChange={setEntryLocked}
-          onOpenChange={setEntryOpen}
+          onOpenChange={handleEntryOpenChange}
+          onUnavailable={clearDaybookEntryUrl}
           open={entryOpen}
           preview={entry.preview}
         />
