@@ -11,6 +11,7 @@ import { FormDraftWorkspaceNotice } from "@/components/shell/form-draft-workspac
 import { PendingStageBadge } from "@/components/shell/pending-stage-badge";
 import { AppliedRecordFilters } from "@/components/tables/shared/applied-record-filters";
 import { MobileRecordList } from "@/components/tables/shared/mobile-record-list";
+import { MobileRecordSkeleton } from "@/components/tables/shared/mobile-record-skeleton";
 import { MobileTablePagination } from "@/components/tables/shared/table-pagination";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -36,6 +37,8 @@ interface RecordTableControlsProps {
   input?: RecordTableControlsInput;
   /** Paints the phone list with its own summary, loading and error states. */
   mobile?: boolean;
+  /** The phone list for a table that is not a record section; it replaces the section's own list. */
+  mobileBody?: ReactNode;
   /** The module's search help, for a table that is not a record section. */
   searchHelpKey?: RecordSection | "scrap-history";
   summary?: ReactNode;
@@ -145,8 +148,6 @@ function RecordTableHeading({
   );
 }
 
-const MOBILE_SKELETON_ROWS = [0, 1, 2, 3] as const;
-
 const noop = () => undefined;
 
 interface RecordMobileAreaProps {
@@ -154,7 +155,8 @@ interface RecordMobileAreaProps {
   label: string;
   loadError: string | null;
   loading: boolean;
-  mobileListProps: ComponentProps<typeof MobileRecordList>;
+  mobileBody?: ReactNode;
+  mobileListProps?: ComponentProps<typeof MobileRecordList>;
   onClearFilters: () => void;
   onNextPage: () => void;
   onPreviousPage: () => void;
@@ -173,6 +175,7 @@ function RecordMobileArea({
   label,
   loadError,
   loading,
+  mobileBody,
   mobileListProps,
   onClearFilters,
   onNextPage,
@@ -199,26 +202,17 @@ function RecordMobileArea({
   }
   let body: ReactNode;
   if (loading) {
-    body = (
-      <div
-        aria-busy="true"
-        aria-label={label}
-        className="erp-mobile-only erp-mobile-records"
-        role="status"
-      >
-        <div className="flex flex-col gap-2">
-          {MOBILE_SKELETON_ROWS.map((row) => (
-            <Skeleton className="h-16 w-full" key={row} />
-          ))}
-        </div>
-      </div>
-    );
+    body = <MobileRecordSkeleton label={label} />;
   } else if (loadError && onRetry) {
     body = (
       <div className="erp-mobile-only erp-mobile-records">
         <DataAreaError message={loadError} onRetry={onRetry} />
       </div>
     );
+  } else if (mobileBody !== undefined) {
+    body = mobileBody;
+  } else if (mobileListProps === undefined) {
+    body = null;
   } else if (groups && groups.length > 0) {
     body = (
       <div className="erp-mobile-only">
@@ -256,6 +250,34 @@ function RecordMobileArea({
   );
 }
 
+/** The phone list's props for a record section; a table outside the sections has no section list. */
+function sectionMobileListProps(
+  section: RecordSection | undefined,
+  table: RecordTableControlsState,
+  input: RecordTableControlsInput
+): ComponentProps<typeof MobileRecordList> | undefined {
+  if (section === undefined) return undefined;
+  return {
+    focusedPurchaseId: table.focusedPurchaseId ?? null,
+    hasActiveFilters: table.hasActiveFilters,
+    // The page's total covers an unfiltered list; with a filter on, the table already knows
+    // the section holds records, so an empty page reads as no match rather than no records.
+    hasRecords: table.recordCount > 0 || table.hasActiveFilters,
+    onClearFilters: table.clearFilters,
+    onDispatch: input.onDispatch,
+    onNextPage: table.nextPage,
+    onPreviousPage: table.previousPage,
+    onPurchaseToggle: table.togglePurchaseFocus ?? noop,
+    onSelect: table.handleSelect ?? noop,
+    page: table.page,
+    pages: table.pages,
+    purchaseGroups: table.purchaseGroups,
+    records: table.visible ?? [],
+    section,
+    selectedId: input.selectedId ?? null,
+  };
+}
+
 /**
  * The heading, search, filter sheet, applied-filter chips and phone list of a record table,
  * shared by the whole-list tables and the tables that read one page at a time.
@@ -266,6 +288,7 @@ export function RecordTableControls({
   heading = true,
   input = {},
   mobile = true,
+  mobileBody,
   searchHelpKey,
   summary,
   table,
@@ -291,12 +314,12 @@ export function RecordTableControls({
   const visible = table.visible ?? [];
   const loadError = input.loadError ?? null;
   const loading = input.loading === true;
-  const selectedId = input.selectedId ?? null;
   const mobileLoading = input.listLoading ?? loading;
   const statusEnabled = (config.statuses?.length ?? 0) > 0;
   const dimensions = section === "lots" || section === "slabs";
   const helpSection = searchHelpKey ?? section;
   const searchHelp = helpSection === undefined ? undefined : RECORD_SEARCH_HELP[helpSection];
+  const mobileListProps = sectionMobileListProps(section, table, input);
   return (
     <>
       {heading ? (
@@ -348,31 +371,14 @@ export function RecordTableControls({
         onChange={changeFilters}
         statusItems={statusEnabled ? statusItems : undefined}
       />
-      {mobile && section !== undefined ? (
+      {mobile && (section !== undefined || mobileBody !== undefined) ? (
         <RecordMobileArea
           groups={groups}
           label={`Loading ${config.label.toLowerCase()}`}
           loadError={loadError}
           loading={mobileLoading}
-          mobileListProps={{
-            focusedPurchaseId: table.focusedPurchaseId ?? null,
-            hasActiveFilters,
-            // The page's total covers an unfiltered list; with a filter on, the table already knows
-            // the section holds records, so an empty page reads as no match rather than no records.
-            hasRecords: recordCount > 0 || hasActiveFilters,
-            onClearFilters: clearFilters,
-            onDispatch: input.onDispatch,
-            onNextPage: nextPage,
-            onPreviousPage: previousPage,
-            onPurchaseToggle: table.togglePurchaseFocus ?? noop,
-            onSelect: table.handleSelect ?? noop,
-            page,
-            pages,
-            purchaseGroups: table.purchaseGroups,
-            records: visible,
-            section,
-            selectedId,
-          }}
+          mobileBody={mobileBody}
+          mobileListProps={mobileListProps}
           onClearFilters={clearFilters}
           onNextPage={nextPage}
           onPreviousPage={previousPage}

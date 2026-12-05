@@ -27,14 +27,27 @@ const firstEntryDescriptions: Record<RecordSection, string> = {
   slabs: "Slabs appear here when you complete a sawing job.",
 };
 
-interface RecordEmptyStateProps {
+/**
+ * The wording of an empty list that has no record section. `filteredTitle` replaces the generic
+ * "No matching records" and drops the description, as the table's own filtered empty text does.
+ */
+export interface RecordEmptyStateCopy {
+  description?: string;
+  filteredTitle?: string;
+  title: string;
+}
+
+type RecordEmptyStateProps = {
   hasActiveFilters?: boolean;
   hasRecords: boolean;
   onClearFilters: () => void;
-  section: RecordSection;
-}
+} & (
+  | { copy?: undefined; section: RecordSection }
+  | { copy: RecordEmptyStateCopy; section?: undefined }
+);
 
 export function RecordEmptyState({
+  copy,
   hasActiveFilters = true,
   hasRecords,
   onClearFilters,
@@ -42,13 +55,23 @@ export function RecordEmptyState({
 }: RecordEmptyStateProps) {
   const { role } = useRole();
   const isDispatchQueueEmpty = section === "dispatches" && !hasActiveFilters;
-  const description =
-    section === "blocks" && role === "admin"
-      ? "Add a quarry with its colours in Master data, then create your first purchase to start the factory flow."
-      : firstEntryDescriptions[section];
-  const emptyDescription = hasRecords ? "Try another search or filter." : description;
-  let title = `No ${RECORD_SECTION_CONFIG[section].label.toLowerCase()} yet`;
-  if (hasRecords) title = "No matching records";
+  const sectionCopy: RecordEmptyStateCopy | undefined =
+    section === undefined
+      ? undefined
+      : {
+          description:
+            section === "blocks" && role === "admin"
+              ? "Add a quarry with its colours in Master data, then create your first purchase to start the factory flow."
+              : firstEntryDescriptions[section],
+          title: `No ${RECORD_SECTION_CONFIG[section].label.toLowerCase()} yet`,
+        };
+  const base = copy ?? sectionCopy;
+  let title = base?.title ?? "";
+  let description = base?.description;
+  if (hasRecords) {
+    title = base?.filteredTitle ?? "No matching records";
+    description = base?.filteredTitle === undefined ? "Try another search or filter." : undefined;
+  }
   if (isDispatchQueueEmpty) title = "No bookings awaiting dispatch";
 
   return (
@@ -56,7 +79,9 @@ export function RecordEmptyState({
       <EmptyHeader>
         <EmptyMedia variant="icon">{hasRecords ? <SearchIcon /> : <FileIcon />}</EmptyMedia>
         <EmptyTitle>{title}</EmptyTitle>
-        {isDispatchQueueEmpty ? null : <EmptyDescription>{emptyDescription}</EmptyDescription>}
+        {isDispatchQueueEmpty || description === undefined ? null : (
+          <EmptyDescription>{description}</EmptyDescription>
+        )}
       </EmptyHeader>
       {hasRecords && !isDispatchQueueEmpty ? (
         <EmptyContent>

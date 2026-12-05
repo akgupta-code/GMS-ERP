@@ -1,6 +1,6 @@
 "use client";
 
-import { type ChangeEvent, type FormEvent, useCallback, useId, useState } from "react";
+import { type ChangeEvent, type FormEvent, useCallback, useEffect, useId, useState } from "react";
 import {
   type DaybookDraftPhoto,
   DaybookPhotosField,
@@ -95,6 +95,12 @@ export function DaybookEntryForm({ entry, onCancel, onSaved }: DaybookEntryFormP
   const busy = creating || updating || photos.some((photo) => photo.state === "uploading");
 
   const retryTypes = useCallback(() => refetchTypes(), [refetchTypes]);
+  // A refreshed list can drop the picked type (a refused save means it is unknown or inactive).
+  useEffect(() => {
+    if (types.data && typeKey && !types.data.some((type) => type.key === typeKey)) {
+      setTypeKey("");
+    }
+  }, [types.data, typeKey]);
   const changeType = useCallback((next: string) => {
     setTypeKey(next);
     setFieldErrors((current) => ({ ...current, typeKey: undefined }));

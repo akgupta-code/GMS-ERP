@@ -3,15 +3,56 @@ import { useId } from "react";
 import { PendingStageBadge } from "@/components/shell/pending-stage-badge";
 import { Button } from "@/components/ui/button";
 import { HomeLink } from "@/components/workspaces/home/home-link";
-import type { HomeGroup } from "@/types/home";
+import type { HomeAction, HomeGroup } from "@/types/home";
+
+interface HomeActionButtonProps {
+  action: HomeAction;
+  onNewDaybookEntry: () => void;
+}
+
+/** A create action: a link to its section's form, or a button that opens the day book's panel here. */
+function HomeActionButton({ action, onNewDaybookEntry }: HomeActionButtonProps) {
+  const className = "mr-3 h-11 min-w-11 shrink-0 gap-2 px-0 md:px-3";
+  const variant = action.primary ? "default" : "outline";
+  const content = (
+    <>
+      <action.icon aria-hidden="true" className="size-4" />
+      <span className="hidden md:inline">{action.label}</span>
+    </>
+  );
+  if (action.kind === "daybook-entry") {
+    return (
+      <Button
+        aria-label={action.label}
+        className={className}
+        onClick={onNewDaybookEntry}
+        variant={variant}
+      >
+        {content}
+      </Button>
+    );
+  }
+  return (
+    <Button
+      aria-label={action.label}
+      className={className}
+      nativeButton={false}
+      render={<HomeLink href={action.href} />}
+      variant={variant}
+    >
+      {content}
+    </Button>
+  );
+}
 
 interface HomeListGroupProps {
   label: string;
+  onNewDaybookEntry: () => void;
   sections: HomeGroup[];
 }
 
 /** One navigation group: its heading and a single bordered list of its sections. */
-export function HomeListGroup({ label, sections }: HomeListGroupProps) {
+export function HomeListGroup({ label, onNewDaybookEntry, sections }: HomeListGroupProps) {
   const headingId = useId();
   return (
     <section aria-labelledby={headingId} className="flex flex-col gap-2">
@@ -41,17 +82,11 @@ export function HomeListGroup({ label, sections }: HomeListGroupProps) {
               />
             </HomeLink>
             {section.actions.map((action) => (
-              <Button
-                aria-label={action.label}
-                className="mr-3 h-11 min-w-11 shrink-0 gap-2 px-0 md:px-3"
+              <HomeActionButton
+                action={action}
                 key={action.id}
-                nativeButton={false}
-                render={<HomeLink href={action.href} />}
-                variant={action.primary ? "default" : "outline"}
-              >
-                <action.icon aria-hidden="true" className="size-4" />
-                <span className="hidden md:inline">{action.label}</span>
-              </Button>
+                onNewDaybookEntry={onNewDaybookEntry}
+              />
             ))}
           </li>
         ))}

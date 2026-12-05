@@ -1,7 +1,6 @@
 "use client";
 
-import { type ReactNode, useCallback, useState } from "react";
-import { ProcessingForm } from "@/components/forms/main/processing-form";
+import { type ReactNode, useCallback } from "react";
 import { DeleteRecordDialog } from "@/components/modals/delete-record-dialog";
 import { SlabScrapDialog } from "@/components/modals/slab-scrap-dialog";
 import { useSessionUserId } from "@/components/providers/session-user-provider";
@@ -12,14 +11,15 @@ import { ProcessingOverview } from "@/components/workspaces/processing/processin
 import { ProductionWorkspace } from "@/components/workspaces/production/production-workspace";
 import { FactoryRecordWorkspace } from "@/components/workspaces/shared/factory-record-workspace";
 import type { ProcessingStage } from "@/constants/consumables";
-import { useFactoryRecordEditor } from "@/hooks/use-factory-record-editor";
+import { PROCESSING_PATH } from "@/constants/erp-navigation";
+import { useFactoryListRoutes } from "@/hooks/use-factory-list-routes";
 import { useRecordDelete } from "@/hooks/use-record-delete";
 import { useSlabScrap } from "@/hooks/use-slab-scrap";
+import { useWorkspaceNavigation } from "@/hooks/use-workspace-navigation";
 import { canCreateRecord } from "@/lib/shell/access";
 import { useDeleteProcessing } from "@/queries/processing/use-delete-processing";
-import { useProcessingEditSource } from "@/queries/processing/use-processing-edit-source";
 import type { ProcessingOverviewPendingBlock } from "@/types/processing-overview";
-import type { ProcessingStart } from "@/types/production-reports";
+import { getFormRoutePath } from "@/utils/form-route";
 
 /** Mounts the scrap controller and its dialog around the workspace body. */
 function ProcessingScrapControls({ children }: { children: (onScrap: () => void) => ReactNode }) {
@@ -34,12 +34,13 @@ function ProcessingScrapControls({ children }: { children: (onScrap: () => void)
 
 export function ProcessingWorkspace() {
   const userId = useSessionUserId();
-  // The editor reads the entry it opens from the processing form read, so it never needs the
-  // provider's whole record set, and a save writes the row and version that read returned.
-  const editSource = useProcessingEditSource(userId);
-  const workspace = useFactoryRecordEditor("processing", { editSource });
+  const { editSelectedRecord, openEdit, openForm, workspace } = useFactoryListRoutes(
+    "processing",
+    PROCESSING_PATH
+  );
+  const navigate = useWorkspaceNavigation();
   const deleteProcessing = useDeleteProcessing(userId);
-  const { setDetailsOpen, setSelectedId } = workspace;
+  const { role, setDetailsOpen, setSelectedId } = workspace;
   const removal = useRecordDelete({
     onDeleted: () => {
       setDetailsOpen(false);
@@ -57,22 +58,23 @@ export function ProcessingWorkspace() {
       });
     },
   });
-  const [startingProcess, setStartingProcess] = useState<ProcessingStart>();
-  const openForm = useCallback(() => {
-    setStartingProcess(undefined);
-    workspace.openForm();
-  }, [workspace.openForm]);
+  // The form reads the block's waiting slabs itself, so the route carries only the block and stage.
   const startProcessing = useCallback(
     (block: ProcessingOverviewPendingBlock, stage: ProcessingStage) => {
-      if (!canCreateRecord(workspace.role, "processing")) return;
+      if (!canCreateRecord(role, "processing")) return;
       // The overview read selects the block's waiting slabs, in the form's own order.
       if (block.slabCodes.length === 0) {
         toast.add({ title: "No eligible slabs remain for this process", type: "error" });
         return;
       }
-      if (workspace.openForm()) setStartingProcess({ selectedIds: block.slabCodes, stage });
+      navigate(
+        getFormRoutePath(PROCESSING_PATH, {
+          extra: { block: block.blockCode, stage },
+          mode: "new",
+        })
+      );
     },
-    [workspace.openForm, workspace.role]
+    [navigate, role]
   );
   return (
     <>
@@ -80,17 +82,8 @@ export function ProcessingWorkspace() {
         details={
           <ProcessingDetailsSheet
             onDelete={removal.request}
-            onEdit={workspace.editSelectedRecord}
+            onEdit={editSelectedRecord}
             record={workspace.selectedRecord}
-          />
-        }
-        form={
-          <ProcessingForm
-            initialDraft={workspace.editingDraft}
-            key={workspace.formKey}
-            onCancel={workspace.cancelForm}
-            onSave={workspace.saveOperation}
-            startingProcess={startingProcess}
           />
         }
         table={
@@ -102,7 +95,7 @@ export function ProcessingWorkspace() {
                 onScrap={onScrap}
                 overview={
                   <ProcessingOverview
-                    canCreate={canCreateRecord(workspace.role, "processing")}
+                    canCreate={canCreateRecord(role, "processing")}
                     loading={workspace.isLoading}
                     onStart={startProcessing}
                   />
@@ -114,7 +107,7 @@ export function ProcessingWorkspace() {
                   {...workspace.tableProps}
                   embedded
                   onDelete={removal.request}
-                  onEdit={workspace.openEdit}
+                  onEdit={openEdit}
                   onNewBlock={openForm}
                   onScrap={onScrap}
                 />

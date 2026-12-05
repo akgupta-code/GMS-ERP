@@ -17,11 +17,21 @@ function groupSections(groups: HomeGroup[]) {
   });
 }
 
-export function HomeSections({ groups }: { groups: HomeGroup[] }) {
+interface HomeSectionsProps {
+  groups: HomeGroup[];
+  onNewDaybookEntry: () => void;
+}
+
+export function HomeSections({ groups, onNewDaybookEntry }: HomeSectionsProps) {
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-col gap-6">
       {groupSections(groups).map((navGroup) => (
-        <HomeListGroup key={navGroup.id} label={navGroup.label} sections={navGroup.sections} />
+        <HomeListGroup
+          key={navGroup.id}
+          label={navGroup.label}
+          onNewDaybookEntry={onNewDaybookEntry}
+          sections={navGroup.sections}
+        />
       ))}
     </div>
   );

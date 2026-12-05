@@ -4,8 +4,6 @@ import { ArrowRightIcon, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { type MouseEvent, useCallback } from "react";
-import { BlockPurchaseEditForm } from "@/components/forms/main/block-purchase-edit-form";
-import { PurchaseBatchForm } from "@/components/forms/main/purchase-batch-form";
 import { DeleteRecordDialog } from "@/components/modals/delete-record-dialog";
 import { useSessionUserId } from "@/components/providers/session-user-provider";
 import { BlockPurchaseDetailsSheet } from "@/components/sheets/block-purchase-details-sheet";
@@ -13,13 +11,16 @@ import { BlockPurchaseTable } from "@/components/tables/block-purchase-table";
 import { BlocksOverview } from "@/components/workspaces/blocks/blocks-overview";
 import { ProductionWorkspace } from "@/components/workspaces/production/production-workspace";
 import { FactoryRecordWorkspace } from "@/components/workspaces/shared/factory-record-workspace";
-import { BLOCK_RECORD_LINKS, BLOCKS_RECEIVED_PATH } from "@/constants/erp-navigation";
-import { useFactoryRecordEditor } from "@/hooks/use-factory-record-editor";
-import { useBlockPurchaseEditSource } from "@/hooks/use-purchase-receiving-edit-source";
+import {
+  BLOCK_RECORD_LINKS,
+  BLOCKS_PURCHASES_PATH,
+  BLOCKS_RECEIVED_PATH,
+} from "@/constants/erp-navigation";
+import { useFactoryListRoutes } from "@/hooks/use-factory-list-routes";
 import { useRecordDelete } from "@/hooks/use-record-delete";
 import { useWorkspaceNavigation } from "@/hooks/use-workspace-navigation";
 import { useDeletePurchase } from "@/queries/purchases/use-delete-purchase";
-import { getWorkspaceEntryPath } from "@/utils/workspace-route";
+import { getFormRoutePath } from "@/utils/form-route";
 
 interface BlockRecordLink {
   href: string;
@@ -28,7 +29,6 @@ interface BlockRecordLink {
 }
 
 interface BlocksWorkspaceProps {
-  formDrafts?: boolean;
   page?: "overview" | "purchases";
   /** Route Start receiving; defaults to `/blocks/received`. */
   receivingPath?: string;
@@ -37,15 +37,15 @@ interface BlocksWorkspaceProps {
 }
 
 export function BlocksWorkspace({
-  formDrafts = true,
   page = "overview",
   receivingPath = BLOCKS_RECEIVED_PATH,
   recordLinks = BLOCK_RECORD_LINKS,
 }: BlocksWorkspaceProps) {
   const userId = useSessionUserId();
-  const editSource = useBlockPurchaseEditSource(userId);
-  const workspace = useFactoryRecordEditor("blocks", { editSource });
-  const { editingDraft } = workspace;
+  const { editSelectedRecord, openEdit, openForm, workspace } = useFactoryListRoutes(
+    "blocks",
+    BLOCKS_PURCHASES_PATH
+  );
   const deletePurchase = useDeletePurchase(userId);
   const { setDetailsOpen, setSelectedId } = workspace;
   // A purchase is deleted whole, so the dialog names its PUR reference, not one of its blocks.
@@ -70,7 +70,7 @@ export function BlocksWorkspace({
   const navigate = useWorkspaceNavigation();
   const pathname = usePathname();
   const receive = useCallback(
-    () => navigate(getWorkspaceEntryPath({ action: "new", from: pathname }, receivingPath)),
+    () => navigate(getFormRoutePath(receivingPath, { from: pathname, mode: "new" })),
     [navigate, pathname, receivingPath]
   );
   const openRecords = useCallback(
@@ -89,33 +89,16 @@ export function BlocksWorkspace({
         details={
           <BlockPurchaseDetailsSheet
             onDelete={removal.request}
-            onEdit={workspace.editSelectedRecord}
+            onEdit={editSelectedRecord}
             record={workspace.selectedRecord}
           />
         }
         fixedTable={page === "purchases" && workspace.view === "table"}
-        form={
-          editingDraft ? (
-            <BlockPurchaseEditForm
-              initialDraft={editingDraft}
-              key={workspace.formKey}
-              onCancel={workspace.cancelForm}
-              onSave={workspace.saveOperation}
-            />
-          ) : (
-            <PurchaseBatchForm
-              key={workspace.formKey}
-              onCancel={workspace.cancelForm}
-              onSave={workspace.saveOperation}
-            />
-          )
-        }
-        formDrafts={formDrafts}
         overview={
           page === "overview" ? (
             <ProductionWorkspace
               loading={workspace.isLoading}
-              onNewBlock={workspace.openForm}
+              onNewBlock={openForm}
               onReceive={receive}
               pendingCount={workspace.tableProps.pendingCount}
               section="blocks"
@@ -153,8 +136,8 @@ export function BlocksWorkspace({
             <BlockPurchaseTable
               {...workspace.tableProps}
               onDelete={removal.request}
-              onEdit={workspace.openEdit}
-              onNewBlock={workspace.openForm}
+              onEdit={openEdit}
+              onNewBlock={openForm}
             />
           ) : undefined
         }

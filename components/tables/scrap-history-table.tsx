@@ -5,6 +5,11 @@ import { useCallback } from "react";
 import { DeleteRecordDialog } from "@/components/modals/delete-record-dialog";
 import { useRole } from "@/components/providers/role-provider";
 import { SlabReferenceList } from "@/components/shared/slab-reference-list";
+import {
+  ScrapHistoryMobileList,
+  scrapEntryArea,
+  scrapEntryStages,
+} from "@/components/tables/scrap-history-mobile-list";
 import { Table, TableRow } from "@/components/tables/shared/customizable-table";
 import { RecordTableBody } from "@/components/tables/shared/record-table-body";
 import { RecordTableControls } from "@/components/tables/shared/record-table-controls";
@@ -48,10 +53,6 @@ const CONFIG: RecordTableControlsConfig = {
   dateLabel: "Scrap recorded on",
   label: "Scrap history",
 };
-
-function scrapEntryArea(entry: ScrapEntry): number {
-  return entry.items.reduce((sum, item) => sum + Number(item.area), 0);
-}
 
 function scrapSort(sort: TableSort | null): {
   dir: ScrapSortDirection | null;
@@ -196,6 +197,22 @@ export function ScrapHistoryTable({ userId }: ScrapHistoryTableProps) {
   const errorText = readError
     ? errorMessage(readError, "Scrap entries could not be loaded.")
     : null;
+  const renderActions = showActions
+    ? (entry: ScrapEntry) =>
+        entry.canDelete ? <ScrapRowActions entry={entry} onDelete={requestDelete} /> : null
+    : undefined;
+  const mobileBody = (
+    <ScrapHistoryMobileList
+      entries={entries}
+      hasActiveFilters={table.hasActiveFilters}
+      onClearFilters={table.clearFilters}
+      onNextPage={table.nextPage}
+      onPreviousPage={table.previousPage}
+      page={table.page}
+      pages={table.pages}
+      renderActions={renderActions}
+    />
+  );
 
   return (
     <div className="flex min-w-0 flex-col gap-4">
@@ -210,11 +227,12 @@ export function ScrapHistoryTable({ userId }: ScrapHistoryTableProps) {
       <RecordTableControls
         columnControlsTargetId="scrap-history-table-column-controls"
         heading={false}
-        mobile={false}
+        input={{ listLoading: tableLoading, loadError: errorText, onRetry: retry }}
+        mobileBody={mobileBody}
         searchHelpKey={SECTION}
-        table={table}
+        table={{ ...table, visibleCount: entries.length }}
       />
-      <div className="erp-embedded-table flex min-h-0 min-w-0 flex-col overflow-hidden border bg-card [&>[data-slot=table-container]]:min-h-0 [&>[data-slot=table-container]]:flex-1 [&>[data-slot=table-container]]:overflow-auto">
+      <div className="erp-desktop-only erp-embedded-table flex min-h-0 min-w-0 flex-col overflow-hidden border bg-card [&>[data-slot=table-container]]:min-h-0 [&>[data-slot=table-container]]:flex-1 [&>[data-slot=table-container]]:overflow-auto">
         <Table
           columnControlsTargetId="scrap-history-table-column-controls"
           customizableColumns
@@ -280,9 +298,7 @@ export function ScrapHistoryTable({ userId }: ScrapHistoryTableProps) {
                     </div>
                   </TableCell>
                   <TableCell className="wrap-break-word max-w-64 whitespace-normal">
-                    <p className="font-medium">
-                      {[...new Set(entry.items.map((item) => item.stage))].join(", ")}
-                    </p>
+                    <p className="font-medium">{scrapEntryStages(entry)}</p>
                     {entry.processingCode ? (
                       <p className="text-muted-foreground text-xs">
                         Stopped at {entry.processingCode}

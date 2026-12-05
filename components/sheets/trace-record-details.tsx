@@ -14,22 +14,14 @@ import { SalesDetailsSheet } from "@/components/sheets/sales-details-sheet";
 import { SawingDetailsSheet } from "@/components/sheets/sawing-details-sheet";
 import { SlabDetailsSheet } from "@/components/sheets/slab-details-sheet";
 import { Button } from "@/components/ui/button";
-import {
-  BLOCKS_PURCHASES_PATH,
-  BLOCKS_RECEIVED_PATH,
-  BOOKINGS_PATH,
-  LOTS_PATH,
-  PIECES_PATH,
-  PROCESSING_PATH,
-  SAWING_PATH,
-  SLABS_PATH,
-} from "@/constants/erp-navigation";
+import { BOOKINGS_PATH } from "@/constants/erp-navigation";
 import { useWorkspaceNavigation } from "@/hooks/use-workspace-navigation";
 import type { FactorySectionId } from "@/lib/factory/data";
 import { type AccessRole, canEditSection } from "@/lib/shell/access";
+import { formRoutePathOf } from "@/lib/shell/form-routes";
 import { asRecordStatus } from "@/lib/trace/format";
 import type { TraceNode } from "@/types/trace";
-import { getWorkspaceEntryPath } from "@/utils/workspace-route";
+import { getFormRoutePath } from "@/utils/form-route";
 
 interface TraceRecordDetailsProps {
   extraActions?: ReactNode;
@@ -95,22 +87,22 @@ export function hasTraceRecordDetails(node: TraceNode): boolean {
   return node.kind !== "scrap";
 }
 
-/** The module page and section each record kind edits in; a sale and a scrap have no edit here. */
-const EDIT_MODULE: Partial<Record<TraceRowKind, { path: string; section: FactorySectionId }>> = {
-  block: { path: BLOCKS_PURCHASES_PATH, section: "blocks" },
-  dressing: { path: PIECES_PATH, section: "pieces" },
-  lot: { path: LOTS_PATH, section: "lots" },
-  processing: { path: PROCESSING_PATH, section: "processing" },
-  receipt: { path: BLOCKS_RECEIVED_PATH, section: "receiving" },
-  sawing: { path: SAWING_PATH, section: "sawing" },
-  slab: { path: SLABS_PATH, section: "slabs" },
+/** The section each record kind edits in; a sale and a scrap have no edit here. */
+const EDIT_SECTION: Partial<Record<TraceRowKind, FactorySectionId>> = {
+  block: "blocks",
+  dressing: "pieces",
+  lot: "lots",
+  processing: "processing",
+  receipt: "receiving",
+  sawing: "sawing",
+  slab: "slabs",
 };
 
 /**
- * The module URL that opens this record's edit, returning to the trace page it came from; null where
- * the record has no edit for this role. Nothing is read here: the module's own edit read decides the
- * lock and the permission once its page opens. A booking edits while its status is active, which the
- * node already carries.
+ * The route that opens this record's edit, returning to the trace page it came from; null where the
+ * record has no edit for this role. Nothing is read here: the route's own read decides the lock and
+ * the permission once its page opens. A booking edits while its status is active, which the node
+ * already carries.
  */
 function editHrefOf(
   kind: TraceRowKind,
@@ -119,14 +111,18 @@ function editHrefOf(
   reference: string,
   returnPath: string
 ): string | null {
-  const entry = { action: "edit", from: returnPath, id: reference } as const;
   if (kind === "booking") {
     const active = node.status === "Booked" || node.status === "Partially dispatched";
-    return active ? getWorkspaceEntryPath(entry, BOOKINGS_PATH) : null;
+    return active
+      ? getFormRoutePath(BOOKINGS_PATH, { from: returnPath, id: reference, mode: "edit" })
+      : null;
   }
-  const target = EDIT_MODULE[kind];
-  if (!(target && canEditSection(role, target.section))) return null;
-  return getWorkspaceEntryPath(entry, target.path);
+  const section = EDIT_SECTION[kind];
+  const routePath = section === undefined ? undefined : formRoutePathOf(section);
+  if (section === undefined || routePath === undefined || !canEditSection(role, section)) {
+    return null;
+  }
+  return getFormRoutePath(routePath, { from: returnPath, id: reference, mode: "edit" });
 }
 
 /**

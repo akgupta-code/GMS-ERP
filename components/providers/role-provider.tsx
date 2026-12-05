@@ -4,6 +4,8 @@ import { createContext, type ReactNode, useContext } from "react";
 import type { MembershipRole } from "@/types/membership";
 
 interface RoleContextValue {
+  /** False while `role` is a placeholder the server's answer has not replaced yet. */
+  resolved: boolean;
   role: MembershipRole;
 }
 
@@ -11,11 +13,12 @@ const RoleContext = createContext<RoleContextValue | null>(null);
 
 interface RoleProviderProps {
   children: ReactNode;
+  resolved?: boolean;
   role: MembershipRole;
 }
 
-export function RoleProvider({ children, role }: RoleProviderProps) {
-  return <RoleContext value={{ role }}>{children}</RoleContext>;
+export function RoleProvider({ children, resolved = true, role }: RoleProviderProps) {
+  return <RoleContext value={{ resolved, role }}>{children}</RoleContext>;
 }
 
 export function useRole(): RoleContextValue {

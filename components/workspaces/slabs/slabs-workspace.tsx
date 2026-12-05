@@ -1,37 +1,26 @@
 "use client";
 
-import { SlabEditForm } from "@/components/forms/main/slab-edit-form";
-import { useSessionUserId } from "@/components/providers/session-user-provider";
 import { SlabDetailsSheet } from "@/components/sheets/slab-details-sheet";
 import { SlabRegisterTable } from "@/components/tables/slab-register-table";
 import { FactoryRecordWorkspace } from "@/components/workspaces/shared/factory-record-workspace";
-import { useFactoryRecordEditor } from "@/hooks/use-factory-record-editor";
-import { useSlabEditSource } from "@/queries/slabs/use-slab-edit-source";
+import { SLABS_PATH } from "@/constants/erp-navigation";
+import { useFactoryListRoutes } from "@/hooks/use-factory-list-routes";
 
 export function SlabsWorkspace() {
-  const userId = useSessionUserId();
-  const editSource = useSlabEditSource(userId);
-  const workspace = useFactoryRecordEditor("slabs", { editSource });
+  const { editSelectedRecord, openEdit, openForm, workspace } = useFactoryListRoutes(
+    "slabs",
+    SLABS_PATH
+  );
   return (
     <FactoryRecordWorkspace
-      details={
-        <SlabDetailsSheet onEdit={workspace.editSelectedRecord} record={workspace.selectedRecord} />
-      }
+      details={<SlabDetailsSheet onEdit={editSelectedRecord} record={workspace.selectedRecord} />}
       fixedTable={workspace.view === "table"}
-      form={
-        <SlabEditForm
-          initialDraft={workspace.editingDraft}
-          key={workspace.formKey}
-          onCancel={workspace.cancelForm}
-          onSave={workspace.saveOperation}
-        />
-      }
       table={
         <SlabRegisterTable
           filters={workspace.filters}
-          onEdit={workspace.openEdit}
+          onEdit={openEdit}
           onFiltersChange={workspace.setFilters}
-          onNewBlock={workspace.openForm}
+          onNewBlock={openForm}
           onSelect={workspace.selectRecord}
           pendingCount={workspace.tableProps.pendingCount}
           selectedId={workspace.selectedId}

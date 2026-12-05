@@ -85,6 +85,8 @@ const READ_KEYS = {
   daybookFeed: (userId: string) => [daybookKeys.feed(userId)] as const,
   /** `daybook_filter_options`: the type and author choices of the feed and History. */
   daybookFilterOptions: (userId: string) => [daybookKeys.filterOptions(userId)] as const,
+  /** `get_daybook_form_context`: the active entry types. Only a refused save takes them again. */
+  daybookFormContext: (userId: string) => [daybookKeys.formContext(userId)] as const,
   /** `query_daybook_history`: every open History page. */
   daybookHistory: (userId: string) => [daybookKeys.history(userId)] as const,
   /** `query_dressing_entries`: entries, cuts, pieces, purchases, blocks, receipt lines, machines. */
@@ -704,6 +706,16 @@ const REFETCH_READS: Partial<Record<WriteKind, readonly ReadName[]>> = {
   processing: ["processingOverview"],
 };
 
+/**
+ * Reads a refused write takes again, and only then. The server answers an unknown or inactive
+ * entry type with the same 400 as its other validation refusals, so every 400 from a day book save
+ * takes the entry types again. Successful writes never read these.
+ */
+const REFUSAL_READS: Partial<Record<WriteKind, readonly ReadName[]>> = {
+  daybookCreate: ["daybookFormContext"],
+  daybookEdit: ["daybookFormContext"],
+};
+
 /** Whether a cached read is exactly the key given. */
 function isSameReadKey(query: Query, key: QueryKey): boolean {
   return JSON.stringify(query.queryKey) === JSON.stringify(key);
@@ -742,4 +754,21 @@ export async function invalidateWrite(
   if (removedDetail) {
     await queryClient.invalidateQueries({ queryKey: removedDetail, refetchType: "none" });
   }
+}
+
+/**
+ * Take again the reads a refused `write` can leave stale (`REFUSAL_READS`). A write with none does
+ * nothing, so callers may run it for any refusal.
+ */
+export async function invalidateRefusal(
+  queryClient: QueryClient,
+  write: WriteKind,
+  userId: string
+): Promise<void> {
+  const reads = REFUSAL_READS[write] ?? [];
+  await Promise.all(
+    reads.flatMap((read) =>
+      READ_KEYS[read](userId).map((queryKey) => queryClient.invalidateQueries({ queryKey }))
+    )
+  );
 }

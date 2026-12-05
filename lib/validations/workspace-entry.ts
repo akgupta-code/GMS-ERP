@@ -8,13 +8,13 @@ export function isInternalPath(value: string): boolean {
 }
 
 /** The page a form returns to. An external or malformed value is dropped, not rejected. */
-const returnPathSchema = z.string().refine(isInternalPath).optional().catch(undefined);
+export const returnPathSchema = z.string().refine(isInternalPath).optional().catch(undefined);
 
 /**
  * The trace page an edit returns to: the trace's own path with its query, nothing else. Any other
  * page, an absolute URL or a `//` path is dropped, so an edit cannot send the user elsewhere.
  */
-const traceReturnPathSchema = z
+export const traceReturnPathSchema = z
   .string()
   .refine(
     (value) =>

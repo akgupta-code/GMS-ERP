@@ -17,7 +17,7 @@ import { WorkspaceContent } from "@/components/shell/workspace-content";
 import { Button } from "@/components/ui/button";
 import { Empty, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { FieldError } from "@/components/ui/field";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Spinner } from "@/components/ui/spinner";
 import { DaybookReopenAction } from "@/components/workspaces/daybook/daybook-done-action";
 import {
   type DaybookHistoryFilters,
@@ -329,9 +329,8 @@ function DaybookHistoryContent() {
   let body: ReactNode;
   if (history.isPending) {
     body = (
-      <div aria-busy="true" className="flex flex-col gap-3">
-        <Skeleton className="h-28 w-full" />
-        <Skeleton className="h-28 w-full" />
+      <div aria-busy="true" className="flex min-h-48 items-center justify-center">
+        <Spinner aria-label="Loading history" className="text-muted-foreground" />
       </div>
     );
   } else if (history.isError && rows.length === 0) {

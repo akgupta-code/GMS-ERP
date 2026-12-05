@@ -48,8 +48,8 @@ export interface FactoryEditRecord extends FactoryEditRow {
 
 /**
  * The per-section reads an editor needs, usually fed by the form context the section already reads
- * (`/api/<domain>/form-context?reference=`). A workspace passes one to `useFactoryRecordEditor` or
- * `useBookingsWorkspace`; a section with no editor (sales) keeps the default that loads nothing.
+ * (`/api/<domain>/form-context?reference=`). A form route passes one to `useFactoryFormPage` or
+ * `useBookingFormRoute`; a section with no form (sales) has no source.
  */
 export interface FactoryEditSource {
   /**

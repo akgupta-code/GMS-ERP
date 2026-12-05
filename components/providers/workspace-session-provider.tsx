@@ -89,11 +89,13 @@ export function WorkspaceSessionProvider({ children }: { children: ReactNode }) 
     : undefined;
   const fallback = useWorkspaceSession(signedIn !== null && claimed === undefined);
   const role: MembershipRole = claimed?.role ?? fallback.data?.role ?? "employee";
+  // `null` claims are final (no membership); only a missing claim waits for the server's answer.
+  const roleResolved = claimed !== undefined || !fallback.isPending;
 
   if (!signedIn) return null;
 
   return (
-    <RoleProvider role={role}>
+    <RoleProvider resolved={roleResolved} role={role}>
       <SessionUserProvider userId={signedIn.userId}>
         <AppWorkspaceProvider userId={signedIn.userId}>
           {role === "admin" && env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ? (

@@ -30,6 +30,9 @@ export const processingKeys = {
   /** One chosen piece's slabs, every status included. */
   pieceSlabs: (userId: string, piece: string) =>
     [...processingKeys.picker(userId), "piece-slabs", piece] as const,
+  /** The slabs a block's waiting pieces hold for one stage, read to start a new log. */
+  startSlabs: (userId: string, stage: string, block: string) =>
+    [...processingKeys.picker(userId), "start-slabs", stage, block] as const,
   table: (userId: string, params: ProcessingTableParams) =>
     [...processingKeys.list(userId), "table", params] as const,
 };

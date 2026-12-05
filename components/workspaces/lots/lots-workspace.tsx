@@ -2,7 +2,6 @@
 
 import { usePathname } from "next/navigation";
 import { type ReactNode, useCallback, useState } from "react";
-import { InventoryForm } from "@/components/forms/main/inventory-form";
 import { DeleteRecordDialog } from "@/components/modals/delete-record-dialog";
 import { InventoryOrganiseDialog } from "@/components/modals/inventory-organise-dialog";
 import { LotTransferDialog } from "@/components/modals/lot-transfer-dialog";
@@ -13,9 +12,9 @@ import { InventoryDetailsSheet } from "@/components/sheets/inventory-details-she
 import { toast } from "@/components/ui/toast";
 import { InventoryWorkspace } from "@/components/workspaces/lots/inventory-workspace";
 import { FactoryRecordWorkspace } from "@/components/workspaces/shared/factory-record-workspace";
-import { BOOKINGS_PATH } from "@/constants/erp-navigation";
+import { BOOKINGS_PATH, LOTS_PATH } from "@/constants/erp-navigation";
 import { useCommandRequestId } from "@/hooks/use-command-request-id";
-import { useFactoryRecordEditor } from "@/hooks/use-factory-record-editor";
+import { useFactoryListRoutes } from "@/hooks/use-factory-list-routes";
 import { useLotSlabCommands } from "@/hooks/use-lot-slab-commands";
 import { useRecordDelete } from "@/hooks/use-record-delete";
 import { useSlabScrap } from "@/hooks/use-slab-scrap";
@@ -27,11 +26,10 @@ import type { LotAllocationInput } from "@/lib/validations/lot-allocation";
 import type { LotTransferInput } from "@/lib/validations/lot-transfer";
 import { useInventoryOverview } from "@/queries/inventory-overview/use-inventory-overview";
 import { useDeleteLot } from "@/queries/lots/use-delete-lot";
-import { useLotEditSource } from "@/queries/lots/use-lot-edit-source";
 import type { FactoryWriteTarget } from "@/types/factory-edit-record";
 import type { LotWriteTargets } from "@/types/lot-form-context";
+import { getFormRoutePath } from "@/utils/form-route";
 import { pluralize } from "@/utils/pluralize";
-import { getWorkspaceEntryPath } from "@/utils/workspace-route";
 
 interface LotsWorkspaceProps {
   /** Route Start measurement opens with the chosen customer and lot; defaults to `/bookings`. */
@@ -52,10 +50,10 @@ function LotsScrapControls({ children }: { children: (onScrap: () => void) => Re
 export function LotsWorkspace({ bookingsPath = BOOKINGS_PATH }: LotsWorkspaceProps) {
   const userId = useSessionUserId();
   const { addLotSlabs, transferLotSlabs: moveLotSlabs } = useLotSlabCommands();
-  // The editor reads the lot it opens from the lot form context and its images, so it never needs
-  // the provider's whole record set, and a save writes the row and version that read returned.
-  const editSource = useLotEditSource(userId);
-  const workspace = useFactoryRecordEditor("lots", { editSource });
+  const { editSelectedRecord, openEdit, openForm, workspace } = useFactoryListRoutes(
+    "lots",
+    LOTS_PATH
+  );
   const { role, setDetailsOpen, setSelectedId } = workspace;
   const deleteLot = useDeleteLot(userId);
   const removal = useRecordDelete({
@@ -82,34 +80,23 @@ export function LotsWorkspace({ bookingsPath = BOOKINGS_PATH }: LotsWorkspacePro
   const navigate = useWorkspaceNavigation();
   const pathname = usePathname();
   const [organisingBlock, setOrganisingBlock] = useState<string | null>(null);
-  const [startingSlabIds, setStartingSlabIds] = useState<string[]>();
   const [transferLotId, setTransferLotId] = useState<string | null>(null);
   const [bookingLotId, setBookingLotId] = useState<string | null>(null);
-  const [focusQuotedPrice, setFocusQuotedPrice] = useState(false);
-  const openEdit = useCallback(
-    (record: FactoryRecord) => {
-      setFocusQuotedPrice(false);
-      workspace.openEdit(record);
-    },
-    [workspace.openEdit]
-  );
+  // The quoted price opens the lot's edit with its price field focused.
   const openQuoteEdit = useCallback(
     (record: FactoryRecord) => {
-      setFocusQuotedPrice(true);
-      workspace.openEdit(record);
+      if (!canEditSection(role, "lots")) return;
+      setDetailsOpen(false);
+      navigate(
+        getFormRoutePath(LOTS_PATH, {
+          extra: { focus: "quoted-price" },
+          id: record.id,
+          mode: "edit",
+        })
+      );
     },
-    [workspace.openEdit]
+    [navigate, role, setDetailsOpen]
   );
-  const openForm = useCallback(() => {
-    setFocusQuotedPrice(false);
-    setStartingSlabIds(undefined);
-    setOrganisingBlock(null);
-    workspace.openForm();
-  }, [workspace.openForm]);
-  const editSelectedRecord = useCallback(() => {
-    setFocusQuotedPrice(false);
-    workspace.editSelectedRecord();
-  }, [workspace.editSelectedRecord]);
   const organise = useCallback(
     (blockCode: string) => {
       if (!canCreateRecord(role, "lots")) return;
@@ -126,13 +113,19 @@ export function LotsWorkspace({ bookingsPath = BOOKINGS_PATH }: LotsWorkspacePro
   const closeOrganise = useCallback((open: boolean) => {
     if (!open) setOrganisingBlock(null);
   }, []);
+  // The organise dialog's slabs go to the new lot's route, which reads them as its starting selection.
   const createLot = useCallback(
     (selectedIds: string[]) => {
-      if (!workspace.openForm()) return;
+      if (!canCreateRecord(role, "lots")) return;
       setOrganisingBlock(null);
-      setStartingSlabIds(selectedIds);
+      navigate(
+        getFormRoutePath(LOTS_PATH, {
+          extra: { slabs: selectedIds.join(",") },
+          mode: "new",
+        })
+      );
     },
-    [workspace.openForm]
+    [navigate, role]
   );
   const saveAllocation = useCallback(
     async (input: LotAllocationInput, target?: FactoryWriteTarget) => {
@@ -205,10 +198,11 @@ export function LotsWorkspace({ bookingsPath = BOOKINGS_PATH }: LotsWorkspacePro
       if (!bookingLotId) return;
       setBookingLotId(null);
       navigate(
-        getWorkspaceEntryPath(
-          { action: "booking", customerId, from: pathname, lotId: bookingLotId },
-          bookingsPath
-        )
+        getFormRoutePath(bookingsPath, {
+          extra: { customerId, lotId: bookingLotId },
+          from: pathname,
+          mode: "new",
+        })
       );
     },
     [bookingLotId, bookingsPath, navigate, pathname]
@@ -222,16 +216,6 @@ export function LotsWorkspace({ bookingsPath = BOOKINGS_PATH }: LotsWorkspacePro
           onMoveSlabs={openTransfer}
           onStartMeasurement={startMeasurement}
           record={workspace.selectedRecord}
-        />
-      }
-      form={
-        <InventoryForm
-          focusQuotedPrice={focusQuotedPrice}
-          initialDraft={workspace.editingDraft}
-          key={workspace.formKey}
-          onCancel={workspace.cancelForm}
-          onSave={workspace.saveOperation}
-          startingSlabIds={startingSlabIds}
         />
       }
       overlays={

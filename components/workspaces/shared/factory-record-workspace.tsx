@@ -1,21 +1,18 @@
 "use client";
 
 import type { ComponentProps, ReactNode } from "react";
-import { FormContextSkeleton } from "@/components/forms/parts/form-context-state";
-import { FormDraftProvider } from "@/components/providers/form-draft-provider";
+import type { FormDraftProvider } from "@/components/providers/form-draft-provider";
 import { BackDismissibleSheet } from "@/components/sheets/shared/back-dismissible-sheet";
-import { FormDraftWorkspace } from "@/components/shell/form-draft-workspace";
-import { WorkspaceContent } from "@/components/shell/workspace-content";
+import { FactoryFormShell } from "@/components/shell/factory-form-shell";
+import type { FormDraftWorkspace } from "@/components/shell/form-draft-workspace";
 import type { RecordView } from "@/lib/factory/data";
 
-/** The workspace state the shell reads; `useFactoryRecordEditor` and `useBookingsWorkspace` both provide it. */
+/** The workspace state the shell reads; each list workspace provides it from its list hook. */
 interface FactoryRecordWorkspaceState {
   detailsOpen: boolean;
   draftKey: string;
   draftProps: Omit<ComponentProps<typeof FormDraftProvider>, "children">;
   draftWorkspaceProps: Omit<ComponentProps<typeof FormDraftWorkspace>, "children">;
-  /** An entry that opens a form is still being applied, so its table must not mount yet. */
-  entryPending?: boolean;
   setDetailsOpen: (open: boolean) => void;
   view: RecordView;
 }
@@ -25,63 +22,41 @@ interface FactoryRecordWorkspaceProps {
   details: ReactNode;
   /** Keep the table view at the shell's height instead of letting it scroll with the page. */
   fixedTable?: boolean;
-  /** The create or edit form, mounted only in a form or edit view. */
-  form?: ReactNode;
-  /** Wrap the body in the draft provider and workspace; false leaves the body bare. */
-  formDrafts?: boolean;
   /** Dialogs mounted after the workspace body and before the details sheet. */
   overlays?: ReactNode;
   /** Table-view content rendered before `table`, such as a dashboard page. */
   overview?: ReactNode;
-  /** The list view, mounted only in the table view. */
+  /** The list, mounted with the workspace's shell. */
   table?: ReactNode;
   workspace: FactoryRecordWorkspaceState;
 }
 
-/** The workspace skeleton every record module shares: list or form body, then details. */
+/**
+ * The list skeleton every record module shares: the overview and table, the dialogs, then the
+ * details sheet. Forms are routes of their own, so the list never mounts a form.
+ */
 export function FactoryRecordWorkspace({
   details,
-  formDrafts = true,
   fixedTable = false,
-  form,
   overlays,
   overview,
   table,
   workspace,
 }: FactoryRecordWorkspaceProps) {
-  const {
-    detailsOpen,
-    draftKey,
-    draftProps,
-    draftWorkspaceProps,
-    entryPending = false,
-    setDetailsOpen,
-    view,
-  } = workspace;
-  const body = (
-    <>
-      {view === "table" && overview}
-      {view === "table" && entryPending && (
-        // The entry opens a form; its shell stands in until the entry's records are ready.
-        <div className="erp-preview-form mx-auto flex w-full max-w-6xl flex-col gap-6">
-          <FormContextSkeleton />
-        </div>
-      )}
-      {view === "table" && !entryPending && table}
-      {view !== "table" && form}
-    </>
-  );
+  const { detailsOpen, draftKey, draftProps, draftWorkspaceProps, setDetailsOpen, view } =
+    workspace;
   return (
     <>
-      <WorkspaceContent fixedTable={fixedTable} view={view}>
-        {formDrafts ? (
-          <FormDraftProvider {...draftProps} key={draftKey}>
-            <FormDraftWorkspace {...draftWorkspaceProps}>{body}</FormDraftWorkspace>
-          </FormDraftProvider>
-        ) : (
-          body
-        )}
-      </WorkspaceContent>
+      <FactoryFormShell
+        draftKey={draftKey}
+        draftProps={draftProps}
+        draftWorkspaceProps={draftWorkspaceProps}
+        fixedTable={fixedTable}
+        view={view}
+      >
+        {overview}
+        {table}
+      </FactoryFormShell>
       {overlays}
       <BackDismissibleSheet onOpenChange={setDetailsOpen} open={detailsOpen}>
         {details}

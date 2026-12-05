@@ -1,9 +1,12 @@
 "use client";
 
 import { type ReactNode, useCallback } from "react";
+import { DataAreaError } from "@/components/shared/data-area-error";
 import { RecordFiltersSheet } from "@/components/sheets/record-filters-sheet";
 import { AppliedRecordFilters } from "@/components/tables/shared/applied-record-filters";
 import { Table, TableRow } from "@/components/tables/shared/customizable-table";
+import { MobileRecordSkeleton } from "@/components/tables/shared/mobile-record-skeleton";
+import { RecordEmptyState } from "@/components/tables/shared/record-empty-state";
 import { SortableTableHead } from "@/components/tables/shared/sortable-table-head";
 import { TableBodyError } from "@/components/tables/shared/table-body-error";
 import { TableBodySkeleton } from "@/components/tables/shared/table-body-skeleton";
@@ -21,14 +24,20 @@ import { decimal } from "@/lib/factory/factory-operations";
 import { useScrapFilterOptions } from "@/queries/scrap/use-scrap-filter-options";
 import { useScrapStock } from "@/queries/scrap/use-scrap-stock";
 import type { TableFilters } from "@/types/record-table";
-import type { ScrapFilterOptions, ScrapSortDirection, ScrapStockParams } from "@/types/scrap";
+import type {
+  ScrapFilterOptions,
+  ScrapSortDirection,
+  ScrapStockGroup,
+  ScrapStockParams,
+} from "@/types/scrap";
 import { errorMessage } from "@/utils/error-message";
+import { pluralize } from "@/utils/pluralize";
 import {
   getOperationalFilterCount,
   getRecordFacetDefinitionsFromValues,
   getRecordFacetKeys,
 } from "@/utils/record-filters";
-import { isTableLoading } from "@/utils/record-table";
+import { isTableLoading, resetTableFilters } from "@/utils/record-table";
 import { type TableSort, toggleTableSort } from "@/utils/table-sort";
 
 const SORT_IDS = ["quarry", "colour", "count", "area"] as const;
@@ -91,6 +100,91 @@ function stockErrorBody(
   );
 }
 
+interface ScrapStockMobileListProps {
+  activeFilterCount: number;
+  /** The read failure to show in place of the groups; null while loading or when the read succeeded. */
+  errorText: string | null;
+  groups: ScrapStockGroup[];
+  loading: boolean;
+  onClearFilters: () => void;
+  onRetry: () => void;
+  totalArea: string;
+  totalCount: number;
+}
+
+/** The phone list of scrap stock: one card per quarry and colour, with the totals above it. */
+function ScrapStockMobileList({
+  activeFilterCount,
+  errorText,
+  groups,
+  loading,
+  onClearFilters,
+  onRetry,
+  totalArea,
+  totalCount,
+}: ScrapStockMobileListProps) {
+  if (loading) {
+    return (
+      <>
+        <div className="erp-mobile-only erp-mobile-list-summary">
+          <Skeleton aria-hidden="true" className="h-4 w-28" />
+        </div>
+        <MobileRecordSkeleton label="Loading scrap stock" />
+      </>
+    );
+  }
+  if (errorText !== null) {
+    return (
+      <div className="erp-mobile-only erp-mobile-records">
+        <DataAreaError message={errorText} onRetry={onRetry} />
+      </div>
+    );
+  }
+  return (
+    <>
+      <div className="erp-mobile-only erp-mobile-list-summary">
+        <span>Total</span>
+        <span className="tabular-nums">
+          {pluralize(totalCount, "slab")} · {decimal(Number(totalArea))} sq. ft.
+        </span>
+      </div>
+      <div className="erp-mobile-only erp-mobile-records">
+        {groups.length > 0 ? (
+          <ul aria-label="Scrap stock by quarry and colour" className="erp-record-list">
+            {groups.map((group) => (
+              <li key={JSON.stringify([group.quarry, group.colour])}>
+                <div className="erp-record-row">
+                  <span className="erp-record-line">
+                    <span className="erp-record-material">
+                      {group.quarry} · {group.colour}
+                    </span>
+                  </span>
+                  <span className="erp-record-line">
+                    <span className="erp-record-quantity">{pluralize(group.count, "slab")}</span>
+                    <span className="erp-record-quantity">
+                      {decimal(Number(group.area))} sq. ft.
+                    </span>
+                  </span>
+                </div>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <RecordEmptyState
+            copy={{
+              description: "Scrap recorded at any stage appears here.",
+              filteredTitle: "No matching scrap stock.",
+              title: "No scrapped slabs",
+            }}
+            hasRecords={activeFilterCount > 0}
+            onClearFilters={onClearFilters}
+          />
+        )}
+      </div>
+    </>
+  );
+}
+
 interface ScrapInventoryTableProps {
   /** The signed-in member the API read addresses. */
   userId: string;
@@ -120,7 +214,14 @@ export function ScrapInventoryTable({ userId }: ScrapInventoryTableProps) {
   const retry = useCallback(async () => {
     await Promise.all([refetchStock(), refetchOptions()]);
   }, [refetchOptions, refetchStock]);
-  const errorBody = stockErrorBody(loading, stock.error ?? optionsQuery.error, retry);
+  const readError = stock.error ?? optionsQuery.error;
+  const errorBody = stockErrorBody(loading, readError, retry);
+  const errorText =
+    loading || !readError ? null : errorMessage(readError, "Scrap entries could not be loaded.");
+  const clearFilters = useCallback(
+    () => setFilters(resetTableFilters(filters)),
+    [filters, setFilters]
+  );
   const showRows = !loading && errorBody === null;
   const countCell: ReactNode = loading ? (
     <Skeleton aria-hidden="true" className="ml-auto h-4 w-8" />
@@ -147,7 +248,7 @@ export function ScrapInventoryTable({ userId }: ScrapInventoryTableProps) {
         />
       </div>
       <AppliedRecordFilters definitions={definitions} filters={filters} onChange={setFilters} />
-      <div className="overflow-hidden border bg-card">
+      <div className="erp-desktop-only overflow-hidden border bg-card">
         <Table tableId="scrap-inventory-table">
           <TableCaption className="sr-only">Scrap Inventory records</TableCaption>
           <TableHeader className="sticky top-0 z-20 bg-muted shadow-[0_1px_0_var(--border)]">
@@ -229,6 +330,16 @@ export function ScrapInventoryTable({ userId }: ScrapInventoryTableProps) {
           ) : null}
         </Table>
       </div>
+      <ScrapStockMobileList
+        activeFilterCount={activeFilterCount}
+        errorText={errorText}
+        groups={groups}
+        loading={loading}
+        onClearFilters={clearFilters}
+        onRetry={retry}
+        totalArea={totalArea}
+        totalCount={totalCount}
+      />
     </section>
   );
 }

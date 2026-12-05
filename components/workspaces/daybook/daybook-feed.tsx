@@ -4,7 +4,7 @@ import { type ReactNode, type RefObject, useCallback, useMemo } from "react";
 import { LoadingAction } from "@/components/shared/loading-action";
 import { Button } from "@/components/ui/button";
 import { Empty, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Spinner } from "@/components/ui/spinner";
 import { DaybookDoneAction } from "@/components/workspaces/daybook/daybook-done-action";
 import { DaybookFeedToolbar } from "@/components/workspaces/daybook/daybook-feed-toolbar";
 import { DaybookTimeline } from "@/components/workspaces/daybook/daybook-timeline";
@@ -17,8 +17,6 @@ import type {
   DaybookFeedFilters,
   DaybookFilterOptions,
 } from "@/types/daybook";
-
-const SKELETON_KEYS = ["first", "second", "third"] as const;
 
 /** The pending feed's load state, as the workspace reads it from the query. */
 export interface DaybookFeedStatus {
@@ -100,10 +98,8 @@ export function DaybookFeed({
   let body: ReactNode;
   if (status.isPending) {
     body = (
-      <div aria-busy="true" className="flex flex-col gap-3">
-        {SKELETON_KEYS.map((key) => (
-          <Skeleton className="h-28 w-full" key={key} />
-        ))}
+      <div aria-busy="true" className="flex min-h-48 items-center justify-center">
+        <Spinner aria-label="Loading entries" className="text-muted-foreground" />
       </div>
     );
   } else if (rows.length === 0) {
