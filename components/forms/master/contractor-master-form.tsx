@@ -2,7 +2,15 @@
 
 import { format, isValid, parseISO } from "date-fns";
 import { ArrowLeftIcon } from "lucide-react";
-import { type ChangeEvent, type FormEvent, useCallback, useEffect, useRef, useState } from "react";
+import {
+  type ChangeEvent,
+  type FormEvent,
+  Fragment,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { DatePicker } from "@/components/forms/fields/date-picker";
 import { useContractorData } from "@/components/providers/contractor-data-provider";
 import { Button } from "@/components/ui/button";
@@ -16,6 +24,7 @@ import {
   FieldSet,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { MASTER_LOCK_REASONS } from "@/constants/master-lock-reasons";
 import { createRecordId } from "@/lib/factory/create-record-id";
 import type { MasterRecord } from "@/lib/masters/master-data";
 import { contractorMasterDraftSchema } from "@/lib/validations/contractors";
@@ -35,6 +44,9 @@ export function ContractorMasterForm({ onCancel, onSave, record }: ContractorMas
     record?.values.startDate ?? format(new Date(), "yyyy-MM-dd")
   );
   const existingRates = record?.contractor?.rates ?? [];
+  const finalizedMonths = record?.contractor?.finalizedMonths ?? [];
+  const isRateFinalized = (item: ContractorRate) =>
+    finalizedMonths.some((month) => item.effectiveOn <= month.through);
   const [rates, setRates] = useState<ContractorRate[]>(existingRates);
   const [effectiveOn, setEffectiveOn] = useState(
     existingRates[0]?.effectiveOn ?? format(new Date(), "yyyy-MM-dd")
@@ -124,6 +136,9 @@ export function ContractorMasterForm({ onCancel, onSave, record }: ContractorMas
               required
               value={startDate}
             />
+            {record ? (
+              <FieldDescription>{MASTER_LOCK_REASONS.contractors.startDate}</FieldDescription>
+            ) : null}
           </Field>
           {record ? null : (
             <FieldGroup className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -157,41 +172,45 @@ export function ContractorMasterForm({ onCancel, onSave, record }: ContractorMas
               <FieldDescription>
                 Rates follow the production date. Finalized periods cannot be repriced.
               </FieldDescription>
-              {rates.map((item) => (
-                <FieldGroup className="grid grid-cols-1 gap-3 sm:grid-cols-2" key={item.id}>
-                  <Field>
-                    <FieldLabel htmlFor={`rate-date-${item.id}`}>Effective on</FieldLabel>
-                    <RateDatePicker
-                      disabled={Boolean(
-                        record.contractor?.finalizedMonths?.some(
-                          (month) => item.effectiveOn <= month.through
-                        )
-                      )}
-                      onChange={updateRateDate}
-                      rate={item}
-                    />
-                  </Field>
-                  <Field>
-                    <FieldLabel htmlFor={`rate-value-${item.id}`}>Rate (₹ / sq. ft.)</FieldLabel>
-                    <Input
-                      data-rate-id={item.id}
-                      disabled={Boolean(
-                        record.contractor?.finalizedMonths?.some(
-                          (month) => item.effectiveOn <= month.through
-                        )
-                      )}
-                      id={`rate-value-${item.id}`}
-                      inputMode="decimal"
-                      min="0.01"
-                      onChange={updateHistoricalRate}
-                      required
-                      step="0.01"
-                      type="number"
-                      value={item.rate}
-                    />
-                  </Field>
-                </FieldGroup>
-              ))}
+              {rates.map((item) => {
+                const finalized = isRateFinalized(item);
+                return (
+                  <Fragment key={item.id}>
+                    <FieldGroup className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                      <Field>
+                        <FieldLabel htmlFor={`rate-date-${item.id}`}>Effective on</FieldLabel>
+                        <RateDatePicker
+                          disabled={finalized}
+                          onChange={updateRateDate}
+                          rate={item}
+                        />
+                      </Field>
+                      <Field>
+                        <FieldLabel htmlFor={`rate-value-${item.id}`}>
+                          Rate (₹ / sq. ft.)
+                        </FieldLabel>
+                        <Input
+                          data-rate-id={item.id}
+                          disabled={finalized}
+                          id={`rate-value-${item.id}`}
+                          inputMode="decimal"
+                          min="0.01"
+                          onChange={updateHistoricalRate}
+                          required
+                          step="0.01"
+                          type="number"
+                          value={item.rate}
+                        />
+                      </Field>
+                    </FieldGroup>
+                    {finalized ? (
+                      <FieldDescription>
+                        {MASTER_LOCK_REASONS.contractors.rateFinalized}
+                      </FieldDescription>
+                    ) : null}
+                  </Fragment>
+                );
+              })}
             </FieldSet>
           ) : null}
           {error ? <FieldError role="alert">{error}</FieldError> : null}

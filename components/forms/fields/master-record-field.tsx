@@ -102,6 +102,8 @@ interface MasterRecordFieldProps {
   field: MasterField;
   fixed: boolean;
   locked: boolean;
+  /** Why the field is locked, shown under it only while it is locked. */
+  lockedReason?: string;
   onChange: (key: string, value: string) => void;
   onCreateDependency?: MasterFormInput["onCreateDependency"];
   /** The saved row's label for this source field, shown until the user picks another row. */
@@ -114,6 +116,7 @@ export function MasterRecordField({
   category,
   locked,
   fixed,
+  lockedReason,
   onCreateDependency,
   selectedLabel: savedLabel,
   value,
@@ -222,6 +225,7 @@ export function MasterRecordField({
         />
       )}
       {field.description ? <FieldDescription>{field.description}</FieldDescription> : null}
+      {locked && lockedReason ? <FieldDescription>{lockedReason}</FieldDescription> : null}
       {options?.length === 0 ? (
         <FieldDescription>
           {canCreateDependency(field, locked, fixed, onCreateDependency)

@@ -6,6 +6,7 @@ import { useRole } from "@/components/providers/role-provider";
 import { Button } from "@/components/ui/button";
 import {
   Field,
+  FieldDescription,
   FieldError,
   FieldGroup,
   FieldLabel,
@@ -14,6 +15,7 @@ import {
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { MASTER_LOCK_REASONS } from "@/constants/master-lock-reasons";
 import { useMasterRecordMutations } from "@/hooks/use-master-record-mutations";
 import { createRecordId } from "@/lib/factory/create-record-id";
 import type { CustomerContact } from "@/lib/masters/customers";
@@ -95,6 +97,9 @@ export function CustomerRecordForm({
                   required
                   value={values.name}
                 />
+                {inUse ? (
+                  <FieldDescription>{MASTER_LOCK_REASONS.customers.name}</FieldDescription>
+                ) : null}
               </Field>
               <Field>
                 <FieldLabel id="customer-type-label">Customer type</FieldLabel>

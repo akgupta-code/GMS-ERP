@@ -9,12 +9,19 @@ import {
   QUARRY_OPENING_BLOCK_NUMBER_KEY,
   QUARRY_OPENING_BLOCK_YEAR_KEY,
 } from "@/constants/block-numbering";
+import { MASTER_LOCK_REASONS } from "@/constants/master-lock-reasons";
 import { useMasterRecordForm } from "@/hooks/use-master-record-form";
 import { createRecordId } from "@/lib/factory/create-record-id";
 import { isQuarryNumberingLocked } from "@/lib/masters/block-numbering";
 import { masterConfig } from "@/lib/masters/master-data";
 import { usedQuarryColourNames } from "@/lib/masters/quarry-colours";
 import type { MasterFormInput } from "@/types/master-form";
+
+const quarryLockReasons: Record<string, string> = {
+  abbreviation: MASTER_LOCK_REASONS.quarries.abbreviation,
+  [QUARRY_OPENING_BLOCK_NUMBER_KEY]: MASTER_LOCK_REASONS.quarries.openingBlockNumber,
+  name: MASTER_LOCK_REASONS.quarries.name,
+};
 
 interface QuarryMasterFormProps extends Omit<MasterFormInput, "category"> {}
 
@@ -85,6 +92,7 @@ export function QuarryMasterForm(props: QuarryMasterFormProps) {
                   fixed={Boolean(fixedValues && Object.hasOwn(fixedValues, field.key))}
                   key={field.key}
                   locked={openingField ? numberingLocked : inUse && field.type !== "number"}
+                  lockedReason={quarryLockReasons[field.key]}
                   onChange={updateMasterValue}
                   onCreateDependency={onCreateDependency}
                   value={

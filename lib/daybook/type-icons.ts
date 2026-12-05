@@ -2,20 +2,12 @@ import {
   CircleDotIcon,
   EllipsisIcon,
   type LucideIcon,
-  PackageCheckIcon,
-  RulerIcon,
   ShoppingCartIcon,
-  TagIcon,
-  TruckIcon,
   WrenchIcon,
 } from "lucide-react";
 
 const TYPE_ICONS = new Map<string, LucideIcon>([
-  ["block_marking", RulerIcon],
-  ["block_received", PackageCheckIcon],
   ["purchase", ShoppingCartIcon],
-  ["sale_marking", TagIcon],
-  ["sale_loading", TruckIcon],
   ["repair_maintenance", WrenchIcon],
   ["other", EllipsisIcon],
 ]);

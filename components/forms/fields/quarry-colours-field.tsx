@@ -3,8 +3,9 @@
 import { PlusIcon, Trash2Icon } from "lucide-react";
 import { type ChangeEvent, type MouseEvent, useCallback } from "react";
 import { Button } from "@/components/ui/button";
-import { Field, FieldGroup, FieldLegend, FieldSet } from "@/components/ui/field";
+import { Field, FieldDescription, FieldGroup, FieldLegend, FieldSet } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { MASTER_LOCK_REASONS } from "@/constants/master-lock-reasons";
 
 interface QuarryColoursFieldProps {
   onAdd: () => void;
@@ -63,6 +64,9 @@ export function QuarryColoursField({ onAdd, onChange, onRemove, rows }: QuarryCo
                   <Trash2Icon />
                 </Button>
               </div>
+              {used ? (
+                <FieldDescription>{MASTER_LOCK_REASONS.quarries.colour}</FieldDescription>
+              ) : null}
             </Field>
           );
         })}

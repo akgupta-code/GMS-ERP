@@ -3,9 +3,15 @@
 import { MasterRecordField } from "@/components/forms/fields/master-record-field";
 import { Button } from "@/components/ui/button";
 import { FieldError, FieldGroup } from "@/components/ui/field";
+import { MASTER_LOCK_REASONS } from "@/constants/master-lock-reasons";
 import { useMasterRecordForm } from "@/hooks/use-master-record-form";
 import { masterConfig } from "@/lib/masters/master-data";
 import type { MasterFormInput } from "@/types/master-form";
+
+const consumableLockReasons: Record<string, string> = {
+  name: MASTER_LOCK_REASONS.stock.name,
+  type: MASTER_LOCK_REASONS.stock.type,
+};
 
 interface ConsumableMasterFormProps extends Omit<MasterFormInput, "category"> {}
 
@@ -29,6 +35,7 @@ export function ConsumableMasterForm(props: ConsumableMasterFormProps) {
                 fixed={Boolean(fixedValues && Object.hasOwn(fixedValues, field.key))}
                 key={field.key}
                 locked={inUse && field.type !== "number"}
+                lockedReason={consumableLockReasons[field.key]}
                 onChange={update}
                 onCreateDependency={onCreateDependency}
                 value={values[field.key] ?? ""}

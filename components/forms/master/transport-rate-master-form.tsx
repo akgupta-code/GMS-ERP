@@ -3,9 +3,15 @@
 import { MasterRecordField } from "@/components/forms/fields/master-record-field";
 import { Button } from "@/components/ui/button";
 import { FieldError, FieldGroup } from "@/components/ui/field";
+import { MASTER_LOCK_REASONS } from "@/constants/master-lock-reasons";
 import { useMasterRecordForm } from "@/hooks/use-master-record-form";
 import { masterConfig } from "@/lib/masters/master-data";
 import type { MasterFormInput } from "@/types/master-form";
+
+const transportLockReasons: Record<string, string> = {
+  carrierId: MASTER_LOCK_REASONS.transport.carrierId,
+  quarryId: MASTER_LOCK_REASONS.transport.quarryId,
+};
 
 interface TransportRateMasterFormProps extends Omit<MasterFormInput, "category"> {}
 
@@ -27,6 +33,7 @@ export function TransportRateMasterForm(props: TransportRateMasterFormProps) {
               fixed={Boolean(fixedValues && Object.hasOwn(fixedValues, field.key))}
               key={field.key}
               locked={inUse && field.type !== "number"}
+              lockedReason={transportLockReasons[field.key]}
               onChange={update}
               onCreateDependency={onCreateDependency}
               selectedLabel={record?.labels?.[field.key] ?? fixedLabels?.[field.key]}

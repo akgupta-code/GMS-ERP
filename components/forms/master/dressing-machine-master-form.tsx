@@ -3,6 +3,7 @@
 import { MasterRecordField } from "@/components/forms/fields/master-record-field";
 import { Button } from "@/components/ui/button";
 import { FieldError, FieldGroup } from "@/components/ui/field";
+import { MASTER_LOCK_REASONS } from "@/constants/master-lock-reasons";
 import { useMasterRecordForm } from "@/hooks/use-master-record-form";
 import { masterConfig } from "@/lib/masters/master-data";
 import type { MasterFormInput } from "@/types/master-form";
@@ -27,6 +28,7 @@ export function DressingMachineMasterForm(props: DressingMachineMasterFormProps)
               fixed={Boolean(fixedValues && Object.hasOwn(fixedValues, field.key))}
               key={field.key}
               locked={inUse && field.type !== "number"}
+              lockedReason={field.key === "name" ? MASTER_LOCK_REASONS.dressing.name : undefined}
               onChange={update}
               onCreateDependency={onCreateDependency}
               value={values[field.key] ?? ""}
