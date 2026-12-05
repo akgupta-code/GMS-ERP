@@ -17,4 +17,8 @@ export const consumableSchema = z.strictObject({
   ),
 });
 
+/** An edit may leave the rate out: rates change only through a previewed and applied change. */
+export const consumableEditSchema = consumableSchema.partial({ rate: true });
+
 export type ConsumableInput = z.infer<typeof consumableSchema>;
+export type ConsumableEditInput = z.infer<typeof consumableEditSchema>;

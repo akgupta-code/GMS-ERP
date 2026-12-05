@@ -97,14 +97,24 @@ function getDependencyLabel(field: MasterField): string {
   return field.source ? masterConfig[field.source].singular : "";
 }
 
+/** The accessibility attributes of a text input whose message is shown; none when it has none. */
+function messageAria(invalid: boolean, describedBy: string | undefined) {
+  return { "aria-describedby": describedBy, "aria-invalid": invalid || undefined };
+}
+
 interface MasterRecordFieldProps {
   category: MasterCategory;
+  /** The id of the message that describes this input, when the input has one. */
+  describedBy?: string;
   field: MasterField;
   fixed: boolean;
+  /** Marks a text input invalid while its message shows. */
+  invalid?: boolean;
   locked: boolean;
   /** Why the field is locked, shown under it only while it is locked. */
   lockedReason?: string;
-  onChange: (key: string, value: string) => void;
+  /** A picked row also reports its label, so a form can name the change in its review. */
+  onChange: (key: string, value: string, label?: string) => void;
   onCreateDependency?: MasterFormInput["onCreateDependency"];
   /** The saved row's label for this source field, shown until the user picks another row. */
   selectedLabel?: string;
@@ -112,8 +122,10 @@ interface MasterRecordFieldProps {
 }
 
 export function MasterRecordField({
+  describedBy,
   field,
   category,
+  invalid = false,
   locked,
   fixed,
   lockedReason,
@@ -139,7 +151,7 @@ export function MasterRecordField({
   const selectSource = useCallback(
     (next: string, label: string) => {
       setSelectedLabel(label);
-      onChange(field.key, next);
+      onChange(field.key, next, label);
     },
     [field.key, onChange]
   );
@@ -150,7 +162,7 @@ export function MasterRecordField({
   const created = useCallback(
     (record: MasterRecord) => {
       setSelectedLabel(record.values.name ?? null);
-      onChange(field.key, record.id);
+      onChange(field.key, record.id, record.values.name);
     },
     [field.key, onChange]
   );
@@ -200,6 +212,7 @@ export function MasterRecordField({
           </Select>
         ) : (
           <Input
+            {...messageAria(invalid, describedBy)}
             disabled={disabled}
             id={id}
             inputMode={getFieldInputMode(field)}

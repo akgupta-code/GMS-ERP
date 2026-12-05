@@ -16,7 +16,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
-import { useDraftMasters } from "@/hooks/use-draft-masters";
+import { useDraftMasters, useDraftRateSchedule } from "@/hooks/use-draft-masters";
 import { useRecordDetailView } from "@/hooks/use-record-detail-view";
 import { sectionConfig } from "@/lib/factory/data";
 import { formatFactoryCode } from "@/lib/factory/factory-codes";
@@ -48,7 +48,8 @@ function SlabDetails({
   reference,
 }: SlabDetailsProps) {
   const { role } = useRole();
-  const master = useDraftMasters("slabs", record?.operation);
+  const rateSchedule = useDraftRateSchedule("slabs", record?.operation);
+  const master = useDraftMasters("slabs", record?.operation, undefined, rateSchedule.data);
   const userId = useSessionUserId();
   const code = reference ?? record?.id;
   const detailQuery = useSlabDetail(userId, code);

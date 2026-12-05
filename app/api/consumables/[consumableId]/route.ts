@@ -5,7 +5,7 @@ import { authorizeMasterWrite } from "@/lib/api/master-request";
 import { readBody } from "@/lib/api/read-body";
 import { createErrorResponse, createSuccessResponse } from "@/lib/api-utils";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
-import { consumableSchema } from "@/lib/validations/consumable";
+import { consumableEditSchema } from "@/lib/validations/consumable";
 import { versionSchema } from "@/lib/validations/version";
 
 const MAX_BODY_BYTES = 65_536;
@@ -16,6 +16,7 @@ interface ConsumableRouteContext {
 
 interface SaveResult {
   consumable_id: string | null;
+  version: number | null;
 }
 
 const errorSpec: MasterErrorSpec = {
@@ -46,7 +47,7 @@ export async function PATCH(request: Request, { params }: ConsumableRouteContext
   const { body, tooLarge } = await readBody(request, MAX_BODY_BYTES);
   if (tooLarge)
     return createErrorResponse("VALIDATION_ERROR", "Consumable request is too large.", 413);
-  const parsed = consumableSchema.safeParse(body);
+  const parsed = consumableEditSchema.safeParse(body);
   if (!parsed.success) {
     return createErrorResponse(
       "VALIDATION_ERROR",
@@ -57,12 +58,13 @@ export async function PATCH(request: Request, { params }: ConsumableRouteContext
     return createErrorResponse("VALIDATION_ERROR", "An expected consumable version is required.");
   }
 
+  // An omitted rate is sent as null: the save then leaves the rate rows as they are.
   const supabase = await createServerSupabaseClient();
   const { data: saved, error: saveError } = await supabase.rpc("save_consumable", {
     p_consumable_id: consumableId,
     p_expected_version: parsed.data.expectedVersion,
     p_name: parsed.data.name,
-    p_rate: parsed.data.rate,
+    p_rate: parsed.data.rate ?? null,
     p_type: parsed.data.type,
     p_unit: parsed.data.unit,
   });
@@ -79,7 +81,7 @@ export async function PATCH(request: Request, { params }: ConsumableRouteContext
   }
 
   const [result] = (saved ?? []) as SaveResult[];
-  if (!result?.consumable_id) {
+  if (!result?.consumable_id || result.version === null) {
     logDatabaseError({
       error: { message: "save_consumable returned no usable row" },
       method: request.method,
@@ -88,7 +90,7 @@ export async function PATCH(request: Request, { params }: ConsumableRouteContext
     });
     return createErrorResponse("DATABASE_ERROR", "Consumable could not be saved.", 500);
   }
-  return createSuccessResponse(result.consumable_id);
+  return createSuccessResponse({ id: result.consumable_id, version: result.version });
 }
 
 export async function DELETE(request: Request, { params }: ConsumableRouteContext) {

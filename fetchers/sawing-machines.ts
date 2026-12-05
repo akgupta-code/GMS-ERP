@@ -1,5 +1,7 @@
 import { fetchClient } from "@/lib/api-utils";
+import type { MasterSavedRow } from "@/types/master-data";
 import type {
+  SawingMachineEditInput,
   SawingMachineInput,
   SawingMachineTablePage,
   SawingMachineTableParams,
@@ -40,8 +42,8 @@ export function createSawingMachine(userId: string, input: SawingMachineInput): 
 export function updateSawingMachine(
   userId: string,
   sawingMachineId: string,
-  input: SawingMachineInput
-): Promise<string> {
+  input: SawingMachineEditInput
+): Promise<MasterSavedRow> {
   return fetchClient(`/api/sawing-machines/${sawingMachineId}`, {
     body: JSON.stringify(input),
     headers: { "X-Expected-User-Id": userId },

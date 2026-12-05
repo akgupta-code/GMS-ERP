@@ -7,4 +7,8 @@ export const dressingMachineSchema = z.strictObject({
   rate: masterAmountSchema("cost / cut (₹)"),
 });
 
+/** An edit may leave the rate out: rates change only through a previewed and applied change. */
+export const dressingMachineEditSchema = dressingMachineSchema.partial({ rate: true });
+
 export type DressingMachineInput = z.infer<typeof dressingMachineSchema>;
+export type DressingMachineEditInput = z.infer<typeof dressingMachineEditSchema>;

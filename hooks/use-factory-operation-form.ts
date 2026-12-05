@@ -10,7 +10,7 @@ import {
   useState,
 } from "react";
 import { useRole } from "@/components/providers/role-provider";
-import { useDraftMasters } from "@/hooks/use-draft-masters";
+import { useDraftMasters, useDraftRateSchedule } from "@/hooks/use-draft-masters";
 import { useFormDraftState } from "@/hooks/use-form-draft-state";
 import { useQuarryColourLookup } from "@/hooks/use-quarry-colour-lookup";
 import { createRecordId } from "@/lib/factory/create-record-id";
@@ -38,6 +38,7 @@ import {
   type MasterData,
   type MasterRecord,
 } from "@/lib/masters/master-data";
+import { withDateRates } from "@/lib/masters/master-schedule";
 import { prepareSaleCustomerDraft, withSaleCustomer } from "@/lib/sales/sale-customers";
 import { prepareSaleMeasurements } from "@/lib/sales/sale-measurements";
 import { getSectionFields, prepareSectionDraft } from "@/lib/shell/access";
@@ -243,9 +244,11 @@ export function useFactoryOperationForm(input: FactoryOperationFormInput) {
     },
     [setStoredDraft, withReference]
   );
+  // The masters' dated rows, read once per draft: a date edit keeps or drops each saved rate by them.
+  const rateSchedule = useDraftRateSchedule(section, draft);
   // The master rows this draft names, read on demand: the names and rates the summaries, local
   // checks and children need, never the whole list.
-  const draftMaster = useDraftMasters(section, draft, context.quarries);
+  const draftMaster = useDraftMasters(section, draft, context.quarries, rateSchedule.data);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const fields = getSectionFields(role, section, draftMaster);
@@ -257,10 +260,17 @@ export function useFactoryOperationForm(input: FactoryOperationFormInput) {
   const lookupQuarryColour = useQuarryColourLookup();
   const update = useCallback(
     (next: FactoryDraft) => {
-      setDraft(withProcessedArea(section, next, records));
+      setDraft((current) =>
+        withDateRates(
+          section,
+          current,
+          withProcessedArea(section, next, records),
+          rateSchedule.data
+        )
+      );
       setError(null);
     },
-    [records, section, setDraft]
+    [rateSchedule.data, records, section, setDraft]
   );
   const autofillColour = useCallback(
     (quarryId: string) => {
@@ -297,14 +307,11 @@ export function useFactoryOperationForm(input: FactoryOperationFormInput) {
             ? current
             : withSawingSource(current, value, records);
         }
-        return updateOperationValue(
+        return withDateRates(
           section,
           current,
-          key,
-          value,
-          label,
-          context,
-          Boolean(initialDraft)
+          updateOperationValue(section, current, key, value, label, context, Boolean(initialDraft)),
+          rateSchedule.data
         );
       });
       if (section === "blocks" && key === "quarry") {
@@ -312,7 +319,7 @@ export function useFactoryOperationForm(input: FactoryOperationFormInput) {
       }
       setError(null);
     },
-    [autofillColour, context, initialDraft, records, section, setDraft]
+    [autofillColour, context, initialDraft, rateSchedule.data, records, section, setDraft]
   );
   const updateNotes = useCallback(
     (event: ChangeEvent<HTMLTextAreaElement>) => updateValue("notes", event.target.value),

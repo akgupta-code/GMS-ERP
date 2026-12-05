@@ -5,7 +5,7 @@ import { authorizeMasterWrite } from "@/lib/api/master-request";
 import { readBody } from "@/lib/api/read-body";
 import { createErrorResponse, createSuccessResponse } from "@/lib/api-utils";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
-import { dressingMachineSchema } from "@/lib/validations/dressing-machine";
+import { dressingMachineEditSchema } from "@/lib/validations/dressing-machine";
 import { versionSchema } from "@/lib/validations/version";
 
 const MAX_BODY_BYTES = 65_536;
@@ -16,6 +16,7 @@ interface DressingMachineRouteContext {
 
 interface SaveResult {
   dressing_machine_id: string | null;
+  version: number | null;
 }
 
 const errorSpec: MasterErrorSpec = {
@@ -46,7 +47,7 @@ export async function PATCH(request: Request, { params }: DressingMachineRouteCo
   const { body, tooLarge } = await readBody(request, MAX_BODY_BYTES);
   if (tooLarge)
     return createErrorResponse("VALIDATION_ERROR", "Dressing machine request is too large.", 413);
-  const parsed = dressingMachineSchema.safeParse(body);
+  const parsed = dressingMachineEditSchema.safeParse(body);
   if (!parsed.success) {
     return createErrorResponse(
       "VALIDATION_ERROR",
@@ -60,12 +61,13 @@ export async function PATCH(request: Request, { params }: DressingMachineRouteCo
     );
   }
 
+  // An omitted rate is sent as null: the save then leaves the rate rows as they are.
   const supabase = await createServerSupabaseClient();
   const { data: saved, error: saveError } = await supabase.rpc("save_dressing_machine", {
     p_dressing_machine_id: dressingMachineId,
     p_expected_version: parsed.data.expectedVersion,
     p_name: parsed.data.name,
-    p_rate: parsed.data.rate,
+    p_rate: parsed.data.rate ?? null,
   });
   if (saveError) {
     return logDatabaseFailure(
@@ -80,7 +82,7 @@ export async function PATCH(request: Request, { params }: DressingMachineRouteCo
   }
 
   const [result] = (saved ?? []) as SaveResult[];
-  if (!result?.dressing_machine_id) {
+  if (!result?.dressing_machine_id || result.version === null) {
     logDatabaseError({
       error: { message: "save_dressing_machine returned no usable row" },
       method: request.method,
@@ -89,7 +91,7 @@ export async function PATCH(request: Request, { params }: DressingMachineRouteCo
     });
     return createErrorResponse("DATABASE_ERROR", "Dressing machine could not be saved.", 500);
   }
-  return createSuccessResponse(result.dressing_machine_id);
+  return createSuccessResponse({ id: result.dressing_machine_id, version: result.version });
 }
 
 export async function DELETE(request: Request, { params }: DressingMachineRouteContext) {

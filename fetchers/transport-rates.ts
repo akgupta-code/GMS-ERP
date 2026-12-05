@@ -1,5 +1,7 @@
 import { fetchClient } from "@/lib/api-utils";
+import type { MasterSavedRow } from "@/types/master-data";
 import type {
+  TransportRateEditInput,
   TransportRateInput,
   TransportRateTablePage,
   TransportRateTableParams,
@@ -40,8 +42,8 @@ export function createTransportRate(userId: string, input: TransportRateInput): 
 export function updateTransportRate(
   userId: string,
   transportRateId: string,
-  input: TransportRateInput
-): Promise<string> {
+  input: TransportRateEditInput
+): Promise<MasterSavedRow> {
   return fetchClient(`/api/transport-rates/${transportRateId}`, {
     body: JSON.stringify(input),
     headers: { "X-Expected-User-Id": userId },

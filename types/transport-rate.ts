@@ -35,4 +35,4 @@ export interface TransportRateTableParams {
   sort: "carrierId" | "quarryId" | "rate" | null;
 }
 
-export type { TransportRateInput } from "@/lib/validations/transport-rate";
+export type { TransportRateEditInput, TransportRateInput } from "@/lib/validations/transport-rate";

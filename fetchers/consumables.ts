@@ -1,9 +1,11 @@
 import { fetchClient } from "@/lib/api-utils";
 import type {
+  ConsumableEditInput,
   ConsumableInput,
   ConsumableTablePage,
   ConsumableTableParams,
 } from "@/types/consumable";
+import type { MasterSavedRow } from "@/types/master-data";
 
 /** One page of the consumable master table for the committed search and sort. */
 export function fetchConsumableTable(
@@ -40,8 +42,8 @@ export function createConsumable(userId: string, input: ConsumableInput): Promis
 export function updateConsumable(
   userId: string,
   consumableId: string,
-  input: ConsumableInput
-): Promise<string> {
+  input: ConsumableEditInput
+): Promise<MasterSavedRow> {
   return fetchClient(`/api/consumables/${consumableId}`, {
     body: JSON.stringify(input),
     headers: { "X-Expected-User-Id": userId },

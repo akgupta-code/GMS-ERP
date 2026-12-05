@@ -30,4 +30,4 @@ export interface SawingMachineTableParams {
   sort: "name" | "area" | null;
 }
 
-export type { SawingMachineInput } from "@/lib/validations/sawing-machine";
+export type { SawingMachineEditInput, SawingMachineInput } from "@/lib/validations/sawing-machine";

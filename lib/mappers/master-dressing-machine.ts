@@ -1,5 +1,9 @@
 import type { MasterRecord } from "@/lib/masters/master-data";
-import type { DressingMachine, DressingMachineInput } from "@/types/dressing-machine";
+import type {
+  DressingMachine,
+  DressingMachineEditInput,
+  DressingMachineInput,
+} from "@/types/dressing-machine";
 
 /** Server dressing machine → the record shape the shared master UI edits. */
 export function dressingMachineToMasterRecord(machine: DressingMachine): MasterRecord {
@@ -11,13 +15,22 @@ export function dressingMachineToMasterRecord(machine: DressingMachine): MasterR
   };
 }
 
-export function masterRecordToDressingMachineInput(
-  record: MasterRecord,
-  original?: MasterRecord
-): DressingMachineInput {
+/** A new machine: the rate seeds its first period. */
+export function masterRecordToDressingMachineInput(record: MasterRecord): DressingMachineInput {
   return {
-    expectedVersion: original?.version ?? null,
+    expectedVersion: null,
     name: record.values.name,
     rate: record.values.rate,
+  };
+}
+
+/** An edit: the name and identity only. The rate changes through a previewed rate change. */
+export function masterRecordToDressingMachineEditInput(
+  record: MasterRecord,
+  original: MasterRecord
+): DressingMachineEditInput {
+  return {
+    expectedVersion: original.version ?? null,
+    name: record.values.name,
   };
 }

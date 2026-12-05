@@ -3,13 +3,25 @@
 import { useCallback, useMemo } from "react";
 import { useSessionUserId } from "@/components/providers/session-user-provider";
 import { masterRecordToCarrierInput } from "@/lib/mappers/master-carrier";
-import { masterRecordToConsumableInput } from "@/lib/mappers/master-consumable";
+import {
+  masterRecordToConsumableEditInput,
+  masterRecordToConsumableInput,
+} from "@/lib/mappers/master-consumable";
 import { masterRecordToCustomerInput } from "@/lib/mappers/master-customer";
-import { masterRecordToDressingMachineInput } from "@/lib/mappers/master-dressing-machine";
+import {
+  masterRecordToDressingMachineEditInput,
+  masterRecordToDressingMachineInput,
+} from "@/lib/mappers/master-dressing-machine";
 import { masterRecordToProcessingLineInput } from "@/lib/mappers/master-processing-line";
 import { masterRecordToQuarryInput } from "@/lib/mappers/master-quarry";
-import { masterRecordToSawingMachineInput } from "@/lib/mappers/master-sawing-machine";
-import { masterRecordToTransportRateInput } from "@/lib/mappers/master-transport-rate";
+import {
+  masterRecordToSawingMachineEditInput,
+  masterRecordToSawingMachineInput,
+} from "@/lib/mappers/master-sawing-machine";
+import {
+  masterRecordToTransportRateEditInput,
+  masterRecordToTransportRateInput,
+} from "@/lib/mappers/master-transport-rate";
 import {
   buildMasterRecord,
   type MasterCategory,
@@ -31,7 +43,7 @@ import { useDeleteSawingMachine } from "@/queries/sawing-machines/use-delete-saw
 import { useSaveSawingMachine } from "@/queries/sawing-machines/use-save-sawing-machine";
 import { useDeleteTransportRate } from "@/queries/transport-rates/use-delete-transport-rate";
 import { useSaveTransportRate } from "@/queries/transport-rates/use-save-transport-rate";
-import type { MasterSaveResult } from "@/types/master-data";
+import type { MasterSavedRow, MasterSaveResult } from "@/types/master-data";
 import { errorMessage } from "@/utils/error-message";
 
 /** The noun each category's write failures name, as the per-category sources worded them. */
@@ -46,6 +58,11 @@ const writeNoun: Record<MasterCategory, string> = {
   stock: "Consumable",
   transport: "Transport rate",
 };
+
+/** A create that returns only its id: no version to carry back. */
+function idOnly(id: string): MasterSavedRow {
+  return { id, version: null };
+}
 
 interface MasterRecordMutations {
   remove: (record: MasterRecord) => Promise<string | null>;
@@ -83,72 +100,64 @@ export function useMasterRecordMutations(category: MasterCategory): MasterRecord
   const saveTransport = useSaveTransportRate(userId).mutateAsync;
   const deleteTransport = useDeleteTransportRate(userId).mutateAsync;
 
-  const save = useCallback(
-    async (record: MasterRecord, original?: MasterRecord): Promise<MasterSaveResult> => {
-      const built = buildMasterRecord(category, record);
-      if ("error" in built) {
-        return { error: built.error };
-      }
-      const values = built.record;
-      const existing = original !== undefined;
-      const id = existing ? record.id : null;
-      try {
-        let savedId: string;
-        switch (category) {
-          case "carriers":
-            savedId = await saveCarrier({
-              id,
-              values: masterRecordToCarrierInput(values, original),
-            });
-            break;
-          case "stock":
-            savedId = await saveConsumable({
-              id,
-              values: masterRecordToConsumableInput(values, original),
-            });
-            break;
-          case "customers":
-            savedId = await saveCustomer({
-              id,
-              values: masterRecordToCustomerInput(values, original),
-            });
-            break;
-          case "dressing":
-            savedId = await saveDressing({
-              id,
-              values: masterRecordToDressingMachineInput(values, original),
-            });
-            break;
-          case "processing":
-            savedId = await saveProcessing({
-              id,
-              values: masterRecordToProcessingLineInput(values, original),
-            });
-            break;
-          case "quarries":
-            savedId = await saveQuarry({
-              id,
-              values: masterRecordToQuarryInput(values, original),
-            });
-            break;
-          case "sawing":
-            savedId = await saveSawing({
-              id,
-              values: masterRecordToSawingMachineInput(values, original),
-            });
-            break;
-          case "transport":
-            savedId = await saveTransport({
-              id,
-              values: masterRecordToTransportRateInput(values, original),
-            });
-            break;
-          default:
-            return { error: "Use the contractor form to maintain contractors." };
-        }
-        return { record: { ...values, id: existing ? record.id : savedId } };
-      } catch (cause) {
-        return { error: errorMessage(cause, `${writeNoun[category]} could not be saved.`) };
+  /**
+   * Writes one record through its category's create, or its edit when `original` is set, and
+   * returns the saved row: its id, and for an edit the version it moved to.
+   * An edit names the row it read and sends its edit input.
+   */
+  const writeRecord = useCallback(
+    (values: MasterRecord, original: MasterRecord | undefined): Promise<MasterSavedRow> => {
+      switch (category) {
+        case "carriers":
+          return saveCarrier({
+            id: original?.id ?? null,
+            values: masterRecordToCarrierInput(values, original),
+          }).then(idOnly);
+        case "stock":
+          return original
+            ? saveConsumable({
+                id: original.id,
+                values: masterRecordToConsumableEditInput(values, original),
+              })
+            : saveConsumable({ id: null, values: masterRecordToConsumableInput(values) });
+        case "customers":
+          return saveCustomer({
+            id: original?.id ?? null,
+            values: masterRecordToCustomerInput(values, original),
+          }).then(idOnly);
+        case "dressing":
+          return original
+            ? saveDressing({
+                id: original.id,
+                values: masterRecordToDressingMachineEditInput(values, original),
+              })
+            : saveDressing({ id: null, values: masterRecordToDressingMachineInput(values) });
+        case "processing":
+          return saveProcessing({
+            id: original?.id ?? null,
+            values: masterRecordToProcessingLineInput(values, original),
+          }).then(idOnly);
+        case "quarries":
+          return saveQuarry({
+            id: original?.id ?? null,
+            values: masterRecordToQuarryInput(values, original),
+          }).then(idOnly);
+        case "sawing":
+          return original
+            ? saveSawing({
+                id: original.id,
+                values: masterRecordToSawingMachineEditInput(values, original),
+              })
+            : saveSawing({ id: null, values: masterRecordToSawingMachineInput(values) });
+        case "transport":
+          return original
+            ? saveTransport({
+                id: original.id,
+                values: masterRecordToTransportRateEditInput(values, original),
+              })
+            : saveTransport({ id: null, values: masterRecordToTransportRateInput(values) });
+        default:
+          return Promise.reject(new Error("Use the contractor form to maintain contractors."));
       }
     },
     [
@@ -162,6 +171,28 @@ export function useMasterRecordMutations(category: MasterCategory): MasterRecord
       saveSawing,
       saveTransport,
     ]
+  );
+
+  const save = useCallback(
+    async (record: MasterRecord, original?: MasterRecord): Promise<MasterSaveResult> => {
+      const built = buildMasterRecord(category, record, original !== undefined);
+      if ("error" in built) {
+        return { error: built.error };
+      }
+      try {
+        const saved = await writeRecord(built.record, original);
+        return {
+          record: {
+            ...built.record,
+            id: original ? record.id : saved.id,
+            version: saved.version ?? built.record.version,
+          },
+        };
+      } catch (cause) {
+        return { error: errorMessage(cause, `${writeNoun[category]} could not be saved.`) };
+      }
+    },
+    [category, writeRecord]
   );
 
   const remove = useCallback(

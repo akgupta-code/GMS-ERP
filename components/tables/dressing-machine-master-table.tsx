@@ -3,6 +3,7 @@
 import { Table, TableRow } from "@/components/tables/shared/customizable-table";
 import { MasterActions } from "@/components/tables/shared/master-actions";
 import { MasterEmptyState } from "@/components/tables/shared/master-empty-state";
+import { MasterFieldValue } from "@/components/tables/shared/master-field-value";
 import { MasterMobileBody } from "@/components/tables/shared/master-mobile-body";
 import { MasterTableBody } from "@/components/tables/shared/master-table-body";
 import { SortableTableHead } from "@/components/tables/shared/sortable-table-head";
@@ -11,7 +12,7 @@ import {
   TablePagination,
 } from "@/components/tables/shared/table-pagination";
 import { TableCaption, TableCell, TableHead, TableHeader } from "@/components/ui/table";
-import { masterConfig, masterFieldText, masterRecordLabel } from "@/lib/masters/master-data";
+import { masterConfig, masterRecordLabel } from "@/lib/masters/master-data";
 import { cn } from "@/lib/utils";
 import type { MasterTableInput } from "@/types/master-table";
 
@@ -85,7 +86,7 @@ export function DressingMachineMasterTable({
                       )}
                       key={field.key}
                     >
-                      {masterFieldText(field, record)}
+                      <MasterFieldValue field={field} record={record} />
                     </TableCell>
                   ))}
                   <TableCell className="py-2.5 pr-4">
@@ -145,7 +146,9 @@ export function DressingMachineMasterTable({
                       .map((field) => (
                         <div key={field.key}>
                           <dt className="text-muted-foreground text-xs">{field.label}</dt>
-                          <dd className="mt-1">{masterFieldText(field, record)}</dd>
+                          <dd className="mt-1">
+                            <MasterFieldValue field={field} record={record} />
+                          </dd>
                         </div>
                       ))}
                   </dl>

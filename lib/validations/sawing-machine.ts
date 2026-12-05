@@ -7,4 +7,8 @@ export const sawingMachineSchema = z.strictObject({
   name: masterTextSchema("name"),
 });
 
+/** An edit may leave the rate out: rates change only through a previewed and applied change. */
+export const sawingMachineEditSchema = sawingMachineSchema.partial({ area: true });
+
 export type SawingMachineInput = z.infer<typeof sawingMachineSchema>;
+export type SawingMachineEditInput = z.infer<typeof sawingMachineEditSchema>;

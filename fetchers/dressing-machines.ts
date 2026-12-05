@@ -1,9 +1,11 @@
 import { fetchClient } from "@/lib/api-utils";
 import type {
+  DressingMachineEditInput,
   DressingMachineInput,
   DressingMachineTablePage,
   DressingMachineTableParams,
 } from "@/types/dressing-machine";
+import type { MasterSavedRow } from "@/types/master-data";
 
 /** One page of the dressing machine master table for the committed search and sort. */
 export function fetchDressingMachineTable(
@@ -43,8 +45,8 @@ export function createDressingMachine(
 export function updateDressingMachine(
   userId: string,
   dressingMachineId: string,
-  input: DressingMachineInput
-): Promise<string> {
+  input: DressingMachineEditInput
+): Promise<MasterSavedRow> {
   return fetchClient(`/api/dressing-machines/${dressingMachineId}`, {
     body: JSON.stringify(input),
     headers: { "X-Expected-User-Id": userId },

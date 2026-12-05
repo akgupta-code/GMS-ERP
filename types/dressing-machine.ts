@@ -30,4 +30,7 @@ export interface DressingMachineTableParams {
   sort: "name" | "rate" | null;
 }
 
-export type { DressingMachineInput } from "@/lib/validations/dressing-machine";
+export type {
+  DressingMachineEditInput,
+  DressingMachineInput,
+} from "@/lib/validations/dressing-machine";

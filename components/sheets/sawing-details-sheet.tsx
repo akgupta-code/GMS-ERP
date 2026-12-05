@@ -16,7 +16,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
-import { useDraftMasters } from "@/hooks/use-draft-masters";
+import { useDraftMasters, useDraftRateSchedule } from "@/hooks/use-draft-masters";
 import { useRecordDetailView } from "@/hooks/use-record-detail-view";
 import { type FactoryRecord, sectionConfig } from "@/lib/factory/data";
 import { formatFactoryCode, formatSlabUinList } from "@/lib/factory/factory-codes";
@@ -97,7 +97,8 @@ function SawingDetails({
   reference,
 }: SawingDetailsProps) {
   const { role } = useRole();
-  const master = useDraftMasters("sawing", record?.operation);
+  const rateSchedule = useDraftRateSchedule("sawing", record?.operation);
+  const master = useDraftMasters("sawing", record?.operation, undefined, rateSchedule.data);
   const userId = useSessionUserId();
   const code = reference ?? record?.id;
   const detailQuery = useSawingDetail(userId, code);

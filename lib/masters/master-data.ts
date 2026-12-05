@@ -37,6 +37,8 @@ export interface MasterRecord {
   id: string;
   /** Display text for source fields the row's labels point at, e.g. a rate's carrier. */
   labels?: Record<string, string>;
+  /** The next scheduled rate after today, when the master has one. Set by the table reads. */
+  upcoming?: UpcomingMasterRate;
   /** Whether a factory record references it, from the read's usage flag. */
   used?: boolean;
   /** Colour ids referenced by purchases, so an in-use colour keeps its name. */
@@ -44,6 +46,11 @@ export interface MasterRecord {
   values: Record<string, string>;
   /** The read's optimistic-lock version, so a save or delete names the row it read. */
   version?: number;
+}
+/** A rate that starts after today: its first day and its amount as exact decimal text. */
+export interface UpcomingMasterRate {
+  effectiveOn: string;
+  rate: string;
 }
 export type MasterData = Record<MasterCategory, MasterRecord[]>;
 export interface MasterField {
@@ -54,6 +61,8 @@ export interface MasterField {
   min?: number;
   optional?: boolean;
   options?: readonly string[];
+  /** The master's dated rate. Its amount changes only through a previewed rate change. */
+  rate?: boolean;
   source?: MasterCategory;
   type?: "integer" | "number" | "year";
 }
@@ -91,7 +100,7 @@ export const masterConfig: Record<MasterCategory, MasterConfig> = {
   },
   dressing: {
     description: "Available dressing machines and their cost for each cut.",
-    fields: [nameField, { key: "rate", label: "Cost / cut (₹)", type: "number" }],
+    fields: [nameField, { key: "rate", label: "Cost / cut (₹)", rate: true, type: "number" }],
     label: "Dressing machines",
     singular: "dressing machine",
   },
@@ -131,7 +140,7 @@ export const masterConfig: Record<MasterCategory, MasterConfig> = {
   },
   sawing: {
     description: "Sawing cost uses output area at the configured rate per square foot.",
-    fields: [nameField, { key: "area", label: "Cost / sq. ft. (₹)", type: "number" }],
+    fields: [nameField, { key: "area", label: "Cost / sq. ft. (₹)", rate: true, type: "number" }],
     label: "Sawing machines",
     singular: "sawing machine",
   },
@@ -146,7 +155,7 @@ export const masterConfig: Record<MasterCategory, MasterConfig> = {
         label: "Work unit",
         options: CONSUMABLE_WORK_UNITS,
       },
-      { key: "rate", label: "Cost / sq. ft. (₹)", type: "number" },
+      { key: "rate", label: "Cost / sq. ft. (₹)", rate: true, type: "number" },
     ],
     label: "Consumables",
     singular: "consumable",
@@ -156,7 +165,7 @@ export const masterConfig: Record<MasterCategory, MasterConfig> = {
     fields: [
       { key: "carrierId", label: "Carrier", source: "carriers" },
       { key: "quarryId", label: "Quarry", source: "quarries" },
-      { key: "rate", label: "Delivery charge (₹ / trip)", type: "number" },
+      { key: "rate", label: "Delivery charge (₹ / trip)", rate: true, type: "number" },
     ],
     label: "Transport rates",
     singular: "transport rate",
@@ -217,13 +226,18 @@ export function masterFieldText(field: MasterField, record: MasterRecord): strin
     return value || "—";
   }
   if (field.type === "number") {
-    return new Intl.NumberFormat("en-IN", {
-      currency: "INR",
-      maximumFractionDigits: 2,
-      style: "currency",
-    }).format(Number(value));
+    return formatMasterRateAmount(value);
   }
   return value || "—";
+}
+
+/** A rupee amount as the master lists show it, e.g. ₹1,200 or ₹12.50. */
+export function formatMasterRateAmount(value: string | number): string {
+  return new Intl.NumberFormat("en-IN", {
+    currency: "INR",
+    maximumFractionDigits: 2,
+    style: "currency",
+  }).format(Number(value));
 }
 export function masterRecordLabel(category: MasterCategory, record: MasterRecord): string {
   return category === "transport"
@@ -234,10 +248,10 @@ export function masterRecordLabel(category: MasterCategory, record: MasterRecord
     : record.values.name;
 }
 function validateMasterFields(
-  category: MasterCategory,
+  fields: MasterField[],
   values: Record<string, string>
 ): string | null {
-  for (const field of masterConfig[category].fields.filter((item) => item.key !== "colours")) {
+  for (const field of fields.filter((item) => item.key !== "colours")) {
     const value = values[field.key] ?? "";
     if (field.optional && !value) {
       continue;
@@ -267,10 +281,12 @@ function validateQuarryPrefix(
  * Pure validation and normalization shared by the forms. Returns the record as it will be stored,
  * or the message to show. Checks that compare a record with the saved rows — duplicate names and
  * codes, a locked identity, an in-use colour — run on the server at save time, with the same text.
+ * An edit (`editing`) leaves out the rate fields: a rate changes only through a previewed change.
  */
 export function buildMasterRecord(
   category: MasterCategory,
-  record: MasterRecord
+  record: MasterRecord,
+  editing = false
 ): { error: string } | { record: MasterRecord } {
   if (category === "contractors") {
     return { error: "Use the contractor form to maintain effective-dated rates and payments." };
@@ -285,8 +301,9 @@ export function buildMasterRecord(
     category === "customers" ? normalizeCustomerContacts(record.contacts ?? []) : undefined;
   const colours =
     category === "quarries" ? (record.colours ?? []).map((colour) => colour.trim()) : undefined;
+  const fields = masterConfig[category].fields.filter((field) => !(editing && field.rate));
   const error =
-    validateMasterFields(category, values) ??
+    validateMasterFields(fields, values) ??
     validateQuarryPrefix(category, values) ??
     (colours ? validateQuarryColours(colours) : null) ??
     (contacts ? validateCustomerDetails(values, contacts) : null);

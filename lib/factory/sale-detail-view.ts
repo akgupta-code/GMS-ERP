@@ -1,8 +1,16 @@
 import { formatFactoryCode } from "@/lib/factory/factory-codes";
 import { decimal, formatSaleAllowance, money } from "@/lib/factory/factory-operations";
+import type { SaleCostNote } from "@/types/master-rate";
 import type { SaleBookingDetailDispatch, SaleBookingDetailLot } from "@/types/sale-booking-detail";
 import type { SaleDetail, SaleDetailRow } from "@/types/sale-detail";
 import type { SaleTableRow } from "@/types/sales";
+import {
+  addExact,
+  type ExactFraction,
+  integerExact,
+  roundExact,
+  toExactFraction,
+} from "@/utils/exact-decimal";
 import { formatDisplayDate } from "@/utils/format-date";
 
 /**
@@ -46,6 +54,35 @@ export interface SaleDetailView {
 
 /** A row-less open: nothing is known until the detail read lands. */
 export const SALE_DETAIL_SKELETON: SaleDetailView = {};
+
+function sumExact(values: readonly string[]): ExactFraction {
+  return values.reduce(
+    (total, value) => addExact(total, toExactFraction(value) ?? integerExact(0)),
+    integerExact(0)
+  );
+}
+
+/**
+ * The sale's cost note once a rate was corrected after dispatch: the slabs' summed difference, the
+ * cost at sale and the corrected cost. `null` while the sums cancel out. The sums are exact.
+ */
+export function saleCostNote(notes: readonly SaleCostNote[]): string | null {
+  const difference = sumExact(notes.map((note) => note.difference));
+  if (difference.numerator === BigInt(0)) {
+    return null;
+  }
+  const magnitude = difference.numerator < BigInt(0) ? -difference.numerator : difference.numerator;
+  const amount = money(
+    roundExact({ denominator: difference.denominator, numerator: magnitude }),
+    2
+  );
+  const costAtSale = money(roundExact(sumExact(notes.map((note) => note.costAtSale))), 2);
+  const costNow = money(roundExact(sumExact(notes.map((note) => note.costNow))), 2);
+  const basis = `Rates were corrected after dispatch (cost at sale ${costAtSale}, corrected ${costNow}).`;
+  return difference.numerator > BigInt(0)
+    ? `Not in sale cost: ${amount}. ${basis}`
+    : `Sale cost includes ${amount} extra. ${basis}`;
+}
 
 /** A lot's sheet label: the `#LOT-n` code and its name, as `getBookingLotLabel` builds it. */
 function lotLabel(lot: { lotName: string; lotNumber: number }): string {

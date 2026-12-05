@@ -13,6 +13,8 @@ import {
   type MasterData,
   type MasterRecord,
 } from "@/lib/masters/master-data";
+import { entryDay, type MasterRateSchedule, scheduledRate } from "@/lib/masters/master-schedule";
+import { useMasterRateSchedules } from "@/queries/master-rates/use-master-rate-schedules";
 import { useDeliveryCharge } from "@/queries/master-values/use-delivery-charge";
 import { useMasterRates } from "@/queries/master-values/use-master-rates";
 import { useQuarryColours } from "@/queries/master-values/use-quarry-colours";
@@ -50,18 +52,21 @@ function draftRateIds(section: FactorySectionId, draft: FactoryDraft | undefined
   };
 }
 
-/** One rate row in the `MasterData` shape the shared helpers already read. */
-function rateRecord(rate: MasterRate): MasterRecord {
+/**
+ * One rate row in the `MasterData` shape the shared helpers already read. `rate` is the rate in force
+ * on the entry's day, from the schedule; `undefined` for a member, who receives no rows.
+ */
+function rateRecord(rate: MasterRate, rateOnDay: string | undefined): MasterRecord {
   if (rate.kind === "dressing") {
     return {
       id: rate.id,
-      values: { name: rate.name, ...(rate.rate === null ? {} : { rate: rate.rate }) },
+      values: { name: rate.name, ...(rateOnDay === undefined ? {} : { rate: rateOnDay }) },
     };
   }
   if (rate.kind === "sawing") {
     return {
       id: rate.id,
-      values: { name: rate.name, ...(rate.rate === null ? {} : { area: rate.rate }) },
+      values: { name: rate.name, ...(rateOnDay === undefined ? {} : { area: rateOnDay }) },
     };
   }
   if (rate.kind === "processing") {
@@ -72,9 +77,26 @@ function rateRecord(rate: MasterRate): MasterRecord {
     values: {
       name: rate.name,
       ...(rate.unit === null ? {} : { unit: rate.unit }),
-      ...(rate.rate === null ? {} : { rate: rate.rate }),
+      ...(rateOnDay === undefined ? {} : { rate: rateOnDay }),
     },
   };
+}
+
+/**
+ * The dated rows of the masters one draft names, for its entry previews. Every master is priced on the
+ * entry's own day, so changing the date needs no refetch. Members receive no rows.
+ */
+export function useDraftRateSchedule(section: FactorySectionId, draft: FactoryDraft | undefined) {
+  const userId = useSessionUserId();
+  const ids = draftRateIds(section, draft);
+  const receiving = section === "receiving";
+  return useMasterRateSchedules(userId, {
+    carrierId: receiving ? draft?.values.carrier || null : null,
+    consumableIds: [...ids.consumables],
+    dressingIds: [...ids.dressing],
+    quarryId: receiving ? draft?.values.quarry || null : null,
+    sawingIds: [...ids.sawing],
+  });
 }
 
 function quarryRecord(quarry: FactoryFormQuarry): MasterRecord {
@@ -92,43 +114,93 @@ function quarryRecord(quarry: FactoryFormQuarry): MasterRecord {
   };
 }
 
+/** Sets the colours a blocks draft offers for its quarry, when the quarry is in the list. */
+function addQuarryColours(
+  base: MasterData,
+  quarryId: string,
+  colours: readonly { id: string; name: string }[] | undefined
+): void {
+  const quarry = base.quarries.find((record) => record.id === quarryId);
+  if (quarry && colours) {
+    quarry.colours = colours.map((colour) => colour.name);
+    quarry.colourIds = colours.map((colour) => colour.id);
+  }
+}
+
+/** The delivery pair a receipt names, at its charge on the entry's day. */
+function addDeliveryPair(
+  base: MasterData,
+  carrierId: string,
+  quarryId: string,
+  rows: MasterRateSchedule,
+  day: string
+): void {
+  base.transport.push({
+    id: `transport-${carrierId}-${quarryId}`,
+    values: {
+      carrierId,
+      quarryId,
+      rate: scheduledRate(rows, "transport", null, day) ?? "",
+    },
+  });
+}
+
+/** Files each picked master row under its category, priced on the entry's day. */
+function addPickedRates(
+  base: MasterData,
+  rates: readonly MasterRate[],
+  rows: MasterRateSchedule,
+  day: string
+): void {
+  for (const rate of rates) {
+    const record = rateRecord(
+      rate,
+      rate.kind === "processing" ? undefined : scheduledRate(rows, rate.kind, rate.id, day)
+    );
+    switch (rate.kind) {
+      case "dressing":
+        base.dressing.push(record);
+        break;
+      case "sawing":
+        base.sawing.push(record);
+        break;
+      case "processing":
+        base.processing.push(record);
+        break;
+      default:
+        base.stock.push(record);
+    }
+  }
+}
+
 /**
  * The small `MasterData` one draft needs, read on demand: the rows it already picked (a name and
  * an administrator-only rate), the delivery pair a receipt names, and the codes of every quarry a
  * block code may be computed for. The shared helpers (`stockRate`, `sawingRates`, `dressingRate`,
  * `currentTransportRate`, the summaries and the production costs) run unchanged over it.
+ *
+ * `rows` is the draft's dated rows from `useDraftRateSchedule`. The caller reads them once and passes
+ * them in, so a component never issues the same read twice.
  */
 export function useDraftMasters(
   section: FactorySectionId,
   draft: FactoryDraft | undefined,
-  quarries?: FactoryFormQuarry[]
+  quarries: FactoryFormQuarry[] | undefined,
+  rows: MasterRateSchedule
 ): MasterData {
   const userId = useSessionUserId();
   const ids = draftRateIds(section, draft);
   const rates = useMasterRates(userId, ids);
   const carrierId = section === "receiving" ? (draft?.values.carrier ?? null) : null;
   const quarryId = draft?.values.quarry ?? null;
+  // Only the pair's existence: a member sees no rate, so `exists` is the one check every member can make.
   const delivery = useDeliveryCharge(userId, carrierId, section === "receiving" ? quarryId : null);
   const colours = useQuarryColours(userId, section === "blocks" ? quarryId : null);
+  const day = entryDay(section, draft?.values);
 
   return useMemo(() => {
     const base = createEmptyMasterData();
-    for (const rate of rates.data ?? []) {
-      const record = rateRecord(rate);
-      switch (rate.kind) {
-        case "dressing":
-          base.dressing.push(record);
-          break;
-        case "sawing":
-          base.sawing.push(record);
-          break;
-        case "processing":
-          base.processing.push(record);
-          break;
-        default:
-          base.stock.push(record);
-      }
-    }
+    addPickedRates(base, rates.data ?? [], rows, day);
 
     for (const quarry of quarries ?? []) {
       base.quarries.push(quarryRecord(quarry));
@@ -137,11 +209,7 @@ export function useDraftMasters(
       base.quarries.push({ id: quarryId, values: { name: draft?.labels?.quarry ?? "" } });
     }
     if (section === "blocks" && quarryId) {
-      const quarry = base.quarries.find((record) => record.id === quarryId);
-      if (quarry && colours.data) {
-        quarry.colours = colours.data.map((colour) => colour.name);
-        quarry.colourIds = colours.data.map((colour) => colour.id);
-      }
+      addQuarryColours(base, quarryId, colours.data);
     }
 
     if (carrierId && !base.carriers.some((record) => record.id === carrierId)) {
@@ -151,25 +219,20 @@ export function useDraftMasters(
       });
     }
     if (delivery.data?.exists && carrierId && quarryId) {
-      base.transport.push({
-        id: `transport-${carrierId}-${quarryId}`,
-        values: {
-          carrierId,
-          quarryId,
-          rate: delivery.data.rate ?? "",
-        },
-      });
+      addDeliveryPair(base, carrierId, quarryId, rows, day);
     }
 
     return base;
   }, [
     carrierId,
     colours.data,
+    day,
     delivery.data,
     draft?.labels,
     quarryId,
     quarries,
     rates.data,
+    rows,
     section,
   ]);
 }

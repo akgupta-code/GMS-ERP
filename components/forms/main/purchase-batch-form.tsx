@@ -28,7 +28,7 @@ import {
   FieldSet,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { useDraftMasters } from "@/hooks/use-draft-masters";
+import { useDraftMasters, useDraftRateSchedule } from "@/hooks/use-draft-masters";
 import { useFormDraftState } from "@/hooks/use-form-draft-state";
 import { useFormHeadingFocus } from "@/hooks/use-form-heading-focus";
 import { useQuarryColourLookup } from "@/hooks/use-quarry-colour-lookup";
@@ -114,7 +114,8 @@ function PurchaseBatchFields({
     },
     [setStoredDraft, withReference]
   );
-  const master = useDraftMasters("blocks", draft, context.quarries);
+  const rateSchedule = useDraftRateSchedule("blocks", draft);
+  const master = useDraftMasters("blocks", draft, context.quarries, rateSchedule.data);
   const lookupQuarryColour = useQuarryColourLookup();
   // The reference and block numbering arrive in one read; a code or a save before it lands would
   // be numbered from rows this form did not read.

@@ -13,6 +13,7 @@ import { inventoryOverviewKeys } from "@/queries/inventory-overview/keys";
 import { lotsKeys } from "@/queries/lots/keys";
 import { masterCountKeys } from "@/queries/master-counts/keys";
 import { masterOptionKeys } from "@/queries/master-options/keys";
+import { masterRateKeys } from "@/queries/master-rates/keys";
 import { masterValueKeys } from "@/queries/master-values/keys";
 import { processingKeys } from "@/queries/processing/keys";
 import { processingLineKeys } from "@/queries/processing-lines/keys";
@@ -124,6 +125,10 @@ const READ_KEYS = {
   masterCounts: (userId: string) => [masterCountKeys.list(userId)] as const,
   /** `list_master_options`: quarries, colours, carriers, machines and transport pairs. */
   masterOptions: (userId: string) => [masterOptionKeys.list(userId)] as const,
+  /** `master_rate_history` and `master_rate_change_history`: every master's dated rows and changes. */
+  masterRateHistory: (userId: string) => [masterRateKeys.histories(userId)] as const,
+  /** `master_rate_schedules`: the dated rows the entry previews read. */
+  masterRateSchedules: (userId: string) => [masterRateKeys.schedules(userId)] as const,
   /** The draft's own master values: quarry colours, a delivery pair and picked row rates. */
   masterValues: (userId: string) =>
     [
@@ -161,6 +166,8 @@ const READ_KEYS = {
   receivingCandidates: (userId: string) => [receivingFormKeys.picker(userId)] as const,
   /** `get_receiving_form_context`: the receipt's own blocks and each block's derived status. */
   receivingForm: (userId: string) => [receivingFormKeys.contexts(userId)] as const,
+  /** `sale_cost_notes`: every open sale sheet's cost at sale and now. */
+  saleCostNotes: (userId: string) => [masterRateKeys.saleCostNotes(userId)] as const,
   /** `query_sales`: sales, dispatches, sold slab rows, lots, customers and the material chain. */
   sales: (userId: string) =>
     [salesKeys.list(userId), salesKeys.details(userId), salesKeys.filterOptions(userId)] as const,
@@ -223,6 +230,7 @@ export type WriteKind =
   | "dressingMachine"
   | "lot"
   | "lotSlabs"
+  | "masterRate"
   | "processing"
   | "processingLine"
   | "purchase"
@@ -472,6 +480,48 @@ const WRITE_READS = {
     "blockForm",
     "receivingForm",
     "receivingCandidates",
+  ],
+  /**
+   * A rate change (apply) reprices the entries of one master's window, so each entry's saved rate,
+   * the sold slabs' derived costs, and the reads that show them refresh. One write kind covers all
+   * four masters, so every master's list is listed.
+   */
+  masterRate: [
+    "trace",
+    "dressingMachines",
+    "sawingMachines",
+    "consumables",
+    "transportRates",
+    "carriers",
+    "masterValues",
+    "masterRateHistory",
+    "masterRateSchedules",
+    "dressing",
+    "dressingForms",
+    "dressingPickers",
+    "dressingOverview",
+    "blocksOverview",
+    "sawing",
+    "sawingForms",
+    "sawingPickers",
+    "slabs",
+    "slabForms",
+    "inventoryOverview",
+    "processing",
+    "processingForms",
+    "processingCandidates",
+    "processingOverview",
+    "lots",
+    "lotForms",
+    "lotPickers",
+    "receipts",
+    "receivingForm",
+    "receivingCandidates",
+    "blockPurchases",
+    "blockForm",
+    "scrapCandidates",
+    "sales",
+    "saleCostNotes",
   ],
   /**
    * A processing entry moves each slab's stage, may scrap slabs and reallocates their cost. The

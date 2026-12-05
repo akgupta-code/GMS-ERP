@@ -29,9 +29,11 @@ import { recordDetailPreview } from "@/lib/factory/record-rows";
 import {
   SALE_DETAIL_SKELETON,
   type SaleDetailView,
+  saleCostNote,
   saleDetailView,
 } from "@/lib/factory/sale-detail-view";
 import type { AccessRole } from "@/lib/shell/access";
+import { useSaleCostNotes } from "@/queries/master-rates/use-sale-cost-notes";
 import { useSaleDetail } from "@/queries/sales/use-sale-detail";
 
 interface SalesDetailsProps {
@@ -153,6 +155,8 @@ function SalesDetails({ extraActions, record, reference }: SalesDetailsProps) {
   const userId = useSessionUserId();
   const code = reference ?? record?.id;
   const detailQuery = useSaleDetail(userId, code);
+  const costNotes = useSaleCostNotes(userId, detailQuery.data?.saleId ?? "", role === "admin");
+  const costNote = costNotes.data ? saleCostNote(costNotes.data) : null;
   const preview = record ? recordDetailPreview<SaleDetailView>(record) : undefined;
   const view =
     useRecordDetailView({ preview, query: detailQuery, toView: saleDetailView }) ??
@@ -203,6 +207,9 @@ function SalesDetails({ extraActions, record, reference }: SalesDetailsProps) {
           <section aria-label="Sale earnings">
             <h4 className="font-semibold text-sm">Earnings</h4>
             <SummaryValues prominent="Net earnings" rows={earningsFields} />
+            {costNote === null ? null : (
+              <p className="mt-1 text-muted-foreground text-xs">{costNote}</p>
+            )}
           </section>
         ) : null}
         {otherFields.length > 0 ? (

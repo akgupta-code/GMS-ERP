@@ -5,7 +5,7 @@ import { authorizeMasterWrite } from "@/lib/api/master-request";
 import { readBody } from "@/lib/api/read-body";
 import { createErrorResponse, createSuccessResponse } from "@/lib/api-utils";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
-import { sawingMachineSchema } from "@/lib/validations/sawing-machine";
+import { sawingMachineEditSchema } from "@/lib/validations/sawing-machine";
 import { versionSchema } from "@/lib/validations/version";
 
 const MAX_BODY_BYTES = 65_536;
@@ -16,6 +16,7 @@ interface SawingMachineRouteContext {
 
 interface SaveResult {
   sawing_machine_id: string | null;
+  version: number | null;
 }
 
 const errorSpec: MasterErrorSpec = {
@@ -46,7 +47,7 @@ export async function PATCH(request: Request, { params }: SawingMachineRouteCont
   const { body, tooLarge } = await readBody(request, MAX_BODY_BYTES);
   if (tooLarge)
     return createErrorResponse("VALIDATION_ERROR", "Sawing machine request is too large.", 413);
-  const parsed = sawingMachineSchema.safeParse(body);
+  const parsed = sawingMachineEditSchema.safeParse(body);
   if (!parsed.success) {
     return createErrorResponse(
       "VALIDATION_ERROR",
@@ -60,9 +61,10 @@ export async function PATCH(request: Request, { params }: SawingMachineRouteCont
     );
   }
 
+  // An omitted rate is sent as null: the save then leaves the rate rows as they are.
   const supabase = await createServerSupabaseClient();
   const { data: saved, error: saveError } = await supabase.rpc("save_sawing_machine", {
-    p_area: parsed.data.area,
+    p_area: parsed.data.area ?? null,
     p_expected_version: parsed.data.expectedVersion,
     p_name: parsed.data.name,
     p_sawing_machine_id: sawingMachineId,
@@ -80,7 +82,7 @@ export async function PATCH(request: Request, { params }: SawingMachineRouteCont
   }
 
   const [result] = (saved ?? []) as SaveResult[];
-  if (!result?.sawing_machine_id) {
+  if (!result?.sawing_machine_id || result.version === null) {
     logDatabaseError({
       error: { message: "save_sawing_machine returned no usable row" },
       method: request.method,
@@ -89,7 +91,7 @@ export async function PATCH(request: Request, { params }: SawingMachineRouteCont
     });
     return createErrorResponse("DATABASE_ERROR", "Sawing machine could not be saved.", 500);
   }
-  return createSuccessResponse(result.sawing_machine_id);
+  return createSuccessResponse({ id: result.sawing_machine_id, version: result.version });
 }
 
 export async function DELETE(request: Request, { params }: SawingMachineRouteContext) {

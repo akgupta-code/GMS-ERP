@@ -1,5 +1,9 @@
 import type { MasterRecord } from "@/lib/masters/master-data";
-import type { TransportRate, TransportRateInput } from "@/types/transport-rate";
+import type {
+  TransportRate,
+  TransportRateEditInput,
+  TransportRateInput,
+} from "@/types/transport-rate";
 
 /**
  * Server transport rate → the record shape the shared master UI edits. The joined carrier and
@@ -23,14 +27,24 @@ export function transportRateToMasterRecord(rate: TransportRate): MasterRecord {
   };
 }
 
-export function masterRecordToTransportRateInput(
-  record: MasterRecord,
-  original?: MasterRecord
-): TransportRateInput {
+/** A new transport rate: the charge seeds its first period. */
+export function masterRecordToTransportRateInput(record: MasterRecord): TransportRateInput {
   return {
     carrierId: record.values.carrierId,
-    expectedVersion: original?.version ?? null,
+    expectedVersion: null,
     quarryId: record.values.quarryId,
     rate: record.values.rate,
+  };
+}
+
+/** An edit: the pair only. The charge changes through a previewed rate change. */
+export function masterRecordToTransportRateEditInput(
+  record: MasterRecord,
+  original: MasterRecord
+): TransportRateEditInput {
+  return {
+    carrierId: record.values.carrierId,
+    expectedVersion: original.version ?? null,
+    quarryId: record.values.quarryId,
   };
 }

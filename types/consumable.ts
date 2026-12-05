@@ -36,4 +36,4 @@ export interface ConsumableTableParams {
   sort: "type" | "name" | "unit" | "rate" | null;
 }
 
-export type { ConsumableInput } from "@/lib/validations/consumable";
+export type { ConsumableEditInput, ConsumableInput } from "@/lib/validations/consumable";

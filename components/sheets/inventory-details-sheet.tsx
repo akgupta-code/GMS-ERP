@@ -37,7 +37,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Separator } from "@/components/ui/separator";
 import { SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
-import { useDraftMasters } from "@/hooks/use-draft-masters";
+import { useDraftMasters, useDraftRateSchedule } from "@/hooks/use-draft-masters";
 import { useRecordDetailView } from "@/hooks/use-record-detail-view";
 import { type FactoryRecord, sectionConfig } from "@/lib/factory/data";
 import { formatFactoryCode } from "@/lib/factory/factory-codes";
@@ -334,7 +334,8 @@ function InventoryDetails({
   status,
 }: InventoryDetailsProps) {
   const { role } = useRole();
-  const master = useDraftMasters("lots", record?.operation);
+  const rateSchedule = useDraftRateSchedule("lots", record?.operation);
+  const master = useDraftMasters("lots", record?.operation, undefined, rateSchedule.data);
   const userId = useSessionUserId();
   const code = reference ?? record?.id;
   const badgeStatus = record?.status ?? status;

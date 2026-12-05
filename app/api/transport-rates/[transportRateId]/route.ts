@@ -5,7 +5,7 @@ import { authorizeMasterWrite } from "@/lib/api/master-request";
 import { readBody } from "@/lib/api/read-body";
 import { createErrorResponse, createSuccessResponse } from "@/lib/api-utils";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
-import { transportRateSchema } from "@/lib/validations/transport-rate";
+import { transportRateEditSchema } from "@/lib/validations/transport-rate";
 import { versionSchema } from "@/lib/validations/version";
 
 const MAX_BODY_BYTES = 65_536;
@@ -16,6 +16,7 @@ interface TransportRateRouteContext {
 
 interface SaveResult {
   transport_rate_id: string | null;
+  version: number | null;
 }
 
 const errorSpec: MasterErrorSpec = {
@@ -41,7 +42,7 @@ export async function PATCH(request: Request, { params }: TransportRateRouteCont
   const { body, tooLarge } = await readBody(request, MAX_BODY_BYTES);
   if (tooLarge)
     return createErrorResponse("VALIDATION_ERROR", "Transport rate request is too large.", 413);
-  const parsed = transportRateSchema.safeParse(body);
+  const parsed = transportRateEditSchema.safeParse(body);
   if (!parsed.success) {
     return createErrorResponse(
       "VALIDATION_ERROR",
@@ -55,12 +56,13 @@ export async function PATCH(request: Request, { params }: TransportRateRouteCont
     );
   }
 
+  // An omitted rate is sent as null: the save then leaves the rate rows as they are.
   const supabase = await createServerSupabaseClient();
   const { data: saved, error: saveError } = await supabase.rpc("save_transport_rate", {
     p_carrier_id: parsed.data.carrierId,
     p_expected_version: parsed.data.expectedVersion,
     p_quarry_id: parsed.data.quarryId,
-    p_rate: parsed.data.rate,
+    p_rate: parsed.data.rate ?? null,
     p_transport_rate_id: transportRateId,
   });
 
@@ -77,7 +79,7 @@ export async function PATCH(request: Request, { params }: TransportRateRouteCont
   }
 
   const [result] = (saved ?? []) as SaveResult[];
-  if (!result?.transport_rate_id) {
+  if (!result?.transport_rate_id || result.version === null) {
     logDatabaseError({
       error: { message: "save_transport_rate returned no usable row" },
       method: request.method,
@@ -86,7 +88,7 @@ export async function PATCH(request: Request, { params }: TransportRateRouteCont
     });
     return createErrorResponse("DATABASE_ERROR", "Transport rate could not be saved.", 500);
   }
-  return createSuccessResponse(result.transport_rate_id);
+  return createSuccessResponse({ id: result.transport_rate_id, version: result.version });
 }
 
 export async function DELETE(request: Request, { params }: TransportRateRouteContext) {

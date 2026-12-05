@@ -19,4 +19,8 @@ export const transportRateSchema = z.strictObject({
     .refine((value) => Number.isFinite(Number(value)) && Number(value) >= 0, rateMessage),
 });
 
+/** An edit may leave the rate out: rates change only through a previewed and applied change. */
+export const transportRateEditSchema = transportRateSchema.partial({ rate: true });
+
 export type TransportRateInput = z.infer<typeof transportRateSchema>;
+export type TransportRateEditInput = z.infer<typeof transportRateEditSchema>;
