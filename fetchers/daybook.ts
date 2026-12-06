@@ -9,6 +9,7 @@ import type {
   DaybookAttentionCounts,
   DaybookCreated,
   DaybookEntryDetail,
+  DaybookEntryLookup,
   DaybookFeedCursor,
   DaybookFeedFilters,
   DaybookFeedPage,
@@ -128,6 +129,19 @@ export function fetchDaybookEntry(
   signal?: AbortSignal
 ): Promise<DaybookEntryDetail> {
   return fetchClient(`/api/daybook/${encodeURIComponent(entryId)}`, {
+    cache: "no-store",
+    headers: userHeaders(userId),
+    signal,
+  });
+}
+
+/** The entry a `DBK-n` reference number names, as the feed or History would show it to this member. */
+export function fetchDaybookEntryLookup(
+  userId: string,
+  number: number,
+  signal?: AbortSignal
+): Promise<DaybookEntryLookup> {
+  return fetchClient(`/api/daybook/lookup?${new URLSearchParams({ number: String(number) })}`, {
     cache: "no-store",
     headers: userHeaders(userId),
     signal,

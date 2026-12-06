@@ -1,15 +1,12 @@
 "use client";
 
 import { useCallback } from "react";
-import { Button } from "@/components/ui/button";
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+  BackDismissibleDialog,
+  BackDismissibleDialogContent,
+} from "@/components/modals/shared/back-dismissible-dialog";
+import { Button } from "@/components/ui/button";
+import { DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
 interface DiscardFormDraftDialogProps {
   discardLabel?: string;
@@ -28,8 +25,8 @@ export function DiscardFormDraftDialog({
 }: DiscardFormDraftDialogProps) {
   const keepWorking = useCallback(() => onOpenChange(false), [onOpenChange]);
   return (
-    <Dialog onOpenChange={onOpenChange} open={open}>
-      <DialogContent className="erp-mobile-overlay">
+    <BackDismissibleDialog onOpenChange={onOpenChange} open={open}>
+      <BackDismissibleDialogContent className="erp-mobile-overlay">
         <DialogHeader>
           <DialogTitle>Discard this draft?</DialogTitle>
           <DialogDescription>
@@ -49,7 +46,7 @@ export function DiscardFormDraftDialog({
             {discardLabel}
           </Button>
         </DialogFooter>
-      </DialogContent>
-    </Dialog>
+      </BackDismissibleDialogContent>
+    </BackDismissibleDialog>
   );
 }

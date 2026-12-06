@@ -1,6 +1,7 @@
 import { WorkflowIcon } from "lucide-react";
 import Link from "next/link";
 import type { MouseEvent } from "react";
+import { useRole } from "@/components/providers/role-provider";
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { TRACE_SECTION_KIND } from "@/constants/trace";
 import type { RecordSection } from "@/lib/factory/record-sections";
@@ -17,8 +18,10 @@ interface TraceRowMenuItemProps {
   kind: TraceRecordMode;
 }
 
-/** One row's Trace item: the record's trace, opened from the record's own code. */
+/** One row's Trace item: the record's trace, opened from the record's own code. Administrators only. */
 export function TraceRowMenuItem({ code, kind }: TraceRowMenuItemProps) {
+  const { role } = useRole();
+  if (role !== "admin") return null;
   return (
     <DropdownMenuItem
       aria-label={`Trace ${code}`}

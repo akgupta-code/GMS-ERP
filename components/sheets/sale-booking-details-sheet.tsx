@@ -9,6 +9,7 @@ import { RecordDetailFields } from "@/components/shared/record-detail-fields";
 import { RecordStatusBadge } from "@/components/shared/record-status-badge";
 import { SlabReferenceList } from "@/components/shared/slab-reference-list";
 import { SummaryValues } from "@/components/shared/summary-values";
+import { BackDismissibleSheetContent } from "@/components/sheets/shared/back-dismissible-sheet";
 import { DetailFooter } from "@/components/sheets/shared/detail-footer";
 import {
   DetailNotes,
@@ -34,7 +35,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { FieldError } from "@/components/ui/field";
 import { Separator } from "@/components/ui/separator";
-import { SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useRecordDetailView } from "@/hooks/use-record-detail-view";
 import type { FactoryRecord } from "@/lib/factory/data";
@@ -775,7 +776,7 @@ export function SaleBookingDetailsSheet({
   );
   const bookingLabel = bookingLabelOf(view);
   return (
-    <SheetContent
+    <BackDismissibleSheetContent
       className="erp-mobile-overlay erp-details-sheet"
       finalFocus={returnFocus}
       onKeyDown={handleKeyDown}
@@ -802,6 +803,6 @@ export function SaleBookingDetailsSheet({
           workspace={workspace}
         />
       </div>
-    </SheetContent>
+    </BackDismissibleSheetContent>
   );
 }

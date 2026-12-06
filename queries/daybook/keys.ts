@@ -20,9 +20,11 @@ export const daybookKeys = {
   /** The feed and History filter choices. */
   filterOptions: (userId: string) => [...daybookKeys.all, "filter-options", userId] as const,
   formContext: (userId: string) => [...daybookKeys.all, "form-context", userId] as const,
-  /** Every open History page. */
+  /** Every open History feed, whatever its page size or filters. */
   history: (userId: string) => [...daybookKeys.all, "history", userId] as const,
-  /** One History page for one set of filters. */
-  historyPage: (userId: string, params: DaybookHistoryParams) =>
-    [...daybookKeys.history(userId), params] as const,
+  /** The History feed's pages at one page size and one set of filters (the page is not part of it). */
+  historyFeed: (userId: string, params: Omit<DaybookHistoryParams, "page">) =>
+    [...daybookKeys.history(userId), "feed", params] as const,
+  /** The done-entry total with no filter, which decides whether Clear history is enabled. */
+  historyTotal: (userId: string) => [...daybookKeys.all, "history-total", userId] as const,
 };

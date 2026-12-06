@@ -70,7 +70,6 @@ export interface DaybookRevisionJson {
 /** The `jsonb` that `get_daybook_entry` returns. */
 export interface DaybookDetailJson {
   accounting_note?: string | null;
-  author_email: string;
   author_name: string;
   changed_since_view?: boolean | null;
   code: string;
@@ -227,7 +226,6 @@ function toRevision(json: DaybookRevisionJson, urls: DaybookSignedUrls): Daybook
   return {
     description: json.description,
     editedAt: json.edited_at,
-    editedByName: json.edited_by_name,
     particulars: json.particulars,
     photos,
     revision: json.revision,
@@ -259,7 +257,6 @@ export function toDaybookEntryDetail(
 
   return {
     accountingNote: json.accounting_note ?? null,
-    authorEmail: json.author_email,
     authorName: json.author_name,
     changedSinceView: json.changed_since_view ?? null,
     code: json.code,
@@ -268,7 +265,6 @@ export function toDaybookEntryDetail(
     description: json.description,
     doneAt: json.done_at ?? null,
     editedAt: json.edited_at,
-    editedByName: json.edited_by_name,
     entryDate: json.entry_date,
     entryNumber: json.entry_number,
     id: json.id,

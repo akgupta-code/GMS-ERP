@@ -3,14 +3,12 @@
 import { RecycleIcon } from "lucide-react";
 import { useCallback, useState } from "react";
 import { ProcessingScrapForm } from "@/components/forms/main/processing-scrap-form";
-import { Button } from "@/components/ui/button";
 import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
+  BackDismissibleDialog,
+  BackDismissibleDialogContent,
+} from "@/components/modals/shared/back-dismissible-dialog";
+import { Button } from "@/components/ui/button";
+import { DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import type { FactoryRecord } from "@/lib/factory/data";
 import type { SlabScrapInput } from "@/types/slab-scrap";
 
@@ -38,12 +36,12 @@ export function ProcessingScrapDialog({
   );
 
   return (
-    <Dialog onOpenChange={setOpen} open={open}>
+    <BackDismissibleDialog onOpenChange={setOpen} open={open}>
       <DialogTrigger render={<Button size="sm" type="button" variant="outline" />}>
         <RecycleIcon aria-hidden="true" data-icon="inline-start" />
         {scrappedIds.length > 0 ? "Edit scrap" : "Scrap after processing"}
       </DialogTrigger>
-      <DialogContent className="erp-mobile-overlay max-h-[90dvh] overflow-y-auto sm:max-w-2xl">
+      <BackDismissibleDialogContent className="erp-mobile-overlay max-h-[90dvh] overflow-y-auto sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>Scrap after processing</DialogTitle>
         </DialogHeader>
@@ -56,7 +54,7 @@ export function ProcessingScrapDialog({
             slabs={slabs}
           />
         ) : null}
-      </DialogContent>
-    </Dialog>
+      </BackDismissibleDialogContent>
+    </BackDismissibleDialog>
   );
 }

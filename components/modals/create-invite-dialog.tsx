@@ -2,7 +2,11 @@
 
 import { useCallback } from "react";
 import { TeamAccessForm } from "@/components/forms/team-access-form";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import {
+  BackDismissibleDialog,
+  BackDismissibleDialogContent,
+} from "@/components/modals/shared/back-dismissible-dialog";
+import { DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
 interface CreateInviteDialogProps {
   onOpenChange: (open: boolean) => void;
@@ -13,13 +17,13 @@ export function CreateInviteDialog({ onOpenChange, open }: CreateInviteDialogPro
   const handleCreated = useCallback(() => onOpenChange(false), [onOpenChange]);
 
   return (
-    <Dialog onOpenChange={onOpenChange} open={open}>
-      <DialogContent className="erp-mobile-overlay">
+    <BackDismissibleDialog onOpenChange={onOpenChange} open={open}>
+      <BackDismissibleDialogContent className="erp-mobile-overlay">
         <DialogHeader>
           <DialogTitle>Create invite link</DialogTitle>
         </DialogHeader>
         <TeamAccessForm onCreated={handleCreated} />
-      </DialogContent>
-    </Dialog>
+      </BackDismissibleDialogContent>
+    </BackDismissibleDialog>
   );
 }

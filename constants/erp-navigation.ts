@@ -54,7 +54,7 @@ export const ERP_NAVIGATION: ErpNavigation = {
     { id: "production", label: "Production" },
     { id: "sales", label: "Stockyard" },
     { adminOnly: true, id: "admin", label: "Administration" },
-    { id: "insights", label: "Insights" },
+    { adminOnly: true, id: "insights", label: "Insights" },
   ],
   home: { href: HOME_PATH, icon: HouseIcon, label: "Home", section: "home" },
   items: [

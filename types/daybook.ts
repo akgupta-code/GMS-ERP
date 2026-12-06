@@ -103,7 +103,6 @@ export interface DaybookAttentionCounts {
 export interface DaybookRevision {
   description: string;
   editedAt: string | null;
-  editedByName: string | null;
   particulars: string;
   photos: DaybookPhoto[];
   revision: number;
@@ -111,9 +110,14 @@ export interface DaybookRevision {
   typeLabel: string;
 }
 
+/** The entry a reference number names: its id, and the `DBK-n` code its address carries. */
+export interface DaybookEntryLookup {
+  code: string;
+  id: string;
+}
+
 export interface DaybookEntryDetail {
   accountingNote: string | null;
-  authorEmail: string;
   authorName: string;
   changedSinceView: boolean | null;
   code: string;
@@ -122,7 +126,6 @@ export interface DaybookEntryDetail {
   description: string;
   doneAt: string | null;
   editedAt: string | null;
-  editedByName: string | null;
   entryDate: string;
   entryNumber: number;
   id: string;

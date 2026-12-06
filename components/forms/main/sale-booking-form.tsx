@@ -73,6 +73,7 @@ export function SaleBookingForm(props: SaleBookingFormProps) {
       <>
         {recovery?.messages}
         <SaleBookingCustomerDialog
+          backDismissible={false}
           customers={customers}
           onContinue={updateCustomer}
           onOpenChange={closeCustomerDialog}

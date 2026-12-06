@@ -6,17 +6,14 @@ import { useCallback, useState } from "react";
 import { RecordFacetField } from "@/components/forms/fields/record-facet-field";
 import { RecordFilterField } from "@/components/forms/fields/record-filter-field";
 import { RecordRangeFields } from "@/components/forms/fields/record-range-fields";
-import { BackDismissibleSheet } from "@/components/sheets/shared/back-dismissible-sheet";
+import {
+  BackDismissibleSheet,
+  BackDismissibleSheetContent,
+} from "@/components/sheets/shared/back-dismissible-sheet";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { FieldGroup } from "@/components/ui/field";
-import {
-  SheetContent,
-  SheetFooter,
-  SheetHeader,
-  SheetTitle,
-  SheetTrigger,
-} from "@/components/ui/sheet";
+import { SheetFooter, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { RECORD_DIMENSION_FILTERS } from "@/constants/record-filters";
 import { useIsMobile } from "@/hooks/use-mobile";
 import type { RecordFacetDefinition } from "@/types/record-filters";
@@ -94,7 +91,7 @@ export function RecordFiltersSheet({
             </Badge>
           ) : null}
         </SheetTrigger>
-        <SheetContent
+        <BackDismissibleSheetContent
           aria-describedby={undefined}
           className="erp-mobile-overlay erp-filter-sheet max-h-[90dvh] md:max-h-none"
           side={isMobile ? "bottom" : "right"}
@@ -158,7 +155,7 @@ export function RecordFiltersSheet({
               Apply
             </Button>
           </SheetFooter>
-        </SheetContent>
+        </BackDismissibleSheetContent>
       </BackDismissibleSheet>
     </div>
   );

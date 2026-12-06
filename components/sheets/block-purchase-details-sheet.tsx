@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { useRole } from "@/components/providers/role-provider";
 import { useSessionUserId } from "@/components/providers/session-user-provider";
 import { RecordStatusBadge } from "@/components/shared/record-status-badge";
+import { BackDismissibleSheetContent } from "@/components/sheets/shared/back-dismissible-sheet";
 import { DetailFooter } from "@/components/sheets/shared/detail-footer";
 import {
   DetailNotes,
@@ -15,7 +16,7 @@ import {
 } from "@/components/sheets/shared/detail-view";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
-import { SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useRecordDetailView } from "@/hooks/use-record-detail-view";
 import {
@@ -247,7 +248,7 @@ export function BlockPurchaseDetailsSheet({
   reference,
 }: BlockPurchaseDetailsSheetProps) {
   return (
-    <SheetContent className="erp-mobile-overlay erp-details-sheet">
+    <BackDismissibleSheetContent className="erp-mobile-overlay erp-details-sheet">
       <SheetHeader>
         <SheetTitle>{sectionConfig.blocks.singular} details</SheetTitle>
       </SheetHeader>
@@ -261,6 +262,6 @@ export function BlockPurchaseDetailsSheet({
           reference={reference}
         />
       </div>
-    </SheetContent>
+    </BackDismissibleSheetContent>
   );
 }

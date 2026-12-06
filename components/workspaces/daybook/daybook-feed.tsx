@@ -1,12 +1,12 @@
 "use client";
 
 import { type ReactNode, type RefObject, useCallback, useMemo } from "react";
-import { LoadingAction } from "@/components/shared/loading-action";
-import { Button } from "@/components/ui/button";
+import { RecordEmptyState } from "@/components/tables/shared/record-empty-state";
 import { Empty, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { Spinner } from "@/components/ui/spinner";
 import { DaybookDoneAction } from "@/components/workspaces/daybook/daybook-done-action";
 import { DaybookFeedToolbar } from "@/components/workspaces/daybook/daybook-feed-toolbar";
+import { DaybookLoadMore, DaybookRetry } from "@/components/workspaces/daybook/daybook-load-more";
 import { DaybookTimeline } from "@/components/workspaces/daybook/daybook-timeline";
 import { factoryDayKey } from "@/lib/daybook/factory-time";
 import { EMPTY_DAYBOOK_FEED_FILTERS, hasDaybookFeedFilters } from "@/lib/daybook/feed-filters";
@@ -84,16 +84,7 @@ export function DaybookFeed({
     [isAdmin, onMarkDone, pendingDoneIds]
   );
 
-  const retry = (
-    <div className="flex flex-col items-center gap-3">
-      <p className="text-destructive text-sm" role="alert">
-        Could not load entries.
-      </p>
-      <Button onClick={status.retry} size="sm" variant="outline">
-        Try again
-      </Button>
-    </div>
-  );
+  const retry = <DaybookRetry message="Could not load entries." onRetry={status.retry} />;
 
   let body: ReactNode;
   if (status.isPending) {
@@ -107,14 +98,11 @@ export function DaybookFeed({
       body = retry;
     } else if (hasFilters) {
       body = (
-        <Empty className="border bg-card">
-          <EmptyHeader>
-            <EmptyTitle>No entries match these filters.</EmptyTitle>
-          </EmptyHeader>
-          <Button onClick={clearFilters} size="sm" variant="outline">
-            Clear filters
-          </Button>
-        </Empty>
+        <RecordEmptyState
+          copy={{ title: "No entries yet" }}
+          hasRecords
+          onClearFilters={clearFilters}
+        />
       );
     } else {
       body = (
@@ -135,19 +123,15 @@ export function DaybookFeed({
           onOpenEntry={onOpenEntry}
           renderAction={renderAction}
         />
-        {status.isError ? retry : null}
-        {status.hasOlder ? (
-          <div className="flex justify-center">
-            <LoadingAction
-              loading={status.isFetchingOlder}
-              onClick={status.loadOlder}
-              size="sm"
-              variant="outline"
-            >
-              Load older
-            </LoadingAction>
-          </div>
-        ) : null}
+        <DaybookLoadMore
+          errorMessage="Could not load entries."
+          hasMore={status.hasOlder}
+          isError={status.isError}
+          isFetching={status.isFetchingOlder}
+          loadingLabel="Loading entries"
+          onLoadMore={status.loadOlder}
+          onRetry={status.retry}
+        />
       </>
     );
   }

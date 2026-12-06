@@ -44,16 +44,17 @@ export const DAYBOOK_FEED_PARAMS = {
 export const DAYBOOK_HISTORY_PARAMS = {
   author: "author",
   from: "from",
-  page: "page",
   search: "q",
   to: "to",
   type: "type",
 } as const;
+/** History's page number, which scrolling replaced. An old link's copy is ignored, and dropped on the next write. */
+export const DAYBOOK_HISTORY_RETIRED_PAGE_PARAM = "page";
 
 /** The integer the database uses for an entry's `version`, `content_revision` and page numbers. */
 export const DAYBOOK_INT_MAX = 2_147_483_647;
 
-/** The day book screen. A notification opens `DAYBOOK_PATH?entry=<id>`. */
+/** The day book screen. A notification opens `DAYBOOK_PATH?entry=<DBK-n>`; an older `entry=<id>` still opens. */
 export const DAYBOOK_PATH = "/daybook";
 /** The administrator's History page, reached from the day book screen. */
 export const DAYBOOK_HISTORY_PATH = "/daybook/history";

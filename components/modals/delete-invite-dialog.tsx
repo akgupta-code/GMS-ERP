@@ -1,15 +1,12 @@
 "use client";
 
 import { useCallback } from "react";
-import { Button } from "@/components/ui/button";
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+  BackDismissibleDialog,
+  BackDismissibleDialogContent,
+} from "@/components/modals/shared/back-dismissible-dialog";
+import { Button } from "@/components/ui/button";
+import { DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
 interface DeleteInviteDialogProps {
   error: string | null;
@@ -30,8 +27,8 @@ export function DeleteInviteDialog({
 }: DeleteInviteDialogProps) {
   const cancel = useCallback(() => onOpenChange(false), [onOpenChange]);
   return (
-    <Dialog onOpenChange={onOpenChange} open={open}>
-      <DialogContent className="erp-mobile-overlay">
+    <BackDismissibleDialog onOpenChange={onOpenChange} open={open} pending={pending}>
+      <BackDismissibleDialogContent className="erp-mobile-overlay">
         <DialogHeader>
           <DialogTitle>
             Delete this {role === "admin" ? "Admin" : "Employee"} invite link?
@@ -53,7 +50,7 @@ export function DeleteInviteDialog({
             Delete link
           </Button>
         </DialogFooter>
-      </DialogContent>
-    </Dialog>
+      </BackDismissibleDialogContent>
+    </BackDismissibleDialog>
   );
 }

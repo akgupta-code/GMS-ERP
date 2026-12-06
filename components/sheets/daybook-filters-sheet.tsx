@@ -3,17 +3,14 @@
 import type { Dialog } from "@base-ui/react/dialog";
 import { SlidersHorizontalIcon } from "lucide-react";
 import { type ReactNode, useCallback, useState } from "react";
-import { BackDismissibleSheet } from "@/components/sheets/shared/back-dismissible-sheet";
+import {
+  BackDismissibleSheet,
+  BackDismissibleSheetContent,
+} from "@/components/sheets/shared/back-dismissible-sheet";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { FieldGroup } from "@/components/ui/field";
-import {
-  SheetContent,
-  SheetFooter,
-  SheetHeader,
-  SheetTitle,
-  SheetTrigger,
-} from "@/components/ui/sheet";
+import { SheetFooter, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { pluralize } from "@/utils/pluralize";
 
@@ -81,7 +78,7 @@ export function DaybookFiltersSheet<T extends object>({
             </Badge>
           ) : null}
         </SheetTrigger>
-        <SheetContent
+        <BackDismissibleSheetContent
           aria-describedby={undefined}
           className="erp-mobile-overlay erp-filter-sheet max-h-[90dvh] md:max-h-none"
           side={isMobile ? "bottom" : "right"}
@@ -106,7 +103,7 @@ export function DaybookFiltersSheet<T extends object>({
               Apply
             </Button>
           </SheetFooter>
-        </SheetContent>
+        </BackDismissibleSheetContent>
       </BackDismissibleSheet>
     </div>
   );

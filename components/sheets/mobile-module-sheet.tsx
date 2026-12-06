@@ -2,10 +2,13 @@
 
 import { SearchIcon } from "lucide-react";
 import type { ChangeEvent, MouseEvent, RefObject } from "react";
-import { BackDismissibleSheet } from "@/components/sheets/shared/back-dismissible-sheet";
+import {
+  BackDismissibleSheet,
+  BackDismissibleSheetContent,
+} from "@/components/sheets/shared/back-dismissible-sheet";
 import { MobileModuleMenu } from "@/components/shell/mobile-module-menu";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
-import { SheetContent, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import type { WorkspaceSection } from "@/lib/shell/workspace";
 import type {
   ErpHomeItem,
@@ -43,7 +46,7 @@ export function MobileModuleSheet({
 }: MobileModuleSheetProps) {
   return (
     <BackDismissibleSheet onOpenChange={onOpenChange} open={open}>
-      <SheetContent
+      <BackDismissibleSheetContent
         className="erp-mobile-overlay erp-module-sheet"
         initialFocus={titleRef}
         side="bottom"
@@ -78,7 +81,7 @@ export function MobileModuleSheet({
             </InputGroupAddon>
           </InputGroup>
         </SheetFooter>
-      </SheetContent>
+      </BackDismissibleSheetContent>
     </BackDismissibleSheet>
   );
 }

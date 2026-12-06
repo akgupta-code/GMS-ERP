@@ -1,14 +1,12 @@
 "use client";
 
 import { useCallback } from "react";
-import { Button } from "@/components/ui/button";
 import {
-  Dialog,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+  BackDismissibleDialog,
+  BackDismissibleDialogContent,
+} from "@/components/modals/shared/back-dismissible-dialog";
+import { Button } from "@/components/ui/button";
+import { DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
 interface DaybookReopenDialogProps {
   /** The entry's code, such as `DBK-7`. */
@@ -29,8 +27,8 @@ export function DaybookReopenDialog({
 }: DaybookReopenDialogProps) {
   const cancel = useCallback(() => onOpenChange(false), [onOpenChange]);
   return (
-    <Dialog onOpenChange={onOpenChange} open={open}>
-      <DialogContent className="erp-mobile-overlay">
+    <BackDismissibleDialog onOpenChange={onOpenChange} open={open}>
+      <BackDismissibleDialogContent className="erp-mobile-overlay">
         <DialogHeader>
           <DialogTitle>Reopen {code}?</DialogTitle>
         </DialogHeader>
@@ -42,7 +40,7 @@ export function DaybookReopenDialog({
             Reopen
           </Button>
         </DialogFooter>
-      </DialogContent>
-    </Dialog>
+      </BackDismissibleDialogContent>
+    </BackDismissibleDialog>
   );
 }

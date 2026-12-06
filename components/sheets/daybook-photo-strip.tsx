@@ -6,11 +6,13 @@ import { DaybookPhotoDialog } from "@/components/modals/daybook-photo-dialog";
 import type { DaybookPhoto } from "@/types/daybook";
 
 interface DaybookPhotoStripProps {
+  /** A thumbnail whose link does not load (an expired or removed file): the page may read the photos again. */
+  onImageError?: () => void;
   photos: DaybookPhoto[];
 }
 
 /** Photo thumbnails. A tap shows the photo at full size; no photos renders nothing. */
-export function DaybookPhotoStrip({ photos }: DaybookPhotoStripProps) {
+export function DaybookPhotoStrip({ onImageError, photos }: DaybookPhotoStripProps) {
   const [viewing, setViewing] = useState<DaybookPhoto | null>(null);
 
   const viewPhoto = useCallback(
@@ -42,6 +44,7 @@ export function DaybookPhotoStrip({ photos }: DaybookPhotoStripProps) {
                 alt=""
                 className="size-full object-cover"
                 height={64}
+                onError={onImageError}
                 src={photo.url}
                 unoptimized
                 width={64}

@@ -1,15 +1,12 @@
 "use client";
 
 import { useCallback, useState } from "react";
-import { Button } from "@/components/ui/button";
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+  BackDismissibleDialog,
+  BackDismissibleDialogContent,
+} from "@/components/modals/shared/back-dismissible-dialog";
+import { Button } from "@/components/ui/button";
+import { DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { FieldError } from "@/components/ui/field";
 import { formatFactoryCode } from "@/lib/factory/factory-codes";
 
@@ -38,8 +35,8 @@ export function CancelSaleBookingDialog({
     }
   }, [onCancelBooking, onOpenChange]);
   return (
-    <Dialog onOpenChange={onOpenChange} open={open}>
-      <DialogContent className="erp-mobile-overlay">
+    <BackDismissibleDialog onOpenChange={onOpenChange} open={open}>
+      <BackDismissibleDialogContent className="erp-mobile-overlay">
         <DialogHeader>
           <DialogTitle>Cancel {formatFactoryCode(bookingId)}?</DialogTitle>
           <DialogDescription>
@@ -57,7 +54,7 @@ export function CancelSaleBookingDialog({
             Cancel booking
           </Button>
         </DialogFooter>
-      </DialogContent>
-    </Dialog>
+      </BackDismissibleDialogContent>
+    </BackDismissibleDialog>
   );
 }

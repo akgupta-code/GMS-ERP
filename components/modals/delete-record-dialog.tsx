@@ -1,15 +1,12 @@
 "use client";
 
 import { useCallback } from "react";
-import { Button } from "@/components/ui/button";
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+  BackDismissibleDialog,
+  BackDismissibleDialogContent,
+} from "@/components/modals/shared/back-dismissible-dialog";
+import { Button } from "@/components/ui/button";
+import { DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
 interface DeleteRecordDialogProps {
   /** The server's refusal, shown in place of the confirmation until the reader retries or cancels. */
@@ -32,8 +29,8 @@ export function DeleteRecordDialog({
 }: DeleteRecordDialogProps) {
   const cancel = useCallback(() => onOpenChange(false), [onOpenChange]);
   return (
-    <Dialog onOpenChange={onOpenChange} open={open}>
-      <DialogContent className="erp-mobile-overlay">
+    <BackDismissibleDialog onOpenChange={onOpenChange} open={open} pending={pending}>
+      <BackDismissibleDialogContent className="erp-mobile-overlay">
         <DialogHeader>
           <DialogTitle>Delete {reference}?</DialogTitle>
           <DialogDescription>This cannot be undone.</DialogDescription>
@@ -51,7 +48,7 @@ export function DeleteRecordDialog({
             Delete record
           </Button>
         </DialogFooter>
-      </DialogContent>
-    </Dialog>
+      </BackDismissibleDialogContent>
+    </BackDismissibleDialog>
   );
 }

@@ -6,15 +6,18 @@ import { ContractorMasterForm } from "@/components/forms/master/contractor-maste
 import { MasterForm } from "@/components/forms/master/master-form";
 import { useContractorData } from "@/components/providers/contractor-data-provider";
 import { useRole } from "@/components/providers/role-provider";
-import { BackDismissibleSheet } from "@/components/sheets/shared/back-dismissible-sheet";
-import { SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import {
+  BackDismissibleSheet,
+  BackDismissibleSheetContent,
+} from "@/components/sheets/shared/back-dismissible-sheet";
+import { SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { toast } from "@/components/ui/toast";
 import { type MasterCategory, type MasterRecord, masterConfig } from "@/lib/masters/master-data";
 
 interface MasterRecordSheetProps {
   allowDependencyCreation?: boolean;
   category: MasterCategory;
-  finalFocus?: ComponentProps<typeof SheetContent>["finalFocus"];
+  finalFocus?: ComponentProps<typeof BackDismissibleSheetContent>["finalFocus"];
   fixedLabels?: Record<string, string>;
   fixedValues?: Record<string, string>;
   onOpenChange: (open: boolean) => void;
@@ -105,7 +108,10 @@ export function MasterRecordSheet({
     );
   return (
     <BackDismissibleSheet onOpenChange={changeOpen} open={open && role === "admin"}>
-      <SheetContent className="erp-mobile-overlay erp-details-sheet" finalFocus={finalFocus}>
+      <BackDismissibleSheetContent
+        className="erp-mobile-overlay erp-details-sheet"
+        finalFocus={finalFocus}
+      >
         <SheetHeader>
           <SheetTitle>
             {record ? "Edit" : "Add"} {config.singular}
@@ -113,7 +119,7 @@ export function MasterRecordSheet({
           {category !== "customers" && <SheetDescription>{config.description}</SheetDescription>}
         </SheetHeader>
         {open && role === "admin" ? editor : null}
-      </SheetContent>
+      </BackDismissibleSheetContent>
       {dependency ? (
         <MasterRecordSheet
           allowDependencyCreation={false}

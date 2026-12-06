@@ -36,6 +36,7 @@ export function BookingsWorkspace({ picker = false }: BookingsWorkspaceProps) {
       overlays={
         <>
           <SaleBookingCustomerDialog
+            backDismissible={false}
             customers={workspace.customerRecords}
             onContinue={workspace.continueBooking}
             onOpenChange={workspace.closeCustomer}

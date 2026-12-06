@@ -1,3 +1,4 @@
+import { HOME_PATH, TRACE_PATH } from "@/constants/erp-navigation";
 import type { MembershipRole } from "@/types/membership";
 
 /** The session facts the workspace gate decides on; the same shape the token and the database answer in. */
@@ -29,6 +30,21 @@ export function workspaceRedirect(state: WorkspaceSessionState | null): string |
   if (!state) return "/login";
   if (!state.requiresMfa || state.aal2) return null;
   return state.role === "admin" && !state.hasTotp ? "/settings/security" : "/login";
+}
+
+/** The pages only an administrator may open. */
+const ADMIN_ONLY_PAGES = [TRACE_PATH] as const;
+
+/** Where a member who is not an administrator is sent from an administrator-only page, or null when the page may render. The API reads refuse the same way; this keeps the page itself shut. */
+export function adminPageRedirect(
+  pathname: string,
+  state: WorkspaceSessionState | null
+): string | null {
+  if (!state || state.role === "admin") return null;
+  const adminOnly = ADMIN_ONLY_PAGES.some(
+    (path) => pathname === path || pathname.startsWith(`${path}/`)
+  );
+  return adminOnly ? HOME_PATH : null;
 }
 
 /**

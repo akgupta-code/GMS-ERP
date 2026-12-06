@@ -3,6 +3,7 @@ import {
   DAYBOOK_ALL_FILTER,
   DAYBOOK_FEED_PARAMS,
   DAYBOOK_HISTORY_PARAMS,
+  DAYBOOK_HISTORY_RETIRED_PAGE_PARAM,
 } from "@/constants/daybook";
 import {
   daybookAttentionSchema,
@@ -15,12 +16,11 @@ import type { DaybookAttention, DaybookFeedFilters } from "@/types/daybook";
 const FEED = daybookFeedQuerySchema.shape;
 const HISTORY = daybookHistoryQuerySchema.shape;
 
-/** History's search, filters and page. An unset choice holds `all` or an empty string. */
+/** History's search and filters. An unset choice holds `all` or an empty string. */
 export interface DaybookHistoryUrlState {
   authorId: string;
   /** The entry-date range, `YYYY-MM-DD` or empty. */
   from: string;
-  page: number;
   search: string;
   to: string;
   typeKey: string;
@@ -93,27 +93,26 @@ export function writeDaybookFeedParams(
   return next;
 }
 
-/** History's search, filters and page from the URL. Invalid values fall back to the defaults. */
+/** History's search and filters from the URL. Invalid values fall back to the defaults. */
 export function parseDaybookHistoryParams(params: URLSearchParams): DaybookHistoryUrlState {
-  const page = HISTORY.page.safeParse(params.get(DAYBOOK_HISTORY_PARAMS.page));
   return {
     authorId:
       readParam(HISTORY.author, params.get(DAYBOOK_HISTORY_PARAMS.author)) ?? DAYBOOK_ALL_FILTER,
     from: readParam(HISTORY.from, params.get(DAYBOOK_HISTORY_PARAMS.from)) ?? "",
-    page: page.success ? page.data : 1,
     search: readParam(HISTORY.q, params.get(DAYBOOK_HISTORY_PARAMS.search)) ?? "",
     to: readParam(HISTORY.to, params.get(DAYBOOK_HISTORY_PARAMS.to)) ?? "",
     typeKey: readParam(HISTORY.type, params.get(DAYBOOK_HISTORY_PARAMS.type)) ?? DAYBOOK_ALL_FILTER,
   };
 }
 
-/** `base` with History's keys replaced by `value`; the page is omitted on the first page. */
+/** `base` with History's keys replaced by `value`, and any retired page key dropped. */
 export function writeDaybookHistoryParams(
   base: URLSearchParams,
   value: DaybookHistoryUrlState
 ): URLSearchParams {
   const next = new URLSearchParams(base);
   deleteParams(next, DAYBOOK_HISTORY_PARAMS);
+  next.delete(DAYBOOK_HISTORY_RETIRED_PAGE_PARAM);
   setParam(next, DAYBOOK_HISTORY_PARAMS.search, HISTORY.q, value.search);
   if (value.typeKey !== DAYBOOK_ALL_FILTER) {
     setParam(next, DAYBOOK_HISTORY_PARAMS.type, HISTORY.type, value.typeKey);
@@ -123,6 +122,5 @@ export function writeDaybookHistoryParams(
   }
   setParam(next, DAYBOOK_HISTORY_PARAMS.from, HISTORY.from, value.from);
   setParam(next, DAYBOOK_HISTORY_PARAMS.to, HISTORY.to, value.to);
-  if (value.page > 1) next.set(DAYBOOK_HISTORY_PARAMS.page, String(value.page));
   return next;
 }

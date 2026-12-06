@@ -17,8 +17,7 @@ import type { DaybookHistoryPage, DaybookHistoryRow } from "@/types/daybook";
 const ROUTE = "/api/daybook/history";
 
 /**
- * Done entries, newest done first, for administrators only. The date filter is the entry's date, the
- * factory day it is for. `total` is the filtered total, read off the page's first row.
+ * Done entries, newest entry date first, then newest creation time, then newest id, for administrators only. The date filter is the entry's date, the factory day it is for. `total` is the filtered total, read off the page's first row.
  */
 export async function GET(request: Request) {
   if (!hasSameOriginRead(request)) {

@@ -35,7 +35,7 @@ export function buildDaybookNotification(
     kind: DAYBOOK_NOTIFICATION_KIND,
     tag: `daybook:${input.entryCode}`,
     title: DAYBOOK_NOTIFICATION_TITLE,
-    url: `${DAYBOOK_PATH}?entry=${encodeURIComponent(input.entryId)}`,
+    url: `${DAYBOOK_PATH}?entry=${encodeURIComponent(input.entryCode)}`,
   };
 }
 

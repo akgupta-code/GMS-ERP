@@ -14,6 +14,7 @@ export type DaybookRpcAction =
   | "filterOptions"
   | "formContext"
   | "history"
+  | "lookup"
   | "note"
   | "reopen"
   | "update"
@@ -30,6 +31,7 @@ const unavailableMessages: Record<DaybookRpcAction, string> = {
   filterOptions: "Filters could not be loaded.",
   formContext: "Entry types could not be loaded.",
   history: "Day book history could not be loaded.",
+  lookup: "The entry could not be found.",
   note: "The accounting note could not be saved.",
   reopen: "The entry could not be reopened.",
   update: "The entry could not be saved.",

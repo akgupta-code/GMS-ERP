@@ -1,5 +1,6 @@
 "use client";
 
+import { useQueryClient } from "@tanstack/react-query";
 import {
   ArrowLeftIcon,
   ArrowRightIcon,
@@ -9,17 +10,14 @@ import {
   RotateCcwIcon,
   Trash2Icon,
 } from "lucide-react";
-import { type ReactNode, useCallback, useEffect, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useMemo, useState } from "react";
 import { type DaybookEditableEntry, DaybookEntryForm } from "@/components/forms/daybook-entry-form";
-import { DaybookNoteForm } from "@/components/forms/daybook-note-form";
+import { DaybookNoteForm, type DaybookNoteSaved } from "@/components/forms/daybook-note-form";
 import { DeleteRecordDialog } from "@/components/modals/delete-record-dialog";
 import { useRole } from "@/components/providers/role-provider";
 import { useSessionUserId } from "@/components/providers/session-user-provider";
 import { DaybookChanges } from "@/components/sheets/daybook-changes";
-import {
-  DaybookEntryContent,
-  type DaybookEntryHeader,
-} from "@/components/sheets/daybook-entry-content";
+import { DaybookEntryContent } from "@/components/sheets/daybook-entry-content";
 import type { DaybookEntryNavigation } from "@/components/sheets/daybook-entry-sheet";
 import { Button } from "@/components/ui/button";
 import {
@@ -38,8 +36,19 @@ import {
 } from "@/hooks/use-daybook-entry-actions";
 import { useDaybookOpenReview } from "@/hooks/use-daybook-open-review";
 import { type DaybookChange, describeChanges } from "@/lib/daybook/changes";
+import {
+  type DaybookSheetEntry,
+  sheetEntryFromDetail,
+  sheetEntryFromRow,
+} from "@/lib/daybook/sheet-entry";
+import { patchDaybookRowsFromDetail } from "@/queries/daybook/list-rows";
 import { useDaybookEntry } from "@/queries/daybook/use-daybook-entry";
-import type { DaybookEntry, DaybookEntryDetail, DaybookHistoryRow } from "@/types/daybook";
+import type {
+  DaybookEntry,
+  DaybookEntryDetail,
+  DaybookHistoryRow,
+  DaybookRevision,
+} from "@/types/daybook";
 
 const REMOVED_MESSAGE = "This entry was removed.";
 
@@ -85,25 +94,25 @@ function changesSinceView(entry: DaybookEntryDetail): DaybookChange[] {
   return snapshot ? describeChanges(snapshot, entry) : [];
 }
 
-function editableEntry(detail: DaybookEntryDetail): DaybookEditableEntry {
-  return {
-    description: detail.description,
-    id: detail.id,
-    particulars: detail.particulars,
-    photos: detail.photos,
-    typeKey: detail.typeKey,
-    version: detail.version,
-  };
+/** A note this sheet saved, tagged with its entry so it cannot reach another entry the sheet moves to. */
+interface SavedNote extends DaybookNoteSaved {
+  entryId: string;
 }
 
-/** A History row carries the Done time; a feed row is pending and carries none. */
-function isHistoryRow(row: DaybookEntry | DaybookHistoryRow): row is DaybookHistoryRow {
-  return "doneAt" in row;
+function editableEntry(entry: DaybookSheetEntry): DaybookEditableEntry {
+  return {
+    description: entry.description,
+    id: entry.id,
+    particulars: entry.particulars,
+    photos: entry.photos,
+    typeKey: entry.typeKey,
+    version: entry.version,
+  };
 }
 
 interface DaybookEntryFooterProps {
   actions: DaybookEntryActions;
-  detail: DaybookEntryDetail;
+  entry: DaybookSheetEntry;
   isAdmin: boolean;
   /** Unsaved note text: moving to another entry would discard it, so the steps wait. */
   locked: boolean;
@@ -163,23 +172,23 @@ function DaybookEntryMenu({ canDelete, canEdit, code, onDelete, onEdit }: Dayboo
  * The actions that apply to this entry for this role; the server still enforces each one. The primary
  * action sits beside a More actions menu that holds Edit and Delete. On a phone the list steps come
  * first, as square arrow buttons on the same row. From the desktop breakpoint the steps live in the
- * sheet's header instead.
+ * sheet's header instead. The footer is drawn from the entry the sheet holds, so it shows on first paint.
  */
 function DaybookEntryFooter({
   actions,
-  detail,
+  entry,
   isAdmin,
   locked,
   navigation,
   nextAfterDone,
   onEdit,
 }: DaybookEntryFooterProps) {
-  const canEdit = detail.status === "pending" && detail.isOwn;
-  const canDone = isAdmin && detail.status === "pending";
-  const canReopen = isAdmin && detail.status === "done";
+  const canEdit = entry.status === "pending" && entry.isOwn;
+  const canDone = isAdmin && entry.status === "pending";
+  const canReopen = isAdmin && entry.status === "done";
   // A pending entry: only its author. A done entry: any administrator.
   const canDelete =
-    (detail.status === "pending" && detail.isOwn) || (detail.status === "done" && isAdmin);
+    (entry.status === "pending" && entry.isOwn) || (entry.status === "done" && isAdmin);
   return (
     <>
       {/* The row's classes come from the shared action-row rules: the phone's 44px menu trigger and
@@ -233,7 +242,7 @@ function DaybookEntryFooter({
             <DaybookEntryMenu
               canDelete={canDelete}
               canEdit={canEdit}
-              code={detail.code}
+              code={entry.code}
               onDelete={actions.openDelete}
               onEdit={onEdit}
             />
@@ -246,7 +255,7 @@ function DaybookEntryFooter({
         onOpenChange={actions.onDeleteOpenChange}
         open={actions.deleting}
         pending={actions.deletePending}
-        reference={detail.code}
+        reference={entry.code}
       />
     </>
   );
@@ -254,28 +263,29 @@ function DaybookEntryFooter({
 
 interface DaybookEntryViewProps {
   actions: DaybookEntryActions;
-  /** The full entry, or `undefined` while the detail read is pending. */
-  detail: DaybookEntryDetail | undefined;
-  doneAt: string | null;
+  /** The detail read this sheet waits for is still pending: the change warning is on its way. */
+  detailPending: boolean;
+  /** The earlier version, once read: `undefined` while it loads. */
+  earlier: DaybookRevision | null | undefined;
   earlierOpen: boolean;
-  /** The entry as the clicked row showed it, or the detail. */
-  entry: DaybookEntryHeader;
+  entry: DaybookSheetEntry;
   isAdmin: boolean;
   locked: boolean;
   navigation?: DaybookEntryNavigation;
   nextAfterDone: boolean;
   onEdit: () => void;
   onNoteDirtyChange?: (dirty: boolean) => void;
+  onNoteSaved: (saved: DaybookNoteSaved) => void;
+  onPhotoError: () => void;
   onToggleEarlier: () => void;
-  status: "done" | "pending";
   /** The entry whose change the warning reports: the content at open, or the refused Done's read. */
   warning: DaybookEntryDetail | null;
 }
 
 function DaybookEntryView({
   actions,
-  detail,
-  doneAt,
+  detailPending,
+  earlier,
   earlierOpen,
   entry,
   isAdmin,
@@ -284,30 +294,31 @@ function DaybookEntryView({
   nextAfterDone,
   onEdit,
   onNoteDirtyChange,
+  onNoteSaved,
+  onPhotoError,
   onToggleEarlier,
-  status,
   warning,
 }: DaybookEntryViewProps) {
   return (
     <div className="erp-record-details flex flex-col gap-6">
       <div className="erp-record-details-body flex flex-col gap-6">
         <DaybookEntryContent
-          detail={detail}
-          doneAt={doneAt}
+          earlier={earlier}
+          earlierAvailable={entry.editedAt !== null || entry.contentRevision > 1}
           earlierOpen={earlierOpen}
           entry={entry}
           isAdmin={isAdmin}
+          onPhotoError={onPhotoError}
           onToggleEarlier={onToggleEarlier}
-          status={status}
         />
         {warning ? (
           <DaybookChanges
             changes={changesSinceView(warning)}
-            currentPhotos={warning.photos}
-            earlierPhotos={warning.lastView?.snapshot?.photos ?? []}
+            current={warning}
+            earlier={warning.lastView?.snapshot ?? null}
           />
         ) : null}
-        {warning === null && detail === undefined && entry.changedSinceView === true ? (
+        {warning === null && detailPending && entry.changedSinceView === true && isAdmin ? (
           <Skeleton className="h-16 w-full" />
         ) : null}
         {isAdmin ? (
@@ -317,6 +328,7 @@ function DaybookEntryView({
             initialNote={entry.accountingNote ?? ""}
             key={entry.id}
             onDirtyChange={onNoteDirtyChange}
+            onSaved={onNoteSaved}
             version={entry.version}
           />
         ) : null}
@@ -326,17 +338,15 @@ function DaybookEntryView({
           </p>
         ) : null}
       </div>
-      {detail ? (
-        <DaybookEntryFooter
-          actions={actions}
-          detail={detail}
-          isAdmin={isAdmin}
-          locked={locked}
-          navigation={navigation}
-          nextAfterDone={nextAfterDone}
-          onEdit={onEdit}
-        />
-      ) : null}
+      <DaybookEntryFooter
+        actions={actions}
+        entry={entry}
+        isAdmin={isAdmin}
+        locked={locked}
+        navigation={navigation}
+        nextAfterDone={nextAfterDone}
+        onEdit={onEdit}
+      />
     </div>
   );
 }
@@ -360,16 +370,19 @@ interface DaybookEntryDetailsProps {
   onNoteDirtyChange?: (dirty: boolean) => void;
   /** Reported once when the read says the entry is gone or not visible to this member. */
   onUnavailable?: () => void;
-  /** The row the sheet opened from. It paints the card while the detail read is pending. */
+  /** The list row the sheet opened from. The sheet shows it at once; a deep link has none. */
   preview?: DaybookEntry | DaybookHistoryRow;
   /** The entry after this one in its list, read before a Done removes this one. */
   successorOf?: () => Promise<DaybookEntry | null>;
+  /** The reference names no entry this member can see: shown as removed, with no read. */
+  unavailable?: boolean;
 }
 
 /**
- * One entry in full. Each open reads the entry again, so the change warning and the recorded view
- * reflect the entry as it stands now. A row the sheet opened from paints at once; the detail fills
- * what the row cannot supply.
+ * One entry in full. The sheet renders from the list row it opened from, so nothing waits on a read.
+ * The detail is read only where the row cannot supply what is needed: a deep link, a changed entry (its
+ * earlier content for the warning), the earlier version when it is asked for, a write the server refused
+ * for a stale version or a change, or photo links that no longer load.
  */
 export function DaybookEntryDetails({
   editing,
@@ -384,36 +397,75 @@ export function DaybookEntryDetails({
   onUnavailable,
   preview,
   successorOf,
+  unavailable = false,
 }: DaybookEntryDetailsProps) {
   const userId = useSessionUserId();
+  const queryClient = useQueryClient();
   const { role } = useRole();
   const isAdmin = role === "admin";
-  const detailQuery = useDaybookEntry(userId, entryId);
+  const [wantDetail, setWantDetail] = useState(false);
+  const [earlierOpen, setEarlierOpen] = useState(false);
+  const [savedNote, setSavedNote] = useState<SavedNote | null>(null);
+  const [savedNoteFor, setSavedNoteFor] = useState(entryId);
+  if (savedNoteFor !== entryId) {
+    setSavedNoteFor(entryId);
+    setSavedNote(null);
+  }
+  const row = useMemo(() => (preview ? sheetEntryFromRow(preview) : undefined), [preview]);
+  const needsDetail =
+    !unavailable &&
+    (row === undefined || (isAdmin && row.changedSinceView === true) || earlierOpen || wantDetail);
+  const detailQuery = useDaybookEntry(userId, needsDetail ? entryId : undefined, isAdmin);
   const { data: detail, error, isError, refetch } = detailQuery;
+  const fromDetail = useMemo(
+    () => (detail ? sheetEntryFromDetail(detail, isAdmin) : undefined),
+    [detail, isAdmin]
+  );
+  const current = fromDetail ?? row;
+  // The note save moved the version on without a re-read: the sheet shows that version and note until
+  // a read or row carries a version at least as new.
+  const entry = useMemo(() => {
+    if (current === undefined || savedNote === null || savedNote.entryId !== entryId)
+      return current;
+    if (savedNote.version <= current.version) return current;
+    return { ...current, accountingNote: savedNote.note, version: savedNote.version };
+  }, [current, entryId, savedNote]);
+  const noteSaved = useCallback(
+    (saved: DaybookNoteSaved) => setSavedNote({ entryId, ...saved }),
+    [entryId]
+  );
+  const askForDetail = useCallback(() => setWantDetail(true), []);
   const changedAtOpen = useDaybookOpenReview({
     detail,
-    fetchedThisOpen: detailQuery.isFetchedAfterMount,
+    detailFresh: detailQuery.isFetchedAfterMount,
+    entry: row,
+    entryId,
     isAdmin,
-    refetch,
+    onRevisionAhead: askForDetail,
     userId,
   });
   const actions = useDaybookEntryActions({
-    detail,
+    entry,
     entryId,
     onClosed,
     onDoneNext,
+    onStale: askForDetail,
     successorOf,
   });
-  const [earlierOpen, setEarlierOpen] = useState(false);
   const startEdit = useCallback(() => onEditingChange(true), [onEditingChange]);
   const stopEdit = useCallback(() => onEditingChange(false), [onEditingChange]);
   const toggleEarlier = useCallback(() => setEarlierOpen((open) => !open), []);
-  const removed = isRemovedError(error);
+  const removed = unavailable || isRemovedError(error);
   useEffect(() => {
     if (removed) onUnavailable?.();
   }, [onUnavailable, removed]);
+  // The detail is newer than the row: the cached rows take its content, so the list and the sheet agree.
+  useEffect(() => {
+    if (detail && preview && detail.contentRevision !== preview.contentRevision) {
+      patchDaybookRowsFromDetail(queryClient, userId, detail);
+    }
+  }, [detail, preview, queryClient, userId]);
 
-  const entry = detail ?? preview;
   if (removed) {
     return (
       <StateBody>
@@ -425,22 +477,15 @@ export function DaybookEntryDetails({
   if (entry === undefined) {
     return <StateBody>{isError ? <LoadFailed onRetry={refetch} /> : <DetailSkeleton />}</StateBody>;
   }
-  if (editing && detail !== undefined) {
-    return (
-      <StateBody>
-        <DaybookEntryForm entry={editableEntry(detail)} onCancel={stopEdit} onSaved={stopEdit} />
-      </StateBody>
-    );
+  if (editing) {
+    return <DaybookEntryForm entry={editableEntry(entry)} onCancel={stopEdit} onSaved={stopEdit} />;
   }
-  const historyDoneAt = preview !== undefined && isHistoryRow(preview) ? preview.doneAt : null;
-  const doneAt = detail ? detail.doneAt : historyDoneAt;
-  const status = detail?.status ?? (historyDoneAt === null ? "pending" : "done");
   const warning = actions.doneBlocked ? (detail ?? null) : changedAtOpen;
   return (
     <DaybookEntryView
       actions={actions}
-      detail={detail}
-      doneAt={doneAt}
+      detailPending={detail === undefined}
+      earlier={detail ? detail.previousRevision : undefined}
       earlierOpen={earlierOpen}
       entry={entry}
       isAdmin={isAdmin}
@@ -449,8 +494,9 @@ export function DaybookEntryDetails({
       nextAfterDone={nextAfterDone}
       onEdit={startEdit}
       onNoteDirtyChange={onNoteDirtyChange}
+      onNoteSaved={noteSaved}
+      onPhotoError={askForDetail}
       onToggleEarlier={toggleEarlier}
-      status={status}
       warning={warning}
     />
   );

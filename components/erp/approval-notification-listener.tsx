@@ -67,6 +67,7 @@ export function ApprovalNotificationListener() {
         for (const queryKey of [
           daybookKeys.feed(userId),
           daybookKeys.history(userId),
+          daybookKeys.historyTotal(userId),
           daybookKeys.details(userId),
           daybookKeys.attentionCounts(userId),
           daybookKeys.filterOptions(userId),

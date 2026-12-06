@@ -1,15 +1,12 @@
 "use client";
 
 import { useCallback } from "react";
-import { Button } from "@/components/ui/button";
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+  BackDismissibleDialog,
+  BackDismissibleDialogContent,
+} from "@/components/modals/shared/back-dismissible-dialog";
+import { Button } from "@/components/ui/button";
+import { DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import type { ContractorPayment } from "@/types/contractor";
 
 interface ContractorManagerDialogProps {
@@ -30,8 +27,8 @@ export function ContractorManagerDialog({
     [onCancelDeletePayment]
   );
   return (
-    <Dialog onOpenChange={closePaymentDelete} open={deletingPayment !== null}>
-      <DialogContent className="erp-mobile-overlay">
+    <BackDismissibleDialog onOpenChange={closePaymentDelete} open={deletingPayment !== null}>
+      <BackDismissibleDialogContent className="erp-mobile-overlay">
         <DialogHeader>
           <DialogTitle>Delete this payment?</DialogTitle>
           <DialogDescription>
@@ -46,7 +43,7 @@ export function ContractorManagerDialog({
             Delete payment
           </Button>
         </DialogFooter>
-      </DialogContent>
-    </Dialog>
+      </BackDismissibleDialogContent>
+    </BackDismissibleDialog>
   );
 }

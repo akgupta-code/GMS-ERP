@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import type { DaybookEntry } from "@/types/daybook";
 
-/** Where a list can fetch more rows. A feed appends a page; History moves to the next page. */
+/** Where a list can fetch more rows. The feed and History append the next chunk as the list scrolls. */
 export interface DaybookListPager {
   hasNext: boolean;
   hasPrevious: boolean;

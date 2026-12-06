@@ -14,6 +14,7 @@ import {
   DaybookEntrySheet,
 } from "@/components/sheets/daybook-entry-sheet";
 import { WorkspaceContent } from "@/components/shell/workspace-content";
+import { RecordEmptyState } from "@/components/tables/shared/record-empty-state";
 import { Button } from "@/components/ui/button";
 import { Empty, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { FieldError } from "@/components/ui/field";
@@ -23,11 +24,14 @@ import {
   type DaybookHistoryFilters,
   DaybookHistoryToolbar,
 } from "@/components/workspaces/daybook/daybook-history-toolbar";
+import { DaybookLoadMore } from "@/components/workspaces/daybook/daybook-load-more";
 import { DaybookTimeline } from "@/components/workspaces/daybook/daybook-timeline";
-import { DAYBOOK_HISTORY_DEFAULT_PAGE_SIZE, DAYBOOK_PATH } from "@/constants/daybook";
+import { DAYBOOK_PATH } from "@/constants/daybook";
 import { rowAfter, useDaybookEntryStepper } from "@/hooks/use-daybook-entry-stepper";
 import {
   clearDaybookEntryUrl,
+  type DaybookEntryTarget,
+  knownDaybookEntryCode,
   useDaybookEntryParam,
   withDaybookEntry,
 } from "@/hooks/use-daybook-entry-url";
@@ -35,20 +39,27 @@ import { useDaybookHistoryFilters } from "@/hooks/use-daybook-filter-params";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { replacePageUrl } from "@/hooks/use-mobile-back-navigation";
 import { useWriteFailure } from "@/hooks/use-write-failure";
+import type { DaybookEntryReference } from "@/lib/daybook/entry-reference";
 import { formatFactoryDateTime } from "@/lib/daybook/factory-time";
 import { groupRowsByDay } from "@/lib/daybook/group-entries";
 import { unknownSaveOutcome } from "@/lib/daybook/save-error";
 import { useClearDaybookHistory } from "@/queries/daybook/use-clear-daybook-history";
 import { useDaybookFilterOptions } from "@/queries/daybook/use-daybook-filter-options";
 import { useDaybookFormContext } from "@/queries/daybook/use-daybook-form-context";
-import { useDaybookHistory } from "@/queries/daybook/use-daybook-history";
+import { useDaybookHistoryFeed } from "@/queries/daybook/use-daybook-history-feed";
+import { useDaybookHistoryTotal } from "@/queries/daybook/use-daybook-history-total";
 import type { DaybookEntry, DaybookHistoryRow } from "@/types/daybook";
 
 const ALL_TYPES = "all";
 const ALL_AUTHORS = "all";
+const NO_OP = () => undefined;
 
 interface OpenEntry {
+  /** The `DBK-n` code, or `null` for an id-only address the page does not know the code of. */
+  code: string | null;
   id: string;
+  /** The reference names no entry this member can see: the sheet shows that it was removed. */
+  missing?: boolean;
   /** The History row the entry was opened from. A notification's or a reload's link has none. */
   preview?: DaybookEntry;
   session: number;
@@ -75,39 +86,6 @@ export function DaybookHistoryWorkspace() {
   );
 }
 
-interface DaybookHistoryPagerProps {
-  onNext: () => void;
-  onPrevious: () => void;
-  page: number;
-  pageCount: number;
-  /** Shown only once a page has loaded and it holds at least one result. */
-  show: boolean;
-}
-
-/** Previous, the page number and Next. Absent when the filters match nothing. */
-function DaybookHistoryPager({
-  onNext,
-  onPrevious,
-  page,
-  pageCount,
-  show,
-}: DaybookHistoryPagerProps) {
-  if (!show) return null;
-  return (
-    <div className="flex items-center justify-center gap-3">
-      <Button disabled={page <= 1} onClick={onPrevious} size="sm" variant="outline">
-        Previous
-      </Button>
-      <span className="text-muted-foreground text-xs tabular-nums">
-        Page {page} of {pageCount}
-      </span>
-      <Button disabled={page >= pageCount} onClick={onNext} size="sm" variant="outline">
-        Next
-      </Button>
-    </div>
-  );
-}
-
 /** Whether any History filter is set, so an empty page reads as no match rather than no history. */
 function hasHistoryFilters(values: DaybookHistoryFilters): boolean {
   return (
@@ -119,32 +97,19 @@ function hasHistoryFilters(values: DaybookHistoryFilters): boolean {
   );
 }
 
-interface DaybookClearHistoryControlProps {
-  /** Runs once History is cleared. */
-  onCleared: () => void;
-}
-
 /**
  * Clear history: the header button, disabled while no done entry exists, and its confirmation. Clearing
  * deletes every done entry and its photos now; pending entries are kept.
  */
-function DaybookClearHistoryControl({ onCleared }: DaybookClearHistoryControlProps) {
+function DaybookClearHistoryControl() {
   const userId = useSessionUserId();
   const writeFailure = useWriteFailure();
   const clearHistory = useClearDaybookHistory(userId);
   const [open, setOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // Whether any done entry exists is read from History without a filter.
-  const allDone = useDaybookHistory(userId, {
-    authorId: null,
-    from: null,
-    page: 1,
-    pageSize: 1,
-    search: "",
-    to: null,
-    typeKey: null,
-  });
-  const anyDone = (allDone.data?.total ?? 0) > 0;
+  const { data: doneTotal = 0 } = useDaybookHistoryTotal(userId);
+  const anyDone = doneTotal > 0;
 
   const openDialog = useCallback(() => {
     setError(null);
@@ -159,12 +124,11 @@ function DaybookClearHistoryControl({ onCleared }: DaybookClearHistoryControlPro
     try {
       await clearHistory.mutateAsync();
       setOpen(false);
-      onCleared();
     } catch (cause) {
       const failure = await writeFailure(cause, unknownSaveOutcome, "daybookClearHistory");
       setError(failure.message);
     }
-  }, [clearHistory, onCleared, writeFailure]);
+  }, [clearHistory, writeFailure]);
 
   return (
     <>
@@ -192,59 +156,82 @@ function DaybookHistoryContent() {
   const userId = useSessionUserId();
   const types = useDaybookFormContext(userId);
   const { pendingEntryId, requestReopen } = useDaybookReopenConfirm();
-  // The search, filters and page live in the URL, so a refresh or a shared link keeps them.
+  // The search and filters live in the URL, so a refresh or a shared link keeps them.
   const [urlFilters, setUrlFilters] = useDaybookHistoryFilters();
-  const { authorId, from, page, search, to, typeKey } = urlFilters;
+  const { authorId, from, search, to, typeKey } = urlFilters;
   const [entry, setEntry] = useState<OpenEntry | null>(null);
   const [entryOpen, setEntryOpen] = useState(false);
   const isMobile = useIsMobile();
   const trimmedSearch = search.trim();
   const filterOptions = useDaybookFilterOptions(userId);
-  const history = useDaybookHistory(userId, {
+  const history = useDaybookHistoryFeed(userId, {
     authorId: authorId === ALL_AUTHORS ? null : authorId,
     from: from || null,
-    page,
-    pageSize: DAYBOOK_HISTORY_DEFAULT_PAGE_SIZE,
     search: trimmedSearch,
     to: to || null,
     typeKey: typeKey === ALL_TYPES ? null : typeKey,
   });
-  const { isPlaceholderData, isSuccess, refetch } = history;
-  const rows = history.data?.rows ?? [];
-  const total = history.data?.total ?? 0;
-  const pageCount = Math.max(1, page, Math.ceil(total / DAYBOOK_HISTORY_DEFAULT_PAGE_SIZE));
+  const { fetchNextPage, hasNextPage, isError, isFetchingNextPage, isPending, refetch } = history;
+  const rows = useMemo(
+    () => history.data?.pages.flatMap((page) => page.rows) ?? [],
+    [history.data]
+  );
   const filtered = hasHistoryFilters({ authorId, from, search: trimmedSearch, to, typeKey });
-
-  // A page past the end (a hand-edited link, or the last entry on it reopened) has no rows and no
-  // pager, so History returns to the first page.
-  useEffect(() => {
-    if (page > 1 && isSuccess && !isPlaceholderData && rows.length === 0) {
-      setUrlFilters((current) => (current.page > 1 ? { ...current, page: 1 } : current));
-    }
-  }, [isPlaceholderData, isSuccess, page, rows.length, setUrlFilters]);
+  const loadMore = useCallback(() => {
+    fetchNextPage().catch(NO_OP);
+  }, [fetchNextPage]);
 
   // A phone's open sheet pushes its history entry under this address, so the page's own address is
   // left alone there; a desktop has no sheet history and carries the parameter in the page address.
+  // The address names the entry by its `DBK-n` code, or by its id while the page does not know the code.
   const showEntry = useCallback(
-    (id: string, preview?: DaybookEntry) => {
-      const url = withDaybookEntry(window.location.href, id);
+    (id: string, preview?: DaybookEntry, code?: string | null) => {
+      const knownCode = knownDaybookEntryCode(id, rows, preview?.code ?? code);
+      const url = withDaybookEntry(window.location.href, knownCode ?? id);
       if (!isMobile) replacePageUrl(url);
-      setEntry((current) => ({ id, preview, session: (current?.session ?? 0) + 1, url }));
+      setEntry((current) => ({
+        code: knownCode,
+        id,
+        preview,
+        session: (current?.session ?? 0) + 1,
+        url,
+      }));
       setEntryOpen(true);
     },
-    [isMobile]
+    [isMobile, rows]
   );
+  const showMissing = useCallback((reference: string) => {
+    setEntry((current) => ({
+      code: null,
+      id: reference,
+      missing: true,
+      session: (current?.session ?? 0) + 1,
+      url: withDaybookEntry(window.location.href, null),
+    }));
+    setEntryOpen(true);
+  }, []);
   const openEntry = useCallback((row: DaybookEntry) => showEntry(row.id, row), [showEntry]);
+  const openReference = useCallback(
+    (target: DaybookEntryTarget) => showEntry(target.id, target.row, target.code),
+    [showEntry]
+  );
+  const findLoaded = useCallback(
+    (reference: DaybookEntryReference) =>
+      rows.find((row) =>
+        reference.kind === "id" ? row.id === reference.id : row.entryNumber === reference.number
+      ),
+    [rows]
+  );
 
-  // The sheet moves through the rows of this page, and on to the next or previous page at its edges.
+  // The sheet moves through the loaded rows, and asks for the next chunk at the last one.
   const pager = useMemo(
     () => ({
-      hasNext: page < pageCount,
-      hasPrevious: page > 1,
-      loadNext: () => setUrlFilters((current) => ({ ...current, page: current.page + 1 })),
-      loadPrevious: () => setUrlFilters((current) => ({ ...current, page: current.page - 1 })),
+      hasNext: hasNextPage,
+      hasPrevious: false,
+      loadNext: loadMore,
+      loadPrevious: NO_OP,
     }),
-    [page, pageCount, setUrlFilters]
+    [hasNextPage, loadMore]
   );
   const stepper = useDaybookEntryStepper({
     currentId: entry?.id ?? null,
@@ -252,6 +239,17 @@ function DaybookHistoryContent() {
     pager,
     rows,
   });
+  // The row after an entry, fetching the next chunk when the entry is the last one loaded.
+  const successorOf = useCallback(
+    async (entryId: string): Promise<DaybookEntry | null> => {
+      if (!rows.some((row) => row.id === entryId)) return null;
+      const loaded = rowAfter(rows, entryId);
+      if (loaded || !hasNextPage) return loaded;
+      const result = await fetchNextPage();
+      return rowAfter(result.data?.pages.flatMap((page) => page.rows) ?? [], entryId);
+    },
+    [fetchNextPage, hasNextPage, rows]
+  );
   const navigation: DaybookEntryNavigation | undefined = stepper.inList
     ? {
         hasNext: stepper.hasNext,
@@ -259,25 +257,20 @@ function DaybookHistoryContent() {
         next: stepper.next,
         open: openEntry,
         previous: stepper.previous,
-        successorOf: async (entryId: string) => rowAfter(rows, entryId),
+        successorOf,
       }
     : undefined;
 
-  const historyFilters = useMemo<DaybookHistoryFilters>(
-    () => ({ authorId, from, search, to, typeKey }),
-    [authorId, from, search, to, typeKey]
-  );
-  // A change of filters or search goes back to the first page.
-  const changeFilters = useCallback(
-    (next: DaybookHistoryFilters) => setUrlFilters({ ...next, page: 1 }),
-    [setUrlFilters]
-  );
-  const previousPage = useCallback(
-    () => setUrlFilters((current) => ({ ...current, page: current.page - 1 })),
-    [setUrlFilters]
-  );
-  const nextPage = useCallback(
-    () => setUrlFilters((current) => ({ ...current, page: current.page + 1 })),
+  // Every filter and the search back to their defaults. The list starts again from its top.
+  const clearFilters = useCallback(
+    () =>
+      setUrlFilters({
+        authorId: ALL_AUTHORS,
+        from: "",
+        search: "",
+        to: "",
+        typeKey: ALL_TYPES,
+      }),
     [setUrlFilters]
   );
   const retryHistory = useCallback(() => refetch(), [refetch]);
@@ -286,18 +279,18 @@ function DaybookHistoryContent() {
     setEntryOpen(open);
     if (!open) clearDaybookEntryUrl();
   }, []);
-  useDaybookEntryParam((id) => showEntry(id));
+  useDaybookEntryParam({
+    findLoaded,
+    onMissing: showMissing,
+    onOpen: openReference,
+    opened: entry,
+    sheetOpen: entryOpen,
+  });
 
   // Reopen asks for confirmation through the provider's dialog.
   const reopenRow = useCallback(
     (row: DaybookEntry) => requestReopen({ code: row.code, id: row.id, version: row.version }),
     [requestReopen]
-  );
-
-  // A cleared History has no page to return to, so the page goes back to the first.
-  const returnToFirstPage = useCallback(
-    () => setUrlFilters((current) => (current.page === 1 ? current : { ...current, page: 1 })),
-    [setUrlFilters]
   );
 
   // Grouped by the day each entry is for (its entry date), in the order History shows. Each row still shows its done time.
@@ -327,13 +320,13 @@ function DaybookHistoryContent() {
   ];
 
   let body: ReactNode;
-  if (history.isPending) {
+  if (isPending) {
     body = (
       <div aria-busy="true" className="flex min-h-48 items-center justify-center">
         <Spinner aria-label="Loading history" className="text-muted-foreground" />
       </div>
     );
-  } else if (history.isError && rows.length === 0) {
+  } else if (isError && rows.length === 0) {
     body = (
       <div className="flex flex-col items-center gap-3">
         <FieldError>Could not load history.</FieldError>
@@ -342,27 +335,44 @@ function DaybookHistoryContent() {
         </Button>
       </div>
     );
+  } else if (rows.length === 0 && filtered) {
+    body = (
+      <RecordEmptyState
+        copy={{ title: "No done entries" }}
+        hasRecords
+        onClearFilters={clearFilters}
+      />
+    );
   } else if (rows.length === 0) {
     body = (
       <Empty className="border bg-card">
         <EmptyHeader>
-          <EmptyTitle>
-            {filtered ? "No entries match these filters." : "No done entries."}
-          </EmptyTitle>
+          <EmptyTitle>No done entries.</EmptyTitle>
         </EmptyHeader>
       </Empty>
     );
   } else {
     body = (
-      <DaybookTimeline<DaybookHistoryRow>
-        activeEntryId={entry?.id ?? null}
-        groups={groups}
-        isAdmin
-        onOpenEntry={openEntry}
-        renderAction={renderReopen}
-        renderFooter={renderDoneLine}
-        timeOf={doneTime}
-      />
+      <>
+        <DaybookTimeline<DaybookHistoryRow>
+          activeEntryId={entry?.id ?? null}
+          groups={groups}
+          isAdmin
+          onOpenEntry={openEntry}
+          renderAction={renderReopen}
+          renderFooter={renderDoneLine}
+          timeOf={doneTime}
+        />
+        <DaybookLoadMore
+          errorMessage="Could not load history."
+          hasMore={hasNextPage}
+          isError={isError}
+          isFetching={isFetchingNextPage}
+          loadingLabel="Loading history"
+          onLoadMore={loadMore}
+          onRetry={retryHistory}
+        />
+      </>
     );
   }
 
@@ -372,36 +382,28 @@ function DaybookHistoryContent() {
         <section className="erp-daybook-history flex min-w-0 flex-col gap-6">
           <header className="flex flex-wrap items-center gap-3">
             <h1 className="font-heading font-semibold text-3xl tracking-tight">History</h1>
-            <DaybookClearHistoryControl onCleared={returnToFirstPage} />
+            <DaybookClearHistoryControl />
           </header>
           <DaybookHistoryToolbar
             authorItems={authorItems}
-            filters={historyFilters}
-            onChange={changeFilters}
+            filters={urlFilters}
+            onChange={setUrlFilters}
             typeItems={typeItems}
           />
-          <div className="flex w-full flex-col gap-6">
-            {body}
-            <DaybookHistoryPager
-              onNext={nextPage}
-              onPrevious={previousPage}
-              page={page}
-              pageCount={pageCount}
-              show={history.data !== undefined && total > 0}
-            />
-          </div>
+          <div className="flex w-full flex-col gap-6">{body}</div>
         </section>
       </WorkspaceContent>
       {entry ? (
         <DaybookEntrySheet
           entryId={entry.id}
           historyUrl={entry.url}
-          key={entry.session}
           navigation={navigation}
           onOpenChange={closeEntry}
           onUnavailable={clearDaybookEntryUrl}
           open={entryOpen}
           preview={entry.preview}
+          session={entry.session}
+          unavailable={entry.missing}
         />
       ) : null}
     </>

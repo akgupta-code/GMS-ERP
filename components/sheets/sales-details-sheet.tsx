@@ -5,6 +5,7 @@ import { useRole } from "@/components/providers/role-provider";
 import { useSessionUserId } from "@/components/providers/session-user-provider";
 import { RecordStatusBadge } from "@/components/shared/record-status-badge";
 import { SummaryValues } from "@/components/shared/summary-values";
+import { BackDismissibleSheetContent } from "@/components/sheets/shared/back-dismissible-sheet";
 import { DetailFooter } from "@/components/sheets/shared/detail-footer";
 import {
   DetailNotes,
@@ -19,7 +20,7 @@ import {
 } from "@/components/tables/booking-lot-totals-table";
 import { BookingMeasurementReadTable } from "@/components/tables/booking-measurement-read-table";
 import { Separator } from "@/components/ui/separator";
-import { SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SALE_EARNINGS_FIELDS, SALE_VALUE_FIELDS } from "@/constants/record-presentation";
 import { useRecordDetailView } from "@/hooks/use-record-detail-view";
@@ -237,13 +238,13 @@ interface SalesDetailsSheetProps {
 
 export function SalesDetailsSheet({ extraActions, record, reference }: SalesDetailsSheetProps) {
   return (
-    <SheetContent className="erp-mobile-overlay erp-details-sheet">
+    <BackDismissibleSheetContent className="erp-mobile-overlay erp-details-sheet">
       <SheetHeader>
         <SheetTitle>{sectionConfig.sales.singular} details</SheetTitle>
       </SheetHeader>
       <div className="erp-details-content min-h-0 flex-1 overflow-y-auto p-5">
         <SalesDetails extraActions={extraActions} record={record} reference={reference} />
       </div>
-    </SheetContent>
+    </BackDismissibleSheetContent>
   );
 }

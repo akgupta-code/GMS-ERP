@@ -51,6 +51,11 @@ export const daybookVersionQuerySchema = z.strictObject({
   version: z.coerce.number().int().positive().max(DAYBOOK_INT_MAX),
 });
 
+/** An entry's reference number, as the `DBK-n` code carries it. */
+export const daybookEntryNumberQuerySchema = z.strictObject({
+  number: z.coerce.number().int().min(1).max(Number.MAX_SAFE_INTEGER),
+});
+
 export const daybookCreateSchema = z.strictObject({
   description: description.default(""),
   particulars,

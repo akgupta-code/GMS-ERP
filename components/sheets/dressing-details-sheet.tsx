@@ -4,6 +4,7 @@ import { PencilIcon, Trash2Icon } from "lucide-react";
 import type { ReactNode } from "react";
 import { useRole } from "@/components/providers/role-provider";
 import { useSessionUserId } from "@/components/providers/session-user-provider";
+import { BackDismissibleSheetContent } from "@/components/sheets/shared/back-dismissible-sheet";
 import { DetailFooter } from "@/components/sheets/shared/detail-footer";
 import {
   DetailNotes,
@@ -14,7 +15,7 @@ import {
 } from "@/components/sheets/shared/detail-view";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
-import { SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useRecordDetailView } from "@/hooks/use-record-detail-view";
 import { type FactoryRecord, sectionConfig } from "@/lib/factory/data";
@@ -206,7 +207,7 @@ export function DressingDetailsSheet({
   reference,
 }: DressingDetailsSheetProps) {
   return (
-    <SheetContent className="erp-mobile-overlay erp-details-sheet">
+    <BackDismissibleSheetContent className="erp-mobile-overlay erp-details-sheet">
       <SheetHeader>
         <SheetTitle>{sectionConfig.pieces.singular} details</SheetTitle>
       </SheetHeader>
@@ -220,6 +221,6 @@ export function DressingDetailsSheet({
           reference={reference}
         />
       </div>
-    </SheetContent>
+    </BackDismissibleSheetContent>
   );
 }

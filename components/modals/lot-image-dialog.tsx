@@ -4,14 +4,12 @@
 import { ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon, Maximize2Icon } from "lucide-react";
 import Image from "next/image";
 import { type KeyboardEvent, useCallback, useEffect, useRef, useState } from "react";
-import { Button } from "@/components/ui/button";
 import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
+  BackDismissibleDialog,
+  BackDismissibleDialogContent,
+} from "@/components/modals/shared/back-dismissible-dialog";
+import { Button } from "@/components/ui/button";
+import { DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import type { LotImage } from "@/types/lot-image";
 
 interface LotImageDialogProps {
@@ -64,7 +62,7 @@ export function LotImageDialog({ image, images }: LotImageDialogProps) {
     [next, previous]
   );
   return (
-    <Dialog onOpenChange={onOpenChange}>
+    <BackDismissibleDialog onOpenChange={onOpenChange}>
       <DialogTrigger
         render={
           <button
@@ -86,7 +84,7 @@ export function LotImageDialog({ image, images }: LotImageDialogProps) {
           <Maximize2Icon aria-hidden="true" className="size-4" />
         </span>
       </DialogTrigger>
-      <DialogContent
+      <BackDismissibleDialogContent
         className="flex h-[100dvh] max-h-[100dvh] w-screen max-w-none flex-col gap-0 bg-background p-0 pt-[env(safe-area-inset-top)] sm:max-w-none [&_[data-slot=dialog-close]]:size-11 md:[&_[data-slot=dialog-close]]:size-8"
         onKeyDown={onKeyDown}
       >
@@ -175,7 +173,7 @@ export function LotImageDialog({ image, images }: LotImageDialogProps) {
             </Button>
           </div>
         ) : null}
-      </DialogContent>
-    </Dialog>
+      </BackDismissibleDialogContent>
+    </BackDismissibleDialog>
   );
 }

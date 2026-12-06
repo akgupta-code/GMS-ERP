@@ -10,12 +10,19 @@ import { unknownSaveOutcome } from "@/lib/daybook/save-error";
 import { daybookNoteSchema } from "@/lib/validations/daybook";
 import { useSaveDaybookNote } from "@/queries/daybook/use-save-daybook-note";
 
+export interface DaybookNoteSaved {
+  note: string;
+  version: number;
+}
+
 interface DaybookNoteFormProps {
   entryId: string;
   /** The note the entry holds now. */
   initialNote: string;
   /** Reports whether the text differs from the saved note, so the sheet can hold its place. */
   onDirtyChange?: (dirty: boolean) => void;
+  /** Reports the note and version the server stored, so the sheet can act on them without a re-read. */
+  onSaved?: (saved: DaybookNoteSaved) => void;
   /** The entry's current version, which the save must still match. */
   version: number;
 }
@@ -28,6 +35,7 @@ export function DaybookNoteForm({
   entryId,
   initialNote,
   onDirtyChange,
+  onSaved,
   version,
 }: DaybookNoteFormProps) {
   const userId = useSessionUserId();
@@ -40,7 +48,8 @@ export function DaybookNoteForm({
     setShownInitial(initialNote);
     if (note === shownInitial) setNote(initialNote);
   }
-  const dirty = note !== initialNote;
+  // The server trims the note, so a draft that differs only in its spaces is the saved note.
+  const dirty = note.trim() !== initialNote;
   useEffect(() => {
     onDirtyChange?.(dirty);
     return () => onDirtyChange?.(false);
@@ -64,13 +73,14 @@ export function DaybookNoteForm({
         return;
       }
       try {
-        await saveNote({ entryId, input: parsed.data });
+        const saved = await saveNote({ entryId, input: parsed.data });
+        onSaved?.({ note: parsed.data.note, version: saved.version });
       } catch (cause) {
         const failure = await writeFailure(cause, unknownSaveOutcome, "daybookNote");
         setError(failure.message);
       }
     },
-    [entryId, note, saveNote, version, writeFailure]
+    [entryId, note, onSaved, saveNote, version, writeFailure]
   );
 
   return (

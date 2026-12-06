@@ -1,7 +1,11 @@
 "use client";
 
 import Image from "next/image";
-import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import {
+  BackDismissibleDialog,
+  BackDismissibleDialogContent,
+} from "@/components/modals/shared/back-dismissible-dialog";
+import { DialogTitle } from "@/components/ui/dialog";
 import type { DaybookPhoto } from "@/types/daybook";
 
 interface DaybookPhotoDialogProps {
@@ -13,8 +17,11 @@ interface DaybookPhotoDialogProps {
 /** One day book photo at full size. */
 export function DaybookPhotoDialog({ onOpenChange, photo }: DaybookPhotoDialogProps) {
   return (
-    <Dialog onOpenChange={onOpenChange} open={photo !== null}>
-      <DialogContent aria-describedby={undefined} className="erp-mobile-overlay sm:max-w-3xl">
+    <BackDismissibleDialog onOpenChange={onOpenChange} open={photo !== null}>
+      <BackDismissibleDialogContent
+        aria-describedby={undefined}
+        className="erp-mobile-overlay sm:max-w-3xl"
+      >
         <DialogTitle className="sr-only">Photo</DialogTitle>
         {photo ? (
           <Image
@@ -26,7 +33,7 @@ export function DaybookPhotoDialog({ onOpenChange, photo }: DaybookPhotoDialogPr
             width={1200}
           />
         ) : null}
-      </DialogContent>
-    </Dialog>
+      </BackDismissibleDialogContent>
+    </BackDismissibleDialog>
   );
 }

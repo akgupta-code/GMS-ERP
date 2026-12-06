@@ -47,8 +47,9 @@ export function MobileModuleMenu({
 }: MobileModuleMenuProps) {
   const { role } = useRole();
   const headingId = useId();
+  const adminGroups = new Set(groups.filter((group) => group.adminOnly).map((group) => group.id));
   const visibleItems = filterNavigationItems(search, scope, items).filter(
-    (item) => item.section !== "masters" || role === "admin"
+    (item) => !adminGroups.has(item.group) || role === "admin"
   );
   const showHome =
     scope === "all" && home.label.toLowerCase().includes(search.trim().toLowerCase());

@@ -146,7 +146,7 @@ export function DaybookEntryForm({ entry, onCancel, onSaved }: DaybookEntryFormP
         try {
           await updateEntry({ entryId: entry.id, input: parsed.data });
           // An administrator's own edit is seen by them, so it does not raise the changed warning.
-          if (role === "admin") recordView(entry.id);
+          if (role === "admin") recordView({ afterEdit: true, entryId: entry.id });
           onSaved();
         } catch (cause) {
           const failure = await writeFailure(cause, unknownSaveOutcome, "daybookEdit");
@@ -187,46 +187,48 @@ export function DaybookEntryForm({ entry, onCancel, onSaved }: DaybookEntryFormP
   );
 
   return (
-    <form className="flex min-w-0 flex-col gap-5" onSubmit={submit}>
-      <FieldGroup className="gap-5">
-        <DaybookTypeField
-          error={fieldErrors.typeKey}
-          failed={types.isError}
-          onChange={changeType}
-          onRetry={retryTypes}
-          types={types.data}
-          value={typeKey}
-        />
-        <Field data-invalid={fieldErrors.particulars !== undefined}>
-          <FieldLabel htmlFor={particularsId}>Particulars</FieldLabel>
-          <Input
-            aria-invalid={fieldErrors.particulars !== undefined}
-            autoComplete="off"
-            id={particularsId}
-            onChange={changeParticulars}
-            value={particulars}
+    <form className="erp-record-details" onSubmit={submit}>
+      <div className="erp-record-details-body flex flex-col gap-5">
+        <FieldGroup className="gap-5">
+          <DaybookTypeField
+            error={fieldErrors.typeKey}
+            failed={types.isError}
+            onChange={changeType}
+            onRetry={retryTypes}
+            types={types.data}
+            value={typeKey}
           />
-          {fieldErrors.particulars ? (
-            <FieldError role="alert">{fieldErrors.particulars}</FieldError>
-          ) : null}
-        </Field>
-        <Field data-invalid={fieldErrors.description !== undefined}>
-          <FieldLabel htmlFor={descriptionId}>Description (optional)</FieldLabel>
-          <Textarea
-            aria-invalid={fieldErrors.description !== undefined}
-            id={descriptionId}
-            onChange={changeDescription}
-            rows={4}
-            value={description}
-          />
-          {fieldErrors.description ? (
-            <FieldError role="alert">{fieldErrors.description}</FieldError>
-          ) : null}
-        </Field>
-        <DaybookPhotosField onChange={setPhotos} photos={photos} />
-      </FieldGroup>
-      {error ? <FieldError>{error}</FieldError> : null}
-      <div className="erp-modal-form-actions flex flex-wrap justify-end gap-2">
+          <Field data-invalid={fieldErrors.particulars !== undefined}>
+            <FieldLabel htmlFor={particularsId}>Particulars</FieldLabel>
+            <Input
+              aria-invalid={fieldErrors.particulars !== undefined}
+              autoComplete="off"
+              id={particularsId}
+              onChange={changeParticulars}
+              value={particulars}
+            />
+            {fieldErrors.particulars ? (
+              <FieldError role="alert">{fieldErrors.particulars}</FieldError>
+            ) : null}
+          </Field>
+          <Field data-invalid={fieldErrors.description !== undefined}>
+            <FieldLabel htmlFor={descriptionId}>Description (optional)</FieldLabel>
+            <Textarea
+              aria-invalid={fieldErrors.description !== undefined}
+              id={descriptionId}
+              onChange={changeDescription}
+              rows={4}
+              value={description}
+            />
+            {fieldErrors.description ? (
+              <FieldError role="alert">{fieldErrors.description}</FieldError>
+            ) : null}
+          </Field>
+          <DaybookPhotosField onChange={setPhotos} photos={photos} />
+        </FieldGroup>
+        {error ? <FieldError>{error}</FieldError> : null}
+      </div>
+      <div className="erp-sheet-form-footer flex justify-end gap-2 border-t bg-card p-5">
         <Button onClick={onCancel} type="button" variant="outline">
           Cancel
         </Button>

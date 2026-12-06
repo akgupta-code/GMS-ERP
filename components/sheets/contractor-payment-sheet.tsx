@@ -2,8 +2,11 @@
 
 import { useCallback } from "react";
 import { ContractorPaymentForm } from "@/components/forms/main/contractor-payment-form";
-import { BackDismissibleSheet } from "@/components/sheets/shared/back-dismissible-sheet";
-import { SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import {
+  BackDismissibleSheet,
+  BackDismissibleSheetContent,
+} from "@/components/sheets/shared/back-dismissible-sheet";
+import { SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import type { ContractorPayment } from "@/types/contractor";
 
 interface ContractorPaymentSheetProps {
@@ -32,7 +35,7 @@ export function ContractorPaymentSheet({
 
   return (
     <BackDismissibleSheet onOpenChange={closePayment} open={paymentOpen}>
-      <SheetContent className="erp-mobile-overlay erp-details-sheet">
+      <BackDismissibleSheetContent className="erp-mobile-overlay erp-details-sheet">
         <SheetHeader>
           <SheetTitle>{editingPayment ? "Edit payment" : "Add payment"}</SheetTitle>
         </SheetHeader>
@@ -43,7 +46,7 @@ export function ContractorPaymentSheet({
           payment={editingPayment ?? undefined}
           startDate={selectedStartDate}
         />
-      </SheetContent>
+      </BackDismissibleSheetContent>
     </BackDismissibleSheet>
   );
 }

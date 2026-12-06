@@ -2,7 +2,11 @@
 
 import { useCallback } from "react";
 import { LotTransferForm } from "@/components/forms/main/lot-transfer-form";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import {
+  BackDismissibleDialog,
+  BackDismissibleDialogContent,
+} from "@/components/modals/shared/back-dismissible-dialog";
+import { DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { formatFactoryCode } from "@/lib/factory/factory-codes";
 import type { LotTransferInput } from "@/lib/validations/lot-transfer";
 import type { LotWriteTargets } from "@/types/lot-form-context";
@@ -16,8 +20,8 @@ interface LotTransferDialogProps {
 export function LotTransferDialog({ onOpenChange, onSave, sourceLotId }: LotTransferDialogProps) {
   const cancel = useCallback(() => onOpenChange(false), [onOpenChange]);
   return (
-    <Dialog onOpenChange={onOpenChange} open={sourceLotId !== null}>
-      <DialogContent
+    <BackDismissibleDialog onOpenChange={onOpenChange} open={sourceLotId !== null}>
+      <BackDismissibleDialogContent
         aria-describedby={undefined}
         className="erp-mobile-overlay max-h-[90dvh] overflow-y-auto sm:max-w-2xl"
       >
@@ -32,7 +36,7 @@ export function LotTransferDialog({ onOpenChange, onSave, sourceLotId }: LotTran
             sourceLotId={sourceLotId}
           />
         )}
-      </DialogContent>
-    </Dialog>
+      </BackDismissibleDialogContent>
+    </BackDismissibleDialog>
   );
 }

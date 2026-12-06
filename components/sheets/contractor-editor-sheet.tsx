@@ -2,8 +2,11 @@
 
 import { useCallback } from "react";
 import { ContractorMasterForm } from "@/components/forms/master/contractor-master-form";
-import { BackDismissibleSheet } from "@/components/sheets/shared/back-dismissible-sheet";
-import { SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import {
+  BackDismissibleSheet,
+  BackDismissibleSheetContent,
+} from "@/components/sheets/shared/back-dismissible-sheet";
+import { SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import type { MasterRecord } from "@/lib/masters/master-data";
 
 interface ContractorEditorSheetProps {
@@ -31,7 +34,7 @@ export function ContractorEditorSheet({
 
   return (
     <BackDismissibleSheet onOpenChange={closeContractor} open={editingContractor !== undefined}>
-      <SheetContent className="erp-mobile-overlay erp-details-sheet">
+      <BackDismissibleSheetContent className="erp-mobile-overlay erp-details-sheet">
         <SheetHeader>
           <SheetTitle>{contractorTitle}</SheetTitle>
         </SheetHeader>
@@ -43,7 +46,7 @@ export function ContractorEditorSheet({
             record={editingContractor ?? undefined}
           />
         )}
-      </SheetContent>
+      </BackDismissibleSheetContent>
     </BackDismissibleSheet>
   );
 }

@@ -3,8 +3,12 @@
 import { ExternalLinkIcon, WorkflowIcon } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { useRole } from "@/components/providers/role-provider";
 import { RecordStatusBadge } from "@/components/shared/record-status-badge";
-import { BackDismissibleSheet } from "@/components/sheets/shared/back-dismissible-sheet";
+import {
+  BackDismissibleSheet,
+  BackDismissibleSheetContent,
+} from "@/components/sheets/shared/back-dismissible-sheet";
 import { type DetailRow, DetailRows, DetailSection } from "@/components/sheets/shared/detail-view";
 import {
   hasTraceRecordDetails,
@@ -12,7 +16,7 @@ import {
 } from "@/components/sheets/trace-record-details";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
-import { SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { TRACE_KIND_APPEARANCE, TRACE_SCRAP_LINK } from "@/constants/trace";
 import { asRecordStatus, formatTraceMetric, formatTraceNodeTitle } from "@/lib/trace/format";
 import { traceRecordHref } from "@/lib/trace/modes";
@@ -94,7 +98,7 @@ function TraceNodeSummarySheet({ crossLink, node }: TraceNodeSummarySheetProps) 
   const appearance = TRACE_KIND_APPEARANCE[node.kind];
   const rows: DetailRow[] = node.metrics.map((metric) => [metric.label, formatTraceMetric(metric)]);
   return (
-    <SheetContent className="erp-mobile-overlay erp-details-sheet">
+    <BackDismissibleSheetContent className="erp-mobile-overlay erp-details-sheet">
       <SheetHeader>
         <SheetTitle>Trace node</SheetTitle>
       </SheetHeader>
@@ -138,7 +142,7 @@ function TraceNodeSummarySheet({ crossLink, node }: TraceNodeSummarySheetProps) 
           </div>
         </div>
       </div>
-    </SheetContent>
+    </BackDismissibleSheetContent>
   );
 }
 
@@ -151,10 +155,12 @@ interface TraceNodeSheetProps {
 }
 
 export function TraceNodeSheet({ edges, focusId, node, onOpenChange, open }: TraceNodeSheetProps) {
+  const { role } = useRole();
   let content: ReactNode = null;
   if (node) {
     if (hasTraceRecordDetails(node)) {
-      const crossLink = traceCrossLink(node, focusId, traceFromRecord(node, edges));
+      const crossLink =
+        role === "admin" ? traceCrossLink(node, focusId, traceFromRecord(node, edges)) : null;
       content = (
         <TraceRecordDetails
           extraActions={crossLink ? <TraceCrossLinkButton link={crossLink} /> : null}
@@ -162,9 +168,8 @@ export function TraceNodeSheet({ edges, focusId, node, onOpenChange, open }: Tra
         />
       );
     } else {
-      content = (
-        <TraceNodeSummarySheet crossLink={traceCrossLink(node, focusId, node.record)} node={node} />
-      );
+      const crossLink = role === "admin" ? traceCrossLink(node, focusId, node.record) : null;
+      content = <TraceNodeSummarySheet crossLink={crossLink} node={node} />;
     }
   }
 

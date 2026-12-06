@@ -1,9 +1,12 @@
 "use client";
 
-import { useCallback } from "react";
+import { useCallback, useRef } from "react";
 import { DaybookEntryForm } from "@/components/forms/daybook-entry-form";
-import { BackDismissibleSheet } from "@/components/sheets/shared/back-dismissible-sheet";
-import { SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import {
+  BackDismissibleSheet,
+  BackDismissibleSheetContent,
+} from "@/components/sheets/shared/back-dismissible-sheet";
+import { SheetHeader, SheetTitle } from "@/components/ui/sheet";
 
 interface DaybookQuickAddSheetProps {
   onOpenChange: (open: boolean) => void;
@@ -16,20 +19,22 @@ interface DaybookQuickAddSheetProps {
  */
 export function DaybookQuickAddSheet({ onOpenChange, open }: DaybookQuickAddSheetProps) {
   const close = useCallback(() => onOpenChange(false), [onOpenChange]);
+  const titleRef = useRef<HTMLHeadingElement>(null);
   return (
     <BackDismissibleSheet onOpenChange={onOpenChange} open={open}>
-      <SheetContent className="erp-mobile-overlay erp-details-sheet">
+      <BackDismissibleSheetContent
+        className="erp-mobile-overlay erp-details-sheet"
+        initialFocus={titleRef}
+      >
         <SheetHeader>
-          <SheetTitle>New entry</SheetTitle>
+          <SheetTitle ref={titleRef} tabIndex={-1}>
+            New entry
+          </SheetTitle>
         </SheetHeader>
         <div className="erp-details-content min-h-0 flex-1 overflow-y-auto p-5">
-          <div className="erp-record-details flex flex-col gap-6">
-            <div className="erp-record-details-body flex flex-col gap-6">
-              <DaybookEntryForm onCancel={close} onSaved={close} />
-            </div>
-          </div>
+          <DaybookEntryForm onCancel={close} onSaved={close} />
         </div>
-      </SheetContent>
+      </BackDismissibleSheetContent>
     </BackDismissibleSheet>
   );
 }

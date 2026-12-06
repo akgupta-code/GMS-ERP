@@ -21,6 +21,7 @@ import {
 import { RecordDetailFields } from "@/components/shared/record-detail-fields";
 import { RecordOperationLines } from "@/components/shared/record-operation-lines";
 import { RecordStatusBadge } from "@/components/shared/record-status-badge";
+import { BackDismissibleSheetContent } from "@/components/sheets/shared/back-dismissible-sheet";
 import { DetailFooter } from "@/components/sheets/shared/detail-footer";
 import { type DetailRow, DetailRows, DetailValue } from "@/components/sheets/shared/detail-view";
 import {
@@ -36,7 +37,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Separator } from "@/components/ui/separator";
-import { SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { useDraftMasters, useDraftRateSchedule } from "@/hooks/use-draft-masters";
 import { useRecordDetailView } from "@/hooks/use-record-detail-view";
 import { type FactoryRecord, sectionConfig } from "@/lib/factory/data";
@@ -466,7 +467,7 @@ export function InventoryDetailsSheet({
   status,
 }: InventoryDetailsSheetProps) {
   return (
-    <SheetContent className="erp-mobile-overlay erp-details-sheet">
+    <BackDismissibleSheetContent className="erp-mobile-overlay erp-details-sheet">
       <SheetHeader>
         <SheetTitle>{sectionConfig.lots.singular} details</SheetTitle>
       </SheetHeader>
@@ -483,6 +484,6 @@ export function InventoryDetailsSheet({
           status={status}
         />
       </div>
-    </SheetContent>
+    </BackDismissibleSheetContent>
   );
 }

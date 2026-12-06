@@ -1,7 +1,11 @@
 "use client";
 
+import {
+  BackDismissibleDialog,
+  BackDismissibleDialogContent,
+} from "@/components/modals/shared/back-dismissible-dialog";
 import { useRole } from "@/components/providers/role-provider";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import type { SearchHelpEntry } from "@/constants/search-help";
 
 interface SearchHelpDialogProps {
@@ -15,8 +19,8 @@ export function SearchHelpDialog({ entry, onOpenChange, open }: SearchHelpDialog
   const { role } = useRole();
   const fields = entry.fields.filter((field) => role === "admin" || !field.adminOnly);
   return (
-    <Dialog onOpenChange={onOpenChange} open={open}>
-      <DialogContent className="erp-mobile-overlay max-h-[90dvh] overflow-y-auto">
+    <BackDismissibleDialog onOpenChange={onOpenChange} open={open}>
+      <BackDismissibleDialogContent className="erp-mobile-overlay max-h-[90dvh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Search {entry.label}</DialogTitle>
         </DialogHeader>
@@ -38,7 +42,7 @@ export function SearchHelpDialog({ entry, onOpenChange, open }: SearchHelpDialog
             </ul>
           </section>
         </div>
-      </DialogContent>
-    </Dialog>
+      </BackDismissibleDialogContent>
+    </BackDismissibleDialog>
   );
 }

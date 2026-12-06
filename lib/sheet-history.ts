@@ -29,10 +29,21 @@ function getSheetStack(state: unknown): string[] {
   return Array.isArray(stack) ? stack.filter((id): id is string => typeof id === "string") : [];
 }
 
+/** What `SheetHistory.open` hands back: removes the entry, or moves it to another address in place. */
+export interface SheetRegistration {
+  release: () => void;
+  setUrl: (url: string) => void;
+}
+
 /** Owns same-URL sheet and form entries; never intercepts ordinary page navigation. */
 export class SheetHistory {
   private readonly environment: SheetHistoryEnvironment;
   private readonly entries = new Map<string, SheetEntry>();
+  /**
+   * The open entries on the current history item, bottom to top. Pushes and closes use this, not
+   * `history.state`, which other writers replace. Popstate resets it from the state it lands on.
+   */
+  private stackIds: string[] = [];
   private listening: boolean;
   private nextId = 0;
   private pendingBack: boolean;
@@ -48,7 +59,7 @@ export class SheetHistory {
    * `url` is the address the sheet's entry is pushed under, for a sheet whose page writes its own
    * `entry=` parameter. Without it the entry takes the address the sheet opened on.
    */
-  open(onBack: () => void, url?: string): () => void {
+  open(onBack: () => void, url?: string): SheetRegistration {
     this.nextId += 1;
     const entry: SheetEntry = {
       closed: false,
@@ -57,7 +68,7 @@ export class SheetHistory {
       onBack,
       pinned: url !== undefined,
       registered: false,
-      url: url ?? this.environment.location.href,
+      url: this.addressOf(url ?? this.environment.location.href),
     };
     this.entries.set(entry.id, entry);
     if (!this.listening) {
@@ -67,7 +78,38 @@ export class SheetHistory {
     if (!this.pendingBack) {
       this.push(entry);
     }
-    return () => this.close(entry);
+    return {
+      release: () => this.close(entry),
+      setUrl: (next) => this.setEntryUrl(entry, next),
+    };
+  }
+
+  /**
+   * An address as `pathname + search + hash`. A pinned entry is given a relative URL, while
+   * `location.href` is absolute, so every comparison goes through here.
+   */
+  private addressOf(url: string): string {
+    const parsed = new URL(url, this.environment.location.href);
+    return `${parsed.pathname}${parsed.search}${parsed.hash}`;
+  }
+
+  private currentAddress(): string {
+    return this.addressOf(this.environment.location.href);
+  }
+
+  /**
+   * Moves an open entry to `url`. When it is the top entry, its own history item takes the address
+   * in place: no entry is released or pushed, so Back still pops exactly one item.
+   */
+  private setEntryUrl(entry: SheetEntry, url: string): void {
+    const next = this.addressOf(url);
+    if (entry.closed || next === entry.url) {
+      return;
+    }
+    if (entry.registered && this.stackIds.at(-1) === entry.id) {
+      this.environment.history.replaceState(this.environment.history.state, "", next);
+    }
+    entry.url = next;
   }
 
   afterPendingBack(onReady: () => void): void {
@@ -93,10 +135,10 @@ export class SheetHistory {
    * page change and leaving the entry behind.
    */
   replaceUrl(url: string): void {
-    const current = this.environment.location.href;
+    const current = this.currentAddress();
     for (const entry of this.entries.values()) {
       if (entry.url === current) {
-        entry.url = url;
+        entry.url = this.addressOf(url);
       }
     }
     this.environment.history.replaceState(this.environment.history.state, "", url);
@@ -104,12 +146,13 @@ export class SheetHistory {
 
   private push(entry: SheetEntry): void {
     const state: unknown = this.environment.history.state;
-    const stack = getSheetStack(state).filter((id) => this.entries.has(id));
+    const stack = [...this.stackIds, entry.id];
     this.environment.history.pushState(
-      { ...(isHistoryRecord(state) ? state : {}), [SHEET_HISTORY_KEY]: [...stack, entry.id] },
+      { ...(isHistoryRecord(state) ? state : {}), [SHEET_HISTORY_KEY]: stack },
       "",
       entry.url
     );
+    this.stackIds = stack;
     entry.registered = true;
   }
 
@@ -118,10 +161,9 @@ export class SheetHistory {
       return;
     }
     entry.closed = true;
-    const stack = getSheetStack(this.environment.history.state);
     if (
-      !(entry.registered && stack.includes(entry.id)) ||
-      entry.url !== this.environment.location.href
+      !(entry.registered && this.stackIds.includes(entry.id)) ||
+      entry.url !== this.currentAddress()
     ) {
       this.entries.delete(entry.id);
     }
@@ -133,9 +175,9 @@ export class SheetHistory {
     if (this.pendingBack) {
       return;
     }
-    const topId = getSheetStack(this.environment.history.state).at(-1);
+    const topId = this.stackIds.at(-1);
     const entry = topId ? this.entries.get(topId) : undefined;
-    if (entry?.closed && entry.url === this.environment.location.href) {
+    if (entry?.closed && entry.url === this.currentAddress()) {
       // back() is asynchronous. Queue new sheets until this popstate completes.
       this.pendingBack = true;
       this.environment.history.back();
@@ -149,13 +191,14 @@ export class SheetHistory {
    */
   private isLeft(entry: SheetEntry, stack: string[]): boolean {
     const waitingPinned = entry.pinned && !entry.registered;
-    const changedPage = !waitingPinned && entry.url !== this.environment.location.href;
+    const changedPage = !waitingPinned && entry.url !== this.currentAddress();
     return changedPage || (entry.registered && !stack.includes(entry.id));
   }
 
   private readonly handlePopState = (): void => {
     this.pendingBack = false;
     const stack = getSheetStack(this.environment.history.state);
+    this.stackIds = [...stack];
     const callbacks: Array<() => void> = [];
     for (const entry of this.entries.values()) {
       if (this.isLeft(entry, stack)) {

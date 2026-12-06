@@ -88,8 +88,9 @@ const READ_KEYS = {
   daybookFilterOptions: (userId: string) => [daybookKeys.filterOptions(userId)] as const,
   /** `get_daybook_form_context`: the active entry types. Only a refused save takes them again. */
   daybookFormContext: (userId: string) => [daybookKeys.formContext(userId)] as const,
-  /** `query_daybook_history`: every open History page. */
-  daybookHistory: (userId: string) => [daybookKeys.history(userId)] as const,
+  /** `query_daybook_history`: every open History feed, and the done total that enables Clear history. */
+  daybookHistory: (userId: string) =>
+    [daybookKeys.history(userId), daybookKeys.historyTotal(userId)] as const,
   /** `query_dressing_entries`: entries, cuts, pieces, purchases, blocks, receipt lines, machines. */
   dressing: (userId: string) =>
     [
@@ -367,8 +368,11 @@ const WRITE_READS = {
     "daybookFilterOptions",
     "stageCounts",
   ],
-  /** A view moves the changed-after-view and not-viewed flags on the feed, History, the sheet and the counts. */
-  daybookView: ["daybookFeed", "daybookHistory", "daybookDetails", "daybookAttention"],
+  /**
+   * A view moves the changed-after-view and not-viewed flags. The rows, History and the open detail
+   * take those flags from the view's result (`use-record-daybook-view.ts`); only the counts are read again.
+   */
+  daybookView: ["daybookAttention"],
   /**
    * A load writes the dispatch rows and the sale, turns the slabs `Sold` and every named lot
    * `Sold`, and changes the booking's remaining area.

@@ -94,6 +94,7 @@ export function ScrapWorkspace({ recording = false }: ScrapWorkspaceProps) {
         )}
       </WorkspaceContent>
       <SlabScrapDialog
+        backDismissible={false}
         onOpenChange={closeScrap}
         onSave={saveScrap}
         open={recording && !isPending}

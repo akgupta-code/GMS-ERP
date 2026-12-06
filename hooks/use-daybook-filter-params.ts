@@ -83,7 +83,7 @@ const DAYBOOK_HISTORY_CODEC: DaybookParamCodec<DaybookHistoryUrlState> = {
   write: writeDaybookHistoryParams,
 };
 
-/** History's search, filters and page. */
+/** History's search and filters. */
 export function useDaybookHistoryFilters() {
   return useDaybookParamState(DAYBOOK_HISTORY_CODEC);
 }

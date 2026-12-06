@@ -3,9 +3,12 @@
 import { ArrowLeftIcon, ArrowRightIcon } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { DaybookEntryDetails } from "@/components/sheets/daybook-entry-details";
-import { BackDismissibleSheet } from "@/components/sheets/shared/back-dismissible-sheet";
+import {
+  BackDismissibleSheet,
+  BackDismissibleSheetContent,
+} from "@/components/sheets/shared/back-dismissible-sheet";
 import { Button } from "@/components/ui/button";
-import { SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import type { DaybookEntry, DaybookHistoryRow } from "@/types/daybook";
 
 /**
@@ -43,6 +46,13 @@ interface DaybookEntrySheetProps {
   open: boolean;
   /** The feed or History row the sheet opened from. A notification's deep link has none. */
   preview?: DaybookEntry | DaybookHistoryRow;
+  /**
+   * Changes each time the sheet is shown for an entry. The sheet stays mounted, so its history entry
+   * moves in place from one entry to the next; this resets what belongs to the previous entry.
+   */
+  session: number;
+  /** The address names no entry this member can see: the sheet shows the removed notice without a read. */
+  unavailable?: boolean;
 }
 
 /** One day book entry, opened from a card, a History row or a notification. */
@@ -55,9 +65,17 @@ export function DaybookEntrySheet({
   onOpenChange,
   open,
   preview,
+  session,
+  unavailable,
 }: DaybookEntrySheetProps) {
   const [editing, setEditing] = useState(false);
   const [noteDirty, setNoteDirty] = useState(false);
+  const [shownSession, setShownSession] = useState(session);
+  if (shownSession !== session) {
+    setShownSession(session);
+    setEditing(false);
+    setNoteDirty(false);
+  }
   // Moving would discard the edit form or an unsaved note, so the steps wait for it.
   const locked = editing || noteDirty;
   useEffect(() => {
@@ -82,7 +100,10 @@ export function DaybookEntrySheet({
   );
   return (
     <BackDismissibleSheet historyUrl={historyUrl} onOpenChange={onOpenChange} open={open}>
-      <SheetContent className="erp-mobile-overlay erp-details-sheet" data-daybook-entry-sheet="">
+      <BackDismissibleSheetContent
+        className="erp-mobile-overlay erp-details-sheet"
+        data-daybook-entry-sheet=""
+      >
         <SheetHeader>
           {/* The close button sits top-right (44px on a phone), so the row keeps clear of it. The steps
               are in the footer on a phone, where the thumb reaches them. */}
@@ -120,6 +141,7 @@ export function DaybookEntrySheet({
           <DaybookEntryDetails
             editing={editing}
             entryId={entryId}
+            key={session}
             locked={noteDirty}
             navigation={navigation}
             nextAfterDone={Boolean(navigation?.hasNext) && !noteDirty}
@@ -130,9 +152,10 @@ export function DaybookEntrySheet({
             onUnavailable={onUnavailable}
             preview={preview}
             successorOf={navigation ? successorOf : undefined}
+            unavailable={unavailable}
           />
         </div>
-      </SheetContent>
+      </BackDismissibleSheetContent>
     </BackDismissibleSheet>
   );
 }

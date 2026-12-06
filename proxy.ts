@@ -2,6 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { type NextRequest, NextResponse } from "next/server";
 import { env } from "@/env";
 import {
+  adminPageRedirect,
   type SessionStateRow,
   type WorkspaceSessionState,
   workspaceRedirect,
@@ -101,7 +102,8 @@ export async function proxy(request: NextRequest) {
     state = claimed;
   }
 
-  const destination = workspaceRedirect(state);
+  const destination =
+    workspaceRedirect(state) ?? adminPageRedirect(request.nextUrl.pathname, state);
   return destination ? redirectTo(destination, request, response, authHeaders) : response;
 }
 

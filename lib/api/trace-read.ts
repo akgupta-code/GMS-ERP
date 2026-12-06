@@ -3,7 +3,7 @@ import type { NextResponse } from "next/server";
 import type { ZodType } from "zod";
 import { logDatabaseError } from "@/lib/api/log-database-error";
 import { createErrorResponse, createSuccessResponse } from "@/lib/api-utils";
-import { authorizeMember } from "@/lib/auth/require-member";
+import { authorizeAdmin } from "@/lib/auth/require-admin";
 import { hasSameOrigin } from "@/lib/auth/require-same-origin";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { traceGraphSchema } from "@/lib/validations/trace";
@@ -34,10 +34,7 @@ function isSameOriginRead(request: Request): boolean {
   return request.headers.get("sec-fetch-site") === "same-origin";
 }
 
-/**
- * The shared trace route body: same-origin, the read started before the member check, account pin,
- * post-read recheck, graph/schema validation and the one error mapping every trace route uses.
- */
+/** The shared trace route body: same-origin, then administrator and account pin, then parse, then the read with an administrator recheck before any data is returned, then graph/schema validation and the one error mapping every trace route uses. Trace is administrator-only, so every trace route refuses an employee with the masters' 403. */
 export async function readTrace<P, T>({
   request,
   route,
@@ -52,16 +49,7 @@ export async function readTrace<P, T>({
     return createErrorResponse("FORBIDDEN", "Not authorized.", 403);
   }
 
-  const parsed = await parse();
-  const pending = parsed.ok
-    ? (async () => {
-        const supabase = await createServerSupabaseClient();
-        return read(supabase, parsed.value);
-      })()
-    : null;
-  pending?.catch(() => undefined);
-
-  const authorization = await authorizeMember();
+  const [parsed, authorization] = await Promise.all([parse(), authorizeAdmin()]);
   if (authorization.error) return authorization.error;
   if (request.headers.get("X-Expected-User-Id") !== authorization.session.userId) {
     return createErrorResponse(
@@ -78,11 +66,12 @@ export async function readTrace<P, T>({
       parsed.status ?? 400
     );
   }
-  if (pending === null) {
-    return createErrorResponse("DATABASE_ERROR", databaseErrorMessage, 500);
-  }
 
-  const [{ data, error }, recheck] = await Promise.all([pending, authorizeMember()]);
+  const supabase = await createServerSupabaseClient();
+  const [{ data, error }, recheck] = await Promise.all([
+    read(supabase, parsed.value),
+    authorizeAdmin(),
+  ]);
   if (recheck.error) return recheck.error;
   if (recheck.session.userId !== authorization.session.userId) {
     return createErrorResponse("FORBIDDEN", "Not authorized.", 403);

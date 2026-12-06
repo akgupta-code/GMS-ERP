@@ -20,6 +20,8 @@ import { DAYBOOK_HISTORY_PATH } from "@/constants/daybook";
 import { rowAfter, useDaybookEntryStepper } from "@/hooks/use-daybook-entry-stepper";
 import {
   clearDaybookEntryUrl,
+  type DaybookEntryTarget,
+  knownDaybookEntryCode,
   useDaybookEntryParam,
   withDaybookEntry,
 } from "@/hooks/use-daybook-entry-url";
@@ -30,6 +32,7 @@ import { useIsMobile } from "@/hooks/use-mobile";
 import { replacePageUrl, useMobileBackNavigation } from "@/hooks/use-mobile-back-navigation";
 import { useWorkspaceEntry } from "@/hooks/use-workspace-entry";
 import { useWorkspaceReturn } from "@/hooks/use-workspace-navigation";
+import type { DaybookEntryReference } from "@/lib/daybook/entry-reference";
 import type { WorkspaceReturn } from "@/lib/workspace-return";
 import { useDaybookAttentionCounts } from "@/queries/daybook/use-daybook-attention-counts";
 import { useDaybookFeed } from "@/queries/daybook/use-daybook-feed";
@@ -71,7 +74,11 @@ function DaybookActions({ isAdmin, onNewEntry }: DaybookActionsProps) {
 }
 
 interface OpenEntry {
+  /** The `DBK-n` code, or `null` for an id-only address the page does not know the code of. */
+  code: string | null;
   id: string;
+  /** The reference names no entry this member can see: the sheet shows that it was removed. */
+  missing?: boolean;
   /** The row the entry was opened from. A notification's deep link has none. */
   preview?: DaybookEntry | DaybookHistoryRow;
   /** Changes on every open, so the sheet's body starts from a clean state each time. */
@@ -124,16 +131,35 @@ function DaybookWorkspaceContent() {
 
   // A phone's open sheet pushes its history entry under this address, so the page's own address is
   // left alone there; a desktop has no sheet history and carries the parameter in the page address.
+  // The address names the entry by its `DBK-n` code, or by its id while the page does not know the code.
   const showEntry = useCallback(
-    (id: string, preview?: DaybookEntry | DaybookHistoryRow) => {
-      const url = withDaybookEntry(window.location.href, id);
+    (id: string, preview?: DaybookEntry | DaybookHistoryRow, code?: string | null) => {
+      const knownCode = knownDaybookEntryCode(id, rows, preview?.code ?? code);
+      const url = withDaybookEntry(window.location.href, knownCode ?? id);
       if (!isMobile) replacePageUrl(url);
       setActiveEntryId(id);
-      setEntry((current) => ({ id, preview, session: (current?.session ?? 0) + 1, url }));
+      setEntry((current) => ({
+        code: knownCode,
+        id,
+        preview,
+        session: (current?.session ?? 0) + 1,
+        url,
+      }));
       setEntryOpen(true);
     },
-    [isMobile]
+    [isMobile, rows]
   );
+  const showMissing = useCallback((reference: string) => {
+    setActiveEntryId(null);
+    setEntry((current) => ({
+      code: null,
+      id: reference,
+      missing: true,
+      session: (current?.session ?? 0) + 1,
+      url: withDaybookEntry(window.location.href, null),
+    }));
+    setEntryOpen(true);
+  }, []);
   const openEntry = useCallback((row: DaybookEntry) => showEntry(row.id, row), [showEntry]);
   // Closing drops the entry from the address; on a phone the Back that closes the sheet already has.
   const handleEntryOpenChange = useCallback((open: boolean) => {
@@ -248,7 +274,24 @@ function DaybookWorkspaceContent() {
   const backToOrigin = useCallback(() => closeQuickAdd(false), [closeQuickAdd]);
   useMobileBackNavigation(quickAddOpen && returnTo !== null, backToOrigin);
 
-  useDaybookEntryParam((id) => showEntry(id));
+  const openReference = useCallback(
+    (target: DaybookEntryTarget) => showEntry(target.id, target.row, target.code),
+    [showEntry]
+  );
+  const findLoaded = useCallback(
+    (reference: DaybookEntryReference) =>
+      rows.find((row) =>
+        reference.kind === "id" ? row.id === reference.id : row.entryNumber === reference.number
+      ),
+    [rows]
+  );
+  useDaybookEntryParam({
+    findLoaded,
+    onMissing: showMissing,
+    onOpen: openReference,
+    opened: entry,
+    sheetOpen: entryOpen,
+  });
 
   return (
     <>
@@ -288,13 +331,14 @@ function DaybookWorkspaceContent() {
         <DaybookEntrySheet
           entryId={entry.id}
           historyUrl={entry.url}
-          key={entry.session}
           navigation={navigation}
           onLockChange={setEntryLocked}
           onOpenChange={handleEntryOpenChange}
           onUnavailable={clearDaybookEntryUrl}
           open={entryOpen}
           preview={entry.preview}
+          session={entry.session}
+          unavailable={entry.missing}
         />
       ) : null}
     </>
