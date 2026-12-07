@@ -9,6 +9,26 @@ import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { inviteCreateSchema } from "@/lib/validations/auth";
 
 const MAX_BODY_BYTES = 65_536;
+const AUTH_USERS_PAGE_SIZE = 1000;
+
+/** Reads Auth user emails page by page, so the load costs one call per 1,000 accounts, not one per member. */
+async function listAuthEmailsByUserId(): Promise<
+  { emails: Map<string, string>; error: null } | { emails: null; error: unknown }
+> {
+  const emails = new Map<string, string>();
+  for (let page = 1; ; page += 1) {
+    // biome-ignore lint/performance/noAwaitInLoops: Whether another page is needed depends on this page's length.
+    const { data, error } = await supabaseAdmin.auth.admin.listUsers({
+      page,
+      perPage: AUTH_USERS_PAGE_SIZE,
+    });
+    if (error) return { emails: null, error };
+    for (const user of data.users) {
+      if (user.email !== undefined) emails.set(user.id, user.email);
+    }
+    if (data.users.length < AUTH_USERS_PAGE_SIZE) return { emails, error: null };
+  }
+}
 
 export async function GET() {
   const membership = await requireMembership("admin");
@@ -18,7 +38,7 @@ export async function GET() {
     await Promise.all([
       supabaseAdmin
         .from("invite_links")
-        .select("id, role, token, expires_at, created_at")
+        .select("id, role, token, created_by, expires_at, created_at")
         .order("created_at", { ascending: false }),
       supabaseAdmin
         .from("memberships")
@@ -36,22 +56,54 @@ export async function GET() {
     return createErrorResponse("DATABASE_ERROR", "Unable to load access settings.", 503);
   }
 
-  const employees = await Promise.all(
-    (members ?? []).map(async (member) => {
-      const { data } = await supabaseAdmin.auth.admin.getUserById(member.user_id);
-      return {
-        createdAt: member.created_at,
-        email: data.user?.email ?? "Unavailable",
-        role: member.role,
-        status: member.status,
-        updatedAt: member.updated_at,
-        userId: member.user_id,
-      };
-    })
+  const authEmails =
+    members && members.length > 0
+      ? await listAuthEmailsByUserId()
+      : { emails: new Map<string, string>(), error: null };
+  if (authEmails.emails === null) {
+    logDatabaseError({
+      error: authEmails.error,
+      method: "GET",
+      route: "/api/auth/invites",
+      userId: membership.userId,
+    });
+    return createErrorResponse("DATABASE_ERROR", "Unable to load access settings.", 503);
+  }
+
+  const activeAdminIds = new Set(
+    (members ?? [])
+      .filter((member) => member.role === "admin" && member.status === "active")
+      .map((member) => member.user_id)
   );
 
+  const employees = (members ?? []).map((member) => ({
+    createdAt: member.created_at,
+    email: authEmails.emails.get(member.user_id) ?? "Unavailable",
+    role: member.role,
+    status: member.status,
+    updatedAt: member.updated_at,
+    userId: member.user_id,
+  }));
+
   return Response.json(
-    { employees, invites: invites ?? [] },
+    {
+      employees,
+      invites: (invites ?? []).map((invite) => {
+        const createdByMe = invite.created_by === membership.userId;
+        return {
+          created_at: invite.created_at,
+          created_by_email: invite.created_by
+            ? (authEmails.emails.get(invite.created_by) ?? null)
+            : null,
+          created_by_me: createdByMe,
+          creator_active: invite.created_by ? activeAdminIds.has(invite.created_by) : false,
+          expires_at: invite.expires_at,
+          id: invite.id,
+          role: invite.role,
+          token: createdByMe ? invite.token : null,
+        };
+      }),
+    },
     { headers: { "cache-control": "no-store" } }
   );
 }

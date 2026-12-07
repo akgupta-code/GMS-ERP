@@ -63,10 +63,11 @@ function formatDate(value: string | Date): string {
   return new Intl.DateTimeFormat(undefined, { dateStyle: "medium" }).format(date);
 }
 
-type InviteState = "Active" | "Expired";
+type InviteState = "Active" | "Expired" | "Inactive";
 
 function inviteState(invite: TeamInvite): InviteState {
   if (invite.expires_at && Date.parse(invite.expires_at) <= Date.now()) return "Expired";
+  if (!invite.creator_active) return "Inactive";
   return "Active";
 }
 
@@ -80,6 +81,11 @@ function describeExpiry(expiresAt: string | null): { absolute: string | null; re
   return { absolute, relative: formatDistanceToNow(expires, { addSuffix: true }) };
 }
 
+function creatorLabel(invite: TeamInvite): string {
+  if (invite.created_by_me) return "You";
+  return invite.created_by_email ?? "Unavailable";
+}
+
 function ExpiryLine({ relative, state }: { relative: string; state: InviteState }) {
   return (
     <span className="inline-flex items-center gap-1.5">
@@ -90,8 +96,14 @@ function ExpiryLine({ relative, state }: { relative: string; state: InviteState 
           state === "Active" ? "bg-success" : "bg-muted-foreground"
         )}
       />
-      <span className="sr-only">{state}: </span>
-      {relative}
+      {state === "Inactive" ? (
+        "Inactive"
+      ) : (
+        <>
+          <span className="sr-only">{state}: </span>
+          {relative}
+        </>
+      )}
     </span>
   );
 }
@@ -240,11 +252,14 @@ function TeamMemberCard({ disabled, isCurrentUser, member, onUpdate }: TeamMembe
 
 function TeamInviteRow({ deleteDisabled, invite, link, onDelete }: TeamInviteRowProps) {
   const state = inviteState(invite);
-  const expired = state === "Expired";
+  const unavailable = state !== "Active";
   const expiry = describeExpiry(invite.expires_at);
+  const creator = creatorLabel(invite);
 
   return (
-    <tr className={cn("border-b last:border-0", expired && "bg-muted/20 text-muted-foreground")}>
+    <tr
+      className={cn("border-b last:border-0", unavailable && "bg-muted/20 text-muted-foreground")}
+    >
       <td className="px-4 py-3">
         <RoleChip role={invite.role} />
       </td>
@@ -261,9 +276,14 @@ function TeamInviteRow({ deleteDisabled, invite, link, onDelete }: TeamInviteRow
       <td className="whitespace-nowrap px-4 py-3 text-muted-foreground text-xs">
         {formatDate(invite.created_at)}
       </td>
+      <td className="px-4 py-3 text-muted-foreground text-xs">
+        <span className="block max-w-48 truncate" title={creator}>
+          {creator}
+        </span>
+      </td>
       <td className="px-4 py-3">
         <div className="flex items-center justify-end gap-1">
-          {!expired && link ? <CopyInviteLinkButton link={link} /> : null}
+          {!unavailable && link ? <CopyInviteLinkButton link={link} /> : null}
           <DeleteInviteButton disabled={deleteDisabled} invite={invite} onDelete={onDelete} />
         </div>
       </td>
@@ -297,20 +317,21 @@ function DeleteInviteButton({
 
 function TeamInviteCard({ deleteDisabled, invite, link, onDelete }: TeamInviteRowProps) {
   const state = inviteState(invite);
-  const expired = state === "Expired";
+  const unavailable = state !== "Active";
   const expiry = describeExpiry(invite.expires_at);
+  const creator = creatorLabel(invite);
 
   return (
     <li
       className={cn(
         "flex flex-col gap-3 px-4 py-4",
-        expired && "bg-muted/20 text-muted-foreground"
+        unavailable && "bg-muted/20 text-muted-foreground"
       )}
     >
       <div className="flex items-center justify-between gap-3">
         <RoleChip role={invite.role} />
         <div className="flex items-center gap-1">
-          {!expired && link ? <CopyInviteLinkButton link={link} /> : null}
+          {!unavailable && link ? <CopyInviteLinkButton link={link} /> : null}
           <DeleteInviteButton disabled={deleteDisabled} invite={invite} onDelete={onDelete} />
         </div>
       </div>
@@ -325,6 +346,12 @@ function TeamInviteCard({ deleteDisabled, invite, link, onDelete }: TeamInviteRo
         <div className="flex flex-col gap-0.5">
           <dt className="text-muted-foreground">Created</dt>
           <dd className="text-muted-foreground">{formatDate(invite.created_at)}</dd>
+        </div>
+        <div className="col-span-2 flex min-w-0 flex-col gap-0.5">
+          <dt className="text-muted-foreground">Created by</dt>
+          <dd className="truncate text-muted-foreground" title={creator}>
+            {creator}
+          </dd>
         </div>
       </dl>
     </li>
@@ -439,19 +466,20 @@ export function TeamAccessTable({
       {view === "invites" && (
         <div className="min-w-0">
           <div className={cn("overflow-x-auto", !(loading || loadError) && "hidden sm:block")}>
-            <table className="w-full min-w-[560px] text-left text-sm">
+            <table className="w-full min-w-[680px] text-left text-sm">
               <thead className="border-b">
                 <tr className="text-muted-foreground text-xs">
                   <th className="px-4 py-2.5 font-normal">Role</th>
                   <th className="px-4 py-2.5 font-normal">Expires</th>
                   <th className="px-4 py-2.5 font-normal">Created</th>
+                  <th className="px-4 py-2.5 font-normal">Created by</th>
                   <th className="px-4 py-2.5 text-right font-normal">
                     <span className="sr-only">Actions</span>
                   </th>
                 </tr>
               </thead>
               <TeamAccessBody
-                colSpan={4}
+                colSpan={5}
                 label="Loading invite links"
                 loadError={loadError}
                 loading={loading}
@@ -468,7 +496,7 @@ export function TeamAccessTable({
                 ))}
                 {invites.length === 0 && (
                   <tr>
-                    <td className="px-4 py-6 text-muted-foreground" colSpan={4}>
+                    <td className="px-4 py-6 text-muted-foreground" colSpan={5}>
                       No invite links.
                     </td>
                   </tr>

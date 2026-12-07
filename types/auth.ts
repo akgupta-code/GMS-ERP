@@ -1,5 +1,8 @@
 export interface TeamInvite {
   created_at: string;
+  created_by_email: string | null;
+  created_by_me: boolean;
+  creator_active: boolean;
   expires_at: string | null;
   id: string;
   role: "admin" | "employee";
