@@ -11,7 +11,7 @@ const QUERY: TableQuerySpec = {
   facets: [],
   paged: true,
   search: true,
-  sorts: ["name", "abbreviation", "openingBlockNumber", "openingBlockYear", "colours"],
+  sorts: ["name", "abbreviation", "openingBlockNumber", "colours"],
 };
 
 const quarryColourRowSchema = z.object({
@@ -22,11 +22,10 @@ const quarryColourRowSchema = z.object({
 
 const quarryRowSchema = z.object({
   abbreviation: z.string(),
-  allocated_years: z.array(z.number().int()),
   colours: z.array(quarryColourRowSchema),
   name: z.string(),
+  numbering_locked: z.boolean(),
   opening_block_number: z.union([z.number(), z.string()]).nullable(),
-  opening_block_year: z.number().int().nullable(),
   quarry_id: z.uuid(),
   total_count: z.number().int().nonnegative(),
   used: z.boolean(),
@@ -98,13 +97,12 @@ export async function GET(request: Request) {
             id: row.quarry_id,
             name: row.name,
             opening_block_number: row.opening_block_number,
-            opening_block_year: row.opening_block_year,
             quarry_colours: row.colours,
             version: row.version,
           },
           {
-            allocatedYears: row.allocated_years,
             colourIds: row.used_colour_ids,
+            numberingLocked: row.numbering_locked,
             used: row.used,
           }
         )

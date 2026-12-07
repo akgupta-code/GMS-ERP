@@ -150,12 +150,12 @@ function PurchaseBatchFields({
   const rateSchedule = useDraftRateSchedule("blocks", draft);
   const master = useDraftMasters("blocks", draft, context.quarries, rateSchedule.data);
   const lookupQuarryColour = useQuarryColourLookup();
-  // A create waits for the reference and block numbering its read brings, since a code or a save
+  // A create waits for the reference and the quarry numbering its read brings, since a code or a save
   // before they land would be numbered from rows this form did not read. An edit names its codes
   // from the saved blocks and waits only for the quarry list its block-code check reads.
   const ready = editing
     ? context.quarries !== undefined
-    : (!awaitingReference || Boolean(reference)) && context.blockNumbering !== undefined;
+    : (!awaitingReference || Boolean(reference)) && context.quarries !== undefined;
   const [addCount, setAddCount] = useState("1");
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);

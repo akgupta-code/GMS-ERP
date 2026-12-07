@@ -162,7 +162,6 @@ export const formContextSchema = z.object({
       z.object({
         abbreviation: z.string(),
         opening_number: z.number().int().positive().nullable(),
-        opening_year: z.number().int().nullable(),
         quarry_id: z.uuid(),
       })
     )
@@ -208,7 +207,6 @@ export function mapFactoryFormContext(
           quarries: rows.quarries.map((quarry) => ({
             abbreviation: quarry.abbreviation,
             openingNumber: quarry.opening_number === null ? null : String(quarry.opening_number),
-            openingYear: quarry.opening_year,
             quarryId: quarry.quarry_id,
           })),
         }),

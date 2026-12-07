@@ -1,9 +1,4 @@
-import {
-  MAX_OPENING_BLOCK_YEAR,
-  MIN_OPENING_BLOCK_YEAR,
-  QUARRY_OPENING_BLOCK_NUMBER_KEY,
-  QUARRY_OPENING_BLOCK_YEAR_KEY,
-} from "@/constants/block-numbering";
+import { QUARRY_OPENING_BLOCK_NUMBER_KEY } from "@/constants/block-numbering";
 import { CONSUMABLE_TYPES, CONSUMABLE_WORK_UNITS } from "@/constants/consumables";
 import {
   type CustomerContact,
@@ -27,8 +22,6 @@ export const masterCategories = [
 ] as const;
 export type MasterCategory = (typeof masterCategories)[number];
 export interface MasterRecord {
-  /** Opening block years that already own a serial series, for the numbering lock. */
-  allocatedYears?: number[];
   /** Colour ids in the same order as `colours`; absent when the read carries names only. */
   colourIds?: string[];
   colours?: string[];
@@ -37,6 +30,8 @@ export interface MasterRecord {
   id: string;
   /** Display text for source fields the row's labels point at, e.g. a rate's carrier. */
   labels?: Record<string, string>;
+  /** True once the quarry has issued any block, so its starting block number is locked. */
+  numberingLocked?: boolean;
   /** The next scheduled rate after today, when the master has one. Set by the table reads. */
   upcoming?: UpcomingMasterRate;
   /** Whether a factory record references it, from the read's usage flag. */
@@ -120,18 +115,10 @@ export const masterConfig: Record<MasterCategory, MasterConfig> = {
       },
       {
         key: QUARRY_OPENING_BLOCK_NUMBER_KEY,
-        label: "Block sequence",
+        label: "Starting block number",
         min: 1,
         optional: true,
         type: "integer",
-      },
-      {
-        key: QUARRY_OPENING_BLOCK_YEAR_KEY,
-        label: "Opening marking year",
-        max: MAX_OPENING_BLOCK_YEAR,
-        min: MIN_OPENING_BLOCK_YEAR,
-        optional: true,
-        type: "year",
       },
       { key: "colours", label: "Colours" },
     ],

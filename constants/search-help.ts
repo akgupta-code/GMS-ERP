@@ -237,8 +237,7 @@ export const MASTER_SEARCH_HELP: Partial<Record<MasterCategory, SearchHelpEntry>
     fields: [
       { label: "Name" },
       { label: "Block code" },
-      { label: "Block sequence" },
-      { label: "Opening marking year" },
+      { label: "Starting block number" },
       { label: "Colours" },
     ],
     label: "quarries",

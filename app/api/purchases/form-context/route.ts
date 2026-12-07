@@ -6,25 +6,15 @@ import { hasSameOrigin } from "@/lib/auth/require-same-origin";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import type { FactoryFormContextInput } from "@/types/factory-form-context";
 
-const numberingSchema = z.object({
-  highestSerial: z.number().int().nonnegative(),
-  quarry: z.string(),
-  quarry_id: z.uuid(),
-  year: z.number().int(),
-});
-
 const quarrySchema = z.object({
   abbreviation: z.string(),
-  highest_serial: z.number().int().nonnegative().nullable().optional(),
+  highest_serial: z.number().int().nonnegative(),
   opening_number: z.number().int().positive().nullable(),
-  opening_year: z.number().int().nullable(),
   quarry_id: z.uuid(),
 });
 
 const formContextSchema = z.object({
   next_purchase_id: z.string(),
-  numbering: z.array(numberingSchema),
-  numbering_rule: z.enum(["per_year", "per_quarry"]).optional(),
   quarries: z.array(quarrySchema),
 });
 
@@ -92,21 +82,11 @@ export async function GET(request: Request) {
 
   return noStore(
     createSuccessResponse<FactoryFormContextInput>({
-      blockNumbering: parsed.data.numbering.map((numbering) => ({
-        highestSerial: numbering.highestSerial,
-        quarry: numbering.quarry,
-        quarryId: numbering.quarry_id,
-        year: numbering.year,
-      })),
       nextPurchaseId: parsed.data.next_purchase_id,
-      numberingRule: parsed.data.numbering_rule ?? "per_year",
       quarries: parsed.data.quarries.map((quarry) => ({
         abbreviation: quarry.abbreviation,
-        ...(quarry.highest_serial === undefined || quarry.highest_serial === null
-          ? {}
-          : { highestSerial: quarry.highest_serial }),
+        highestSerial: quarry.highest_serial,
         openingNumber: quarry.opening_number === null ? null : String(quarry.opening_number),
-        openingYear: quarry.opening_year,
         quarryId: quarry.quarry_id,
       })),
     })

@@ -58,7 +58,8 @@ export async function POST(request: Request) {
     p_expected_version: null,
     p_name: parsed.data.name,
     p_opening_block_number: parsed.data.openingBlockNumber,
-    p_opening_block_year: parsed.data.openingBlockYear,
+    // Ignored by the database since the year left block codes; kept until the column is dropped.
+    p_opening_block_year: null,
     p_quarry_id: null,
   });
   if (error) {

@@ -16,7 +16,6 @@ const SORT_IDS = [
   "name",
   "abbreviation",
   "openingBlockNumber",
-  "openingBlockYear",
   "colours",
 ] as const satisfies readonly NonNullable<QuarryTableParams["sort"]>[];
 
@@ -64,7 +63,7 @@ function useQuarryMasterTable(
 
 /**
  * The quarries master page over the paged server read. Its rows carry the usage flags, the
- * in-use colour ids and the allocated years the form and table lock with.
+ * in-use colour ids and the numbering lock the form and table use.
  */
 export function QuarryCategoryView() {
   return (

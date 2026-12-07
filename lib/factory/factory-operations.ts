@@ -1338,7 +1338,7 @@ function validateBlockPurchase(
     !Number.isSafeInteger(Number(serial)) ||
     Number(serial) <= 0
   ) {
-    return "The block code must match its quarry, serial number, and marking year.";
+    return "The block code must match its quarry and serial number.";
   }
   return null;
 }
@@ -1391,22 +1391,16 @@ function validateNewBlockNumbering(
     return numberingError;
   }
   if (draft.values.quarry && draft.values.marked && !draft.id.trim()) {
-    return "The next block number is unavailable. Check the quarry's starting block number and opening marking year.";
+    return "The next block number is unavailable. Check the quarry's starting block number.";
   }
   const config = quarry ? getBlockNumberingConfig(quarry) : { status: "legacy" as const };
   if (config.status === "configured") {
-    const [, serialText, yearCode] = draft.id.trim().split("-");
+    const [, serialText] = draft.id.trim().split("-");
     const serial = Number(serialText);
-    const configuredYearCode = String(config.year % 100).padStart(2, "0");
     // A batch passes its generated codes one by one, so this must not require the
-    // code to be the exact next number; it only rejects codes below the opening start.
-    // A code without a year belongs to the quarry, so the opening start applies to it too.
-    if (
-      (yearCode === undefined || yearCode === configuredYearCode) &&
-      Number.isSafeInteger(serial) &&
-      serial < config.startNumber
-    ) {
-      return `The first block number for ${config.year} is ${config.startNumber}. Use that number or a later generated number.`;
+    // code to be the exact next number; it only rejects codes below the starting number.
+    if (Number.isSafeInteger(serial) && serial < config.startNumber) {
+      return `The first block number is ${config.startNumber}. Use that number or a later generated number.`;
     }
   }
   return null;

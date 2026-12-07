@@ -7,11 +7,11 @@ interface QuarryColour {
 }
 
 export interface QuarryUsage {
-  /** Block years that already have an allocated serial series. */
-  allocatedYears: number[];
   /** Colour ids referenced by purchases. */
   colourIds: string[];
-  /** True when a purchase or an allocated block year references the quarry. */
+  /** True once the quarry has issued any block, so its starting block number is locked. */
+  numberingLocked: boolean;
+  /** True when a purchase or a transport rate references the quarry. */
   used: boolean;
 }
 
@@ -21,7 +21,6 @@ export interface Quarry {
   id: string;
   name: string;
   openingBlockNumber: number | null;
-  openingBlockYear: number | null;
   usage: QuarryUsage;
   version: number;
 }
@@ -38,8 +37,8 @@ export interface QuarryTableParams {
   page: number;
   pageSize: PageSize;
   q: string;
-  /** The table's sortable columns: both names, the numbering pair and the colours. */
-  sort: "name" | "abbreviation" | "openingBlockNumber" | "openingBlockYear" | "colours" | null;
+  /** The table's sortable columns: both names, the starting block number and the colours. */
+  sort: "name" | "abbreviation" | "openingBlockNumber" | "colours" | null;
 }
 
 export type { QuarryInput } from "@/lib/validations/quarry";

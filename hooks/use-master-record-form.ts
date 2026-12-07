@@ -5,7 +5,6 @@ import { useRole } from "@/components/providers/role-provider";
 import {
   DEFAULT_OPENING_BLOCK_NUMBER,
   QUARRY_OPENING_BLOCK_NUMBER_KEY,
-  QUARRY_OPENING_BLOCK_YEAR_KEY,
 } from "@/constants/block-numbering";
 import { useMasterRecordMutations } from "@/hooks/use-master-record-mutations";
 import { createRecordId } from "@/lib/factory/create-record-id";
@@ -29,7 +28,6 @@ export function useMasterRecordForm({
       category === "quarries"
         ? {
             [QUARRY_OPENING_BLOCK_NUMBER_KEY]: String(DEFAULT_OPENING_BLOCK_NUMBER),
-            [QUARRY_OPENING_BLOCK_YEAR_KEY]: String(new Date().getFullYear()),
           }
         : {};
     return {

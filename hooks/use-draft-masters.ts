@@ -2,10 +2,7 @@
 
 import { useMemo } from "react";
 import { useSessionUserId } from "@/components/providers/session-user-provider";
-import {
-  QUARRY_OPENING_BLOCK_NUMBER_KEY,
-  QUARRY_OPENING_BLOCK_YEAR_KEY,
-} from "@/constants/block-numbering";
+import { QUARRY_OPENING_BLOCK_NUMBER_KEY } from "@/constants/block-numbering";
 import type { FactorySectionId } from "@/lib/factory/data";
 import type { FactoryDraft } from "@/lib/factory/factory-operations";
 import {
@@ -107,9 +104,6 @@ function quarryRecord(quarry: FactoryFormQuarry): MasterRecord {
       ...(quarry.openingNumber === null
         ? {}
         : { [QUARRY_OPENING_BLOCK_NUMBER_KEY]: quarry.openingNumber }),
-      ...(quarry.openingYear === null
-        ? {}
-        : { [QUARRY_OPENING_BLOCK_YEAR_KEY]: String(quarry.openingYear) }),
     },
   };
 }

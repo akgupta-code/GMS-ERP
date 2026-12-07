@@ -16,18 +16,8 @@ export const quarrySchema = z
     expectedVersion: z.number().int().positive().nullable(),
     name: z.string().trim().min(1).max(100),
     openingBlockNumber: z.number().int().positive().max(Number.MAX_SAFE_INTEGER).nullable(),
-    openingBlockYear: z.number().int().min(2000).max(2099).nullable(),
   })
   .superRefine((quarry, context) => {
-    if ((quarry.openingBlockNumber === null) !== (quarry.openingBlockYear === null)) {
-      context.addIssue({
-        code: "custom",
-        message:
-          "Set both the starting block number and opening marking year, or leave both empty.",
-        path: ["openingBlockNumber"],
-      });
-    }
-
     const colourIds = quarry.colours.flatMap((colour) => (colour.id ? [colour.id] : []));
     if (new Set(colourIds).size !== colourIds.length) {
       context.addIssue({

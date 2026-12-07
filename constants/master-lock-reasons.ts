@@ -21,7 +21,7 @@ export const MASTER_LOCK_REASONS = {
     colour: "This colour is used by purchases, so it can't be renamed or removed.",
     name: "Blocks or transport rates use this quarry, so its name can't change.",
     openingBlockNumber:
-      "Blocks already use this opening year, so the starting number can't change.",
+      "Blocks already use this quarry's numbering, so its starting block number can't change.",
   },
   sawing: {
     name: "Used by sawing jobs, so the name can't change. You can still update the cost.",

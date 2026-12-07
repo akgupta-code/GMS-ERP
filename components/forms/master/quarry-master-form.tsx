@@ -5,14 +5,10 @@ import { MasterRecordField } from "@/components/forms/fields/master-record-field
 import { QuarryColoursField } from "@/components/forms/fields/quarry-colours-field";
 import { Button } from "@/components/ui/button";
 import { FieldError, FieldGroup } from "@/components/ui/field";
-import {
-  QUARRY_OPENING_BLOCK_NUMBER_KEY,
-  QUARRY_OPENING_BLOCK_YEAR_KEY,
-} from "@/constants/block-numbering";
+import { QUARRY_OPENING_BLOCK_NUMBER_KEY } from "@/constants/block-numbering";
 import { MASTER_LOCK_REASONS } from "@/constants/master-lock-reasons";
 import { useMasterRecordForm } from "@/hooks/use-master-record-form";
 import { createRecordId } from "@/lib/factory/create-record-id";
-import { isQuarryNumberingLocked } from "@/lib/masters/block-numbering";
 import { masterConfig } from "@/lib/masters/master-data";
 import { usedQuarryColourNames } from "@/lib/masters/quarry-colours";
 import type { MasterFormInput } from "@/types/master-form";
@@ -40,9 +36,8 @@ export function QuarryMasterForm(props: QuarryMasterFormProps) {
     category: "quarries",
     colours: colourRows.map((row) => row.name),
   });
-  // Sequence settings lock on saved block use, not on transport-rate use. Using the
-  // saved record avoids locking mid-edit when a draft year matches existing blocks.
-  const numberingLocked = record ? isQuarryNumberingLocked(record) : false;
+  // The starting number locks once the quarry has issued any block, so the saved record decides.
+  const numberingLocked = Boolean(record?.numberingLocked);
   const updateMasterValue = useCallback(
     (key: string, value: string) =>
       update(key, key === "abbreviation" ? value.toUpperCase() : value),
@@ -81,9 +76,6 @@ export function QuarryMasterForm(props: QuarryMasterFormProps) {
           {config.fields
             .filter((field) => field.key !== "colours")
             .map((field) => {
-              if (field.key === QUARRY_OPENING_BLOCK_YEAR_KEY) {
-                return null;
-              }
               const openingField = field.key === QUARRY_OPENING_BLOCK_NUMBER_KEY;
               return (
                 <MasterRecordField

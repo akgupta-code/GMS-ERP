@@ -1,30 +1,16 @@
 import type { FactoryRecords } from "@/lib/factory/factory-operations";
-import type { BlockNumberingRule } from "@/lib/masters/block-numbering";
 import type { FactoryEditRow, FactoryWriteIds } from "@/types/factory-edit-record";
-
-/** The highest existing block serial of one quarry in one marking year. */
-export interface FactoryFormBlockNumbering {
-  highestSerial: number;
-  /** The quarry name, kept for a read that predates the id. */
-  quarry: string;
-  /** The quarry id the draft's `quarry` value carries. */
-  quarryId?: string;
-  /** The four-digit marking year, e.g. 2026. */
-  year: number;
-}
 
 /** One quarry's code and opening numbering, so a block code needs no quarry list. */
 export interface FactoryFormQuarry {
   abbreviation: string;
   /**
-   * The highest serial ever issued for the quarry across all years, deleted blocks included. Read
-   * only under the per-quarry rule; absent before the server sends it.
+   * The highest serial ever issued for the quarry across all years, deleted blocks included. A
+   * block code is predicted from it; absent when the read did not carry it.
    */
   highestSerial?: number;
-  /** The opening block number, as exact integer text; null while unset. */
+  /** The starting block number, as exact integer text; null while unset. */
   openingNumber: string | null;
-  /** The opening marking year; null while unset. */
-  openingYear: number | null;
   quarryId: string;
 }
 
@@ -38,7 +24,7 @@ export interface FactoryFormQuarry {
  *
  * Each section fills only what it uses:
  *
- * - blocks: the purchase's own block (edit) and `nextReference`/`blockNumbering`/`nextPurchaseId`.
+ * - blocks: the purchase's own block (edit) and `nextReference`/`quarries`/`nextPurchaseId`.
  * - receiving: the unreceived blocks of the chosen quarry (`blocks`, also the picker), the
  *   receipt's own selected blocks and lines (edit), and the edited receipt (`receiving`).
  * - pieces: the picked receipt line's `blocks`/`receiving` original, the input piece revision,
@@ -55,13 +41,6 @@ export interface FactoryFormQuarry {
  * pickers re-apply `selectableRecords` over them, and the edit locks read `status`.
  */
 export interface FactoryFormContext {
-  /**
-   * The highest existing block serial per quarry and marking year, so a block form can show the
-   * next generated code while its quarry or marked date changes. A block form must supply this
-   * (or `nextReference`) with real data: numbering falls back to the rows in `records`, so a
-   * context without them would offer a code that already exists.
-   */
-  blockNumbering?: FactoryFormBlockNumbering[];
   /**
    * The saved row this read was for, when it was read for an edit: its code, the uuid and version a
    * save addresses, and whether the row may be edited. A form-context route fills it from the row
@@ -81,11 +60,6 @@ export interface FactoryFormContext {
    * stage the next entry continues (`stage`) or the first picker value a candidate read returns.
    */
   nextValues?: Record<string, string>;
-  /**
-   * The block numbering rule the server applies. Absent means `per_year`, the rule codes were
-   * issued under, so an older server response still predicts the right code.
-   */
-  numberingRule?: BlockNumberingRule;
   /** Every quarry's code and opening numbering, so a block code needs no quarry list. */
   quarries?: FactoryFormQuarry[];
   /** The rows this form reads. See the interface note for what each section supplies. */

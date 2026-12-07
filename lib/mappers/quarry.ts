@@ -5,13 +5,12 @@ interface QuarryRow {
   id: string;
   name: string;
   opening_block_number: number | string | null;
-  opening_block_year: number | null;
   quarry_colours: { id: string; name: string; sort_order: number }[];
   version: number;
 }
 
 export function emptyQuarryUsage(): QuarryUsage {
-  return { allocatedYears: [], colourIds: [], used: false };
+  return { colourIds: [], numberingLocked: false, used: false };
 }
 
 export function mapQuarry(row: QuarryRow, usage: QuarryUsage = emptyQuarryUsage()): Quarry {
@@ -24,7 +23,6 @@ export function mapQuarry(row: QuarryRow, usage: QuarryUsage = emptyQuarryUsage(
     id: row.id,
     name: row.name,
     openingBlockNumber: row.opening_block_number === null ? null : Number(row.opening_block_number),
-    openingBlockYear: row.opening_block_year,
     usage,
     version: row.version,
   };
