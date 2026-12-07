@@ -29,6 +29,7 @@ import { createRecordId } from "@/lib/factory/create-record-id";
 import type { MasterRecord } from "@/lib/masters/master-data";
 import { contractorMasterDraftSchema } from "@/lib/validations/contractors";
 import type { ContractorRate } from "@/types/contractor";
+import { formatAmount } from "@/utils/format-money";
 
 interface ContractorMasterFormProps {
   onCancel: () => void;
@@ -235,11 +236,7 @@ export function ContractorMasterForm({ onCancel, onSave, record }: ContractorMas
             </div>
             <div className="flex flex-col gap-1">
               <dt className="text-muted-foreground text-xs">Initial rate / sq. ft.</dt>
-              <dd className="tabular-nums">
-                {new Intl.NumberFormat("en-IN", { currency: "INR", style: "currency" }).format(
-                  Number(rate)
-                )}
-              </dd>
+              <dd className="tabular-nums">{formatAmount(rate)}</dd>
             </div>
             <div className="flex flex-col gap-1">
               <dt className="text-muted-foreground text-xs">Rate effective on</dt>

@@ -19,8 +19,8 @@ interface RateInput {
 }
 
 /**
- * The scheduled change as one plain sentence against the amount in effect: "Rises to ₹650.00 on
- * 15 Dec 2026.", "Drops to ₹550.00 on …", or "Stays ₹600.00 from …" when the amount is the same.
+ * The scheduled change as one plain sentence against the amount in effect: "Rises to ₹650 on
+ * 15 Dec 2026.", "Drops to ₹550 on …", or "Stays ₹600 from …" when the amount is the same.
  */
 function scheduledSentence(currentAmount: string | undefined, next: MasterRatePeriod): string {
   const amount = formatMasterRateAmount(next.rate);

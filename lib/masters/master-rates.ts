@@ -53,7 +53,7 @@ export function formatMasterRepriceSentence(figures: MasterRatePreviewFigures): 
   return repriceSentence(repriced, figures.from, figures.to);
 }
 
-/** The sold-slab sentence of a change, e.g. "3 sold slabs keep their sale cost (₹420.00 difference)." */
+/** The sold-slab sentence of a change, e.g. "3 sold slabs keep their sale cost (₹420 difference)." */
 export function formatMasterSoldSlabSentence(figures: MasterRatePreviewFigures): string {
   return soldSlabSentence(figures.soldSlabs, figures.totalDifference);
 }

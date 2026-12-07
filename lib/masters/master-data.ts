@@ -8,6 +8,7 @@ import {
 import { validateQuarryColours } from "@/lib/masters/quarry-colours";
 import { masterFieldSchema, quarryPrefixSchema } from "@/lib/validations/master-data";
 import type { ContractorDetails } from "@/types/contractor";
+import { formatAmount } from "@/utils/format-money";
 
 export const masterCategories = [
   "quarries",
@@ -220,11 +221,7 @@ export function masterFieldText(field: MasterField, record: MasterRecord): strin
 
 /** A rupee amount as the master lists show it, e.g. ₹1,200 or ₹12.50. */
 export function formatMasterRateAmount(value: string | number): string {
-  return new Intl.NumberFormat("en-IN", {
-    currency: "INR",
-    maximumFractionDigits: 2,
-    style: "currency",
-  }).format(Number(value));
+  return formatAmount(value);
 }
 export function masterRecordLabel(category: MasterCategory, record: MasterRecord): string {
   return category === "transport"

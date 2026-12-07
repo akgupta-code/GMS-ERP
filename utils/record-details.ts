@@ -9,6 +9,7 @@ import {
 import { stockRate } from "@/lib/masters/master-costs";
 import type { MasterData } from "@/lib/masters/master-data";
 import type { AccessRole } from "@/lib/shell/access";
+import { dropZeroFraction } from "@/utils/format-decimal";
 import { formatAmount, formatCost } from "@/utils/format-money";
 
 export function describeOperationLine(
@@ -24,7 +25,7 @@ export function describeOperationLine(
     return `${receivedDimensionsText(line)} · ${receivedVolumeText(line)}`;
   }
   if (section === "sales") {
-    return `Actual ${Number(line.values.actual).toFixed(2)} / billed ${Number(line.values.billed).toFixed(2)} sq. ft.`;
+    return `Actual ${dropZeroFraction(Number(line.values.actual).toFixed(2))} / billed ${dropZeroFraction(Number(line.values.billed).toFixed(2))} sq. ft.`;
   }
   const item = stockRate(line, data);
   if (role === "employee") {

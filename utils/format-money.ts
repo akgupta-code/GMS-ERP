@@ -13,10 +13,17 @@ const NO_VALUE = "—";
 const NOISE_DECIMALS = 10;
 const PAISE_DECIMALS = 2;
 const NOISE_PER_PAISE = TEN ** BigInt(NOISE_DECIMALS - PAISE_DECIMALS);
+const PAISE_PER_RUPEE = TEN ** BigInt(PAISE_DECIMALS);
 const INR = new Intl.NumberFormat("en-IN", {
   currency: "INR",
   maximumFractionDigits: PAISE_DECIMALS,
   minimumFractionDigits: PAISE_DECIMALS,
+  style: "currency",
+});
+const WHOLE_RUPEES = new Intl.NumberFormat("en-IN", {
+  currency: "INR",
+  maximumFractionDigits: 0,
+  minimumFractionDigits: 0,
   style: "currency",
 });
 
@@ -43,12 +50,14 @@ function normalisedNoise(value: MoneyInput): bigint | null {
   return divideRounded(exact.numerator * TEN ** BigInt(NOISE_DECIMALS), exact.denominator);
 }
 
+/** Whole rupees drop the fraction (`₹1,000`); any other value keeps the paisa (`₹1,250.50`). */
 function formatPaise(paise: bigint): string {
-  return INR.format(Number(paise) / 100);
+  const rupees = Number(paise) / Number(PAISE_PER_RUPEE);
+  return paise % PAISE_PER_RUPEE === ZERO ? WHOLE_RUPEES.format(rupees) : INR.format(rupees);
 }
 
 /**
- * An internal cost in rupees, rounded UP to the paisa (toward +∞, so −5.001 shows −5.00).
+ * An internal cost in rupees, rounded UP to the paisa (toward +∞, so −5.001 shows −₹5).
  * `—` for a missing or non-numeric value.
  */
 export function formatCost(value: MoneyInput): string {

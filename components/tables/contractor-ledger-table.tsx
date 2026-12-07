@@ -3,6 +3,7 @@
 import { format, parseISO } from "date-fns";
 import { useCallback } from "react";
 import { Button } from "@/components/ui/button";
+import { decimal } from "@/lib/factory/factory-operations";
 import { cn } from "@/lib/utils";
 import type { ContractorLedgerMonth } from "@/types/contractor";
 import { formatAmount } from "@/utils/format-money";
@@ -127,7 +128,7 @@ function LedgerTotal({ emphasized, label, value }: LedgerTotalProps) {
 }
 
 function area(value: number): string {
-  return `${new Intl.NumberFormat("en-IN", { maximumFractionDigits: 2 }).format(value)} sq. ft.`;
+  return `${decimal(value)} sq. ft.`;
 }
 
 function formatLedgerMonth(month: string): string {

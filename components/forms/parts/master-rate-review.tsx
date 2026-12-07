@@ -101,7 +101,7 @@ interface RemovalLineProps {
   named: MasterRatePeriod | null;
 }
 
-/** A removal's one line: "Remove ₹550.00 · 01 Nov 2026 – 04 Dec 2026". */
+/** A removal's one line: "Remove ₹550 · 01 Nov 2026 – 04 Dec 2026". */
 function RemovalLine({ before, named }: RemovalLineProps) {
   return (
     <p className="font-medium text-sm tabular-nums">

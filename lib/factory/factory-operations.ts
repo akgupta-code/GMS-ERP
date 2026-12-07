@@ -75,6 +75,7 @@ import type { DraftLotImage } from "@/types/lot-image";
 import type { SaleBooking } from "@/types/sale-booking";
 import type { SlabScrapEntry } from "@/types/slab-scrap";
 import { formatDisplayDateTime } from "@/utils/format-date";
+import { formatDecimal } from "@/utils/format-decimal";
 import { formatAmount, formatCost } from "@/utils/format-money";
 import { pluralize } from "@/utils/pluralize";
 import { getSaleAllowance } from "@/utils/sale-allowance";
@@ -418,10 +419,7 @@ export function formatQuotedPrice(value: string | null | undefined): string {
   return value?.trim() ? formatAmount(value) : "Not set";
 }
 export function decimal(value: number, digits = 2) {
-  return value.toLocaleString("en-IN", {
-    maximumFractionDigits: digits,
-    minimumFractionDigits: digits,
-  });
+  return formatDecimal(value, digits);
 }
 export function formatSaleAllowance(value: number | null): string {
   return value === null ? "—" : `${decimal(value)}%`;

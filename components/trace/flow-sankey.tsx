@@ -9,7 +9,9 @@ import {
 } from "d3-sankey";
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { decimal } from "@/lib/factory/factory-operations";
 import type { TraceFlowLink, TraceFlowNode, TraceFlowPanel } from "@/types/trace";
+import { dropZeroFraction } from "@/utils/format-decimal";
 
 type FlowNode = TraceFlowNode;
 type FlowLink = TraceFlowLink;
@@ -45,17 +47,12 @@ function fillFor(stageId: string): string {
   return NODE_FILL[stageId] ?? "rgb(var(--chart-1-rgb))";
 }
 
-function formatValue(value: number, digits: number): string {
-  return new Intl.NumberFormat("en-IN", {
-    maximumFractionDigits: digits,
-    minimumFractionDigits: digits,
-  }).format(value);
-}
-
 function percent(value: number, total: number): string {
   if (total <= 0) return "0%";
   const share = (value / total) * 100;
-  return share > 0 && share < 1 ? `${share.toFixed(1)}%` : `${Math.round(share)}%`;
+  return share > 0 && share < 1
+    ? `${dropZeroFraction(share.toFixed(1))}%`
+    : `${Math.round(share)}%`;
 }
 
 function truncate(text: string, length = LABEL_LENGTH): string {
@@ -158,7 +155,7 @@ function FlowLinkShape({ active, activate, clearActive, digits, link, unit }: Fl
   const target = link.target as LaidNode;
   const path = LINK_PATH(link);
   const share = percent(link.value, source.value ?? 0);
-  const description = `${source.label} to ${target.label} · ${formatValue(link.value, digits)} ${unit} · ${share} of ${source.label}`;
+  const description = `${source.label} to ${target.label} · ${decimal(link.value, digits)} ${unit} · ${share} of ${source.label}`;
   const highlighted = active !== null && (source.id === active || target.id === active);
 
   return (
@@ -230,11 +227,11 @@ function FlowNodeShape({
 }: FlowNodeShapeProps) {
   const sourceNode = node.targetLinks?.[0]?.source as LaidNode | undefined;
   const share = sourceNode ? percent(node.value ?? 0, sourceNode.value ?? 0) : "100%";
-  const value = formatValue(node.value ?? 0, digits);
+  const value = decimal(node.value ?? 0, digits);
   const detail =
     node.areaSqft === undefined
       ? ""
-      : ` · ${formatValue(node.areaSqft, 2)} sq ft · ${node.slabs ?? 0} slabs`;
+      : ` · ${decimal(node.areaSqft, 2)} sq ft · ${node.slabs ?? 0} slabs`;
   const description = `${node.label} · ${value} ${unit} · ${share}${sourceNode ? ` of ${sourceNode.label}` : ""}${detail}`;
   const highlighted = active !== null && node.id === active;
   const x0 = node.x0 ?? 0;

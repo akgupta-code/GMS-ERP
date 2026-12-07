@@ -12,6 +12,7 @@ import {
   multiplyExact,
   toExactFraction,
 } from "@/utils/exact-decimal";
+import { formatDecimal } from "@/utils/format-decimal";
 
 /** Slab/sale inches may exceed the source by float-conversion noise only; SQL allows 1e-9. */
 const DIMENSION_TOLERANCE_INCHES = 1e-9;
@@ -54,10 +55,7 @@ export function slabAreaSqFt(values: Record<string, string>) {
 export function slabDimensionText(values: Record<string, string>) {
   const dimension = (key: "length" | "width") =>
     values[key]?.trim()
-      ? slabDimensionInches(values, key).toLocaleString("en-IN", {
-          maximumFractionDigits: SLAB_DIMENSION_DECIMAL_PLACES,
-          minimumFractionDigits: SLAB_DIMENSION_DECIMAL_PLACES,
-        })
+      ? formatDecimal(slabDimensionInches(values, key), SLAB_DIMENSION_DECIMAL_PLACES)
       : "—";
   return `${dimension("length")} × ${dimension("width")} in`;
 }
