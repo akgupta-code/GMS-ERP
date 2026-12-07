@@ -1,4 +1,9 @@
-export const CONSUMABLE_TYPES = ["Resin", "Grinding abrasive", "Polishing abrasive"] as const;
+export const CONSUMABLE_TYPES = [
+  "Resin",
+  "Grinding abrasive",
+  "Polishing abrasive",
+  "Cutting abrasive",
+] as const;
 export type ConsumableType = (typeof CONSUMABLE_TYPES)[number];
 
 export const PROCESSING_STAGES = ["Grinding", "Curing", "Polishing"] as const;
