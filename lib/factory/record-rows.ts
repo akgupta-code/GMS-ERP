@@ -1,7 +1,7 @@
 import { PROCESSING_STAGES, type ProcessingStage } from "@/constants/consumables";
 import type { FactoryRecord } from "@/lib/factory/data";
 import { formatFactoryCode, formatFactoryCodeList } from "@/lib/factory/factory-codes";
-import { money, numberValue } from "@/lib/factory/factory-operations";
+import { numberValue } from "@/lib/factory/factory-operations";
 import { isBookingSection, type RecordSection } from "@/lib/factory/record-sections";
 import { type AccessRole, canEditSection } from "@/lib/shell/access";
 import type {
@@ -9,6 +9,7 @@ import type {
   RecordRowDispatchState,
   RecordRowMobileSummary,
 } from "@/types/record-rows";
+import { formatAmount } from "@/utils/format-money";
 import { pluralize } from "@/utils/pluralize";
 
 /** One row's flags: what it carries, with the section's edit rule filling what it does not. */
@@ -44,7 +45,7 @@ function textSummary(
   if (!operation) return undefined;
   const meta =
     section === "blocks" && role === "admin"
-      ? `${money(numberValue(operation.values, "price"))}${operation.values.unit === "CBM" ? " / m³" : " lump sum"}`
+      ? `${formatAmount(numberValue(operation.values, "price"))}${operation.values.unit === "CBM" ? " / m³" : " lump sum"}`
       : undefined;
   return {
     kind: "text",

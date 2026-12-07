@@ -1,10 +1,10 @@
 import { Table, TableRow } from "@/components/tables/shared/customizable-table";
 import { TableBody, TableCaption, TableCell, TableHead, TableHeader } from "@/components/ui/table";
-import { money } from "@/lib/factory/factory-operations";
 import {
   type getInventoryProductionCosts,
   productionCostStages,
 } from "@/lib/factory/inventory-costs";
+import { formatCost } from "@/utils/format-money";
 
 interface InventoryCostBreakdownTableProps {
   area: number;
@@ -30,7 +30,7 @@ export function InventoryCostBreakdownTable({ area, breakdown }: InventoryCostBr
           <TableRow key={key}>
             <TableHead scope="row">{label}</TableHead>
             <TableCell className="text-right tabular-nums">
-              {area > 0 ? money((breakdown[key] ?? 0) / area, 2) : "—"}
+              {area > 0 ? formatCost((breakdown[key] ?? 0) / area) : "—"}
             </TableCell>
           </TableRow>
         ))}

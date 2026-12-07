@@ -8,13 +8,13 @@ import { FieldGroup, FieldSet } from "@/components/ui/field";
 import { CONSUMABLE_WORK_UNIT } from "@/constants/consumables";
 import {
   type FactoryLine,
-  money,
   numberValue,
   type OperationField,
 } from "@/lib/factory/factory-operations";
 import { stockRate } from "@/lib/masters/master-costs";
 import type { MasterData } from "@/lib/masters/master-data";
 import type { AccessRole } from "@/lib/shell/access";
+import { formatAmount, formatCost } from "@/utils/format-money";
 
 interface ProcessingConsumableRowProps {
   consumableType: string | undefined;
@@ -74,8 +74,8 @@ export function ProcessingConsumableRow({
       </FieldGroup>
       {role === "admin" && (
         <p className="text-muted-foreground text-xs">
-          {money(item.rate, 2)} / {item.unit || CONSUMABLE_WORK_UNIT} ·{" "}
-          {money(item.rate * numberValue(line.values, "processedArea"), 2)} processing cost
+          {formatAmount(item.rate)} / {item.unit || CONSUMABLE_WORK_UNIT} ·{" "}
+          {formatCost(item.rate * numberValue(line.values, "processedArea"))} processing cost
         </p>
       )}
     </FieldSet>

@@ -17,7 +17,7 @@ import { useServerTableState } from "@/hooks/use-server-table-state";
 import { useSessionTableSort } from "@/hooks/use-session-table-sort";
 import type { FactoryRecord } from "@/lib/factory/data";
 import { formatFactoryCode } from "@/lib/factory/factory-codes";
-import { decimal, money } from "@/lib/factory/factory-operations";
+import { decimal } from "@/lib/factory/factory-operations";
 import { saleRecord } from "@/lib/factory/record-mappers";
 import { saleTableParams } from "@/lib/factory/record-table-params";
 import { type AccessRole, getSectionColumns } from "@/lib/shell/access";
@@ -28,6 +28,7 @@ import type { RecordTableControlsInput, RecordTableInput } from "@/types/record-
 import type { SaleFilterOptions, SaleTableRow } from "@/types/sales";
 import { errorMessage } from "@/utils/error-message";
 import { formatCompactDisplayDate, formatDisplayDate } from "@/utils/format-date";
+import { formatAmount } from "@/utils/format-money";
 import { isNumericRecordTableColumn, isTableLoading } from "@/utils/record-table";
 import { type TableSort, toggleTableSort } from "@/utils/table-sort";
 
@@ -59,11 +60,11 @@ function saleCell(label: string, row: SaleTableRow): string {
       return `${difference >= 0 ? "+" : ""}${decimal(difference)}%`;
     }
     case "Sale price / sq. ft.":
-      return row.price === null ? "Pending pricing" : money(Number(row.price));
+      return row.price === null ? "Pending pricing" : formatAmount(Number(row.price));
     case "Sale total":
-      return row.revenue === null ? "Pending pricing" : money(Number(row.revenue));
+      return row.revenue === null ? "Pending pricing" : formatAmount(Number(row.revenue));
     case "Net earnings":
-      return row.net === null ? "Pending pricing" : money(Number(row.net));
+      return row.net === null ? "Pending pricing" : formatAmount(Number(row.net));
     default:
       return "—";
   }

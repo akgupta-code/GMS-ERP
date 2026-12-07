@@ -1,5 +1,5 @@
 import type { RecordStatus } from "@/lib/factory/data";
-import { decimal, formatSaleAllowance, money } from "@/lib/factory/factory-operations";
+import { decimal, formatSaleAllowance } from "@/lib/factory/factory-operations";
 import type {
   SaleBookingDetail,
   SaleBookingDetailChange,
@@ -9,6 +9,7 @@ import type {
 } from "@/types/sale-booking-detail";
 import type { SaleBookingTableRow } from "@/types/sale-bookings";
 import { formatDisplayDate } from "@/utils/format-date";
+import { formatAmount } from "@/utils/format-money";
 
 /** A booking is active while it can still dispatch; its remaining value follows the same rule. */
 function isActiveStatus(status: string): boolean {
@@ -32,7 +33,7 @@ export interface SaleBookingDetailView {
   /** The completed load count, so the action reads `Cancel remaining booking`. */
   dispatchCount?: number;
   dispatchedSlabs?: number;
-  /** `money` text, administrators only. */
+  /** `formatAmount` text, administrators only. */
   dispatchedValue?: string;
   /** The completed loads and their measurement rows. */
   dispatches?: SaleBookingDetailDispatch[];
@@ -59,7 +60,7 @@ export interface SaleBookingDetailView {
   remainingBilledSqft?: string;
   /** The balance's slab count once the booking can no longer dispatch. */
   remainingSlabs?: number;
-  /** `money` text or `Pending pricing`, administrators only. */
+  /** `formatAmount` text or `Pending pricing`, administrators only. */
   remainingValue?: string;
   /** The saved revision a write expects; only the detail read carries it. */
   revision?: number;
@@ -82,7 +83,7 @@ export function saleBookingDetailView(detail: SaleBookingDetail): SaleBookingDet
           remainingValue:
             active && !progress.remainingPriced
               ? "Pending pricing"
-              : money(active ? progress.remainingValue : 0, 2),
+              : formatAmount(active ? progress.remainingValue : 0),
         };
   return {
     allowance: formatSaleAllowance(progress.allowance),
@@ -94,7 +95,7 @@ export function saleBookingDetailView(detail: SaleBookingDetail): SaleBookingDet
     dispatchedSlabs: progress.dispatchedSlabs,
     ...(progress.dispatchedValue === null
       ? {}
-      : { dispatchedValue: money(progress.dispatchedValue, 2) }),
+      : { dispatchedValue: formatAmount(progress.dispatchedValue) }),
     dispatches: detail.dispatches,
     hasPendingDispatch: detail.pendingDispatch !== null,
     history: detail.history,

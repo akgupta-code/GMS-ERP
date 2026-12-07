@@ -2,9 +2,10 @@
 
 import { ChevronDownIcon } from "lucide-react";
 import { BookingMeasurementReadTable } from "@/components/tables/booking-measurement-read-table";
-import { decimal, money } from "@/lib/factory/factory-operations";
+import { decimal } from "@/lib/factory/factory-operations";
 import type { SaleBookingDetailDispatch } from "@/types/sale-booking-detail";
 import { formatCompactDisplayDate, formatDisplayDate } from "@/utils/format-date";
+import { formatAmount } from "@/utils/format-money";
 
 interface BookingDispatchHistoryTableProps {
   dispatches: readonly SaleBookingDetailDispatch[];
@@ -58,7 +59,7 @@ function BookingDispatchHistoryRow({
               <span className="flex min-w-0 flex-col gap-1">
                 <span className="text-muted-foreground">Agreed amount</span>
                 <span className="wrap-break-word font-medium text-sm tabular-nums">
-                  {money(dispatch.revenue ?? 0, 2)}
+                  {formatAmount(dispatch.revenue ?? 0)}
                 </span>
               </span>
             ) : null}

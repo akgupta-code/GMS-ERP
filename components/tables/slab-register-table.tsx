@@ -20,29 +20,30 @@ import {
   formatFactoryRecordDateFull,
 } from "@/lib/factory/data";
 import { formatFactoryCode, formatFactoryCodeList } from "@/lib/factory/factory-codes";
-import { decimal, money, slabArea } from "@/lib/factory/factory-operations";
+import { decimal, slabArea } from "@/lib/factory/factory-operations";
 import { type SlabRecord, slabRecord } from "@/lib/factory/record-mappers";
 import { slabTableParams } from "@/lib/factory/record-table-params";
 import { slabDimensionText } from "@/lib/factory/slab-dimensions";
 import { type AccessRole, getSectionColumns } from "@/lib/shell/access";
 import { cn } from "@/lib/utils";
+import { usePrefetchSlabEdit } from "@/queries/slabs/use-prefetch-slab-edit";
 import { useSlabFilterOptions } from "@/queries/slabs/use-slab-filter-options";
 import { useSlabTable } from "@/queries/slabs/use-slab-table";
 import type { RecordTableControlsInput, TableFilters } from "@/types/record-table";
 import type { SlabFilterOptions, SlabTableRow } from "@/types/slabs";
 import { errorMessage } from "@/utils/error-message";
+import { formatCost } from "@/utils/format-money";
 import { isNumericRecordTableColumn, isTableLoading } from "@/utils/record-table";
 
 /** The column cells `slabSummary` shows, from the row's own dimensions and frozen cost. */
 function slabCells(row: SlabTableRow): Map<string, string> {
   const values = { dimensionUnit: "in", length: row.length, width: row.height };
-  const cost = Number(row.cost);
   return new Map<string, string>([
     ["Slab dimensions", slabDimensionText(values)],
     ["Source quarry", row.quarryName],
     ["Source piece", formatFactoryCodeList(row.pieceCode)],
     ["Area", `${decimal(slabArea(values))} sq. ft.`],
-    ["Accumulated cost", money(Number.isFinite(cost) ? cost : 0)],
+    ["Accumulated cost", formatCost(row.cost)],
   ]);
 }
 
@@ -81,6 +82,7 @@ interface SlabBodyRowProps {
   actionRecord: FactoryRecord;
   columns: string[];
   onEdit: (event: MouseEvent<HTMLElement>) => void;
+  onPrefetchEdit: (reference: string) => void;
   onSelect: (event: MouseEvent<HTMLElement>) => void;
   record: SlabRecord;
   role: AccessRole;
@@ -92,6 +94,7 @@ function SlabBodyRow({
   actionRecord,
   columns,
   onEdit,
+  onPrefetchEdit,
   onSelect,
   record,
   role,
@@ -151,6 +154,7 @@ function SlabBodyRow({
       <TableCell className="py-2.5 pr-4">
         <RecordRowActions
           onEdit={onEdit}
+          onPrefetchEdit={onPrefetchEdit}
           onSelect={onSelect}
           record={actionRecord}
           role={role}
@@ -163,6 +167,7 @@ function SlabBodyRow({
 
 export function SlabRegisterTable(props: SlabRegisterTableProps) {
   const userId = useSessionUserId();
+  const prefetchEdit = usePrefetchSlabEdit(userId);
   const { role } = useRole();
   const config = RECORD_SECTION_CONFIG.slabs;
   const { filters } = props;
@@ -298,6 +303,7 @@ export function SlabRegisterTable(props: SlabRegisterTableProps) {
                   columns={operationColumns}
                   key={record.id}
                   onEdit={handleEdit}
+                  onPrefetchEdit={prefetchEdit}
                   onSelect={handleSelect}
                   record={record}
                   role={role}

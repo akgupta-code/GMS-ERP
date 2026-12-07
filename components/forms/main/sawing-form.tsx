@@ -25,6 +25,7 @@ import { formatFactoryCode } from "@/lib/factory/factory-codes";
 import { type FactoryRecords, getSawingTotals } from "@/lib/factory/factory-operations";
 import { createFactoryFormContext, formRecords } from "@/lib/factory/form-context";
 import { withSawingSource } from "@/lib/factory/sawing";
+import { draftText } from "@/lib/factory/write-payloads";
 import { getSectionActionLabel } from "@/lib/shell/access";
 import { useSawingFormContext } from "@/queries/sawing/use-sawing-form-context";
 import { useSawingPieceCandidates } from "@/queries/sawing/use-sawing-piece-candidates";
@@ -34,7 +35,10 @@ import type { FactoryFormContextInput } from "@/types/factory-form-context";
 import type { SawingPieceCandidate, SawingPieceSource } from "@/types/sawing";
 import { errorMessage } from "@/utils/error-message";
 
-interface SawingFormProps extends Omit<FactoryFormInput, "records" | "section"> {}
+interface SawingFormProps extends Omit<FactoryFormInput, "records" | "section"> {
+  /** Whether the form edits a saved sawing job. Set by the route, so a loading edit still reads as one. */
+  editing: boolean;
+}
 
 /** What the closed picker shows and what one page's rows can be narrowed to. */
 type SawingPieceOption = Pick<SawingPieceCandidate, "code">;
@@ -57,14 +61,19 @@ function withPickedPiece(rows: FactoryRecords, picked: FactoryRecords): FactoryR
   return { ...rows, pieces: merge("pieces"), sawing: merge("sawing") };
 }
 
-export function SawingForm({ initialDraft, onCancel, onSave }: SawingFormProps) {
+export function SawingForm({ editing, initialDraft, onCancel, onSave }: SawingFormProps) {
   const userId = useSessionUserId();
   const { role } = useRole();
-  const read = useSawingFormContext(userId, initialDraft?.id ?? null);
-  // Both reads start at mount: the picker's first page tells the piece control whether any record
-  // is eligible, and the context carries the next reference a create paints without.
-  const candidates = useSawingPieceCandidates(userId, initialDraft === undefined);
-  const heading = initialDraft
+  // An edit's read names the job's piece, so it starts once the editor has its draft.
+  const read = useSawingFormContext(
+    userId,
+    initialDraft?.id ?? null,
+    !editing || initialDraft !== undefined
+  );
+  // The picker's first page tells the piece control whether any record is eligible; an edit has no
+  // picker, so it never starts that read.
+  const candidates = useSawingPieceCandidates(userId, !editing);
+  const heading = editing
     ? `Edit ${sectionConfig.sawing.singular.toLowerCase()}`
     : getSectionActionLabel(role, "sawing");
   if (read.error !== null) {
@@ -72,18 +81,6 @@ export function SawingForm({ initialDraft, onCancel, onSave }: SawingFormProps) 
       <FormContextPending
         backLabel={`Back to ${sectionConfig.sawing.label.toLowerCase()}`}
         error={read.error}
-        heading={heading}
-        onCancel={onCancel}
-      />
-    );
-  }
-  // An edit waits for the read its editor prefetched; a create paints at once and fills the
-  // reference when it lands.
-  if (initialDraft !== undefined && read.data === undefined) {
-    return (
-      <FormContextPending
-        backLabel={`Back to ${sectionConfig.sawing.label.toLowerCase()}`}
-        error={null}
         heading={heading}
         onCancel={onCancel}
       />
@@ -103,6 +100,7 @@ export function SawingForm({ initialDraft, onCancel, onSave }: SawingFormProps) 
     <SawingFormBody
       candidates={candidates}
       data={read.data}
+      editing={editing}
       initialDraft={initialDraft}
       onCancel={onCancel}
       onSave={onSave}
@@ -112,36 +110,41 @@ export function SawingForm({ initialDraft, onCancel, onSave }: SawingFormProps) 
 
 interface SawingFormBodyProps {
   candidates: ReturnType<typeof useSawingPieceCandidates>;
-  /** A create paints before its read lands; an edit always has it. */
+  /** Absent while a create's or an edit's read is still on the way. */
   data?: FactoryFormContextInput;
+  editing: boolean;
   initialDraft?: FactoryFormInput["initialDraft"];
   onCancel: () => void;
   onSave: FactoryFormInput["onSave"];
 }
 
-function SawingFormBody({ candidates, data, initialDraft, onCancel, onSave }: SawingFormBodyProps) {
+function SawingFormBody({
+  candidates,
+  data,
+  editing,
+  initialDraft,
+  onCancel,
+  onSave,
+}: SawingFormBodyProps) {
   const userId = useSessionUserId();
   // The picker's resolved value. A pick stays pending until its own rows arrive, so the draft is
   // never rebuilt against rows it does not carry.
   const [picked, setPicked] = useState<string | null>(null);
   const [sourceCode, setSourceCode] = useState<string | null>(initialDraft?.values.piece ?? null);
-  const source = useSawingPieceSource(userId, initialDraft === undefined ? sourceCode : picked);
+  const source = useSawingPieceSource(userId, editing ? picked : sourceCode);
   // The last source whose rows arrived stays in hand while the next one loads, so the dimensions
   // and totals never fall back to an empty source between picks.
   const [resolved, setResolved] = useState<SawingPieceSource | null>(null);
   useEffect(() => {
-    if (source.data && source.data.code === (initialDraft === undefined ? sourceCode : picked)) {
+    if (source.data && source.data.code === (editing ? picked : sourceCode)) {
       setResolved(source.data);
     }
-  }, [source.data, sourceCode, picked, initialDraft]);
+  }, [source.data, sourceCode, picked, editing]);
   const context = useMemo(() => {
     const pickedRows = resolved === null ? undefined : formRecords(resolved.context.records);
     let rows = data?.records;
     if (pickedRows !== undefined) {
-      rows =
-        initialDraft === undefined
-          ? pickedRows
-          : withPickedPiece(formRecords(data?.records), pickedRows);
+      rows = editing ? withPickedPiece(formRecords(data?.records), pickedRows) : pickedRows;
     }
     const writeIds = resolved?.context.writeIds ?? data?.writeIds;
     return createFactoryFormContext({
@@ -150,11 +153,11 @@ function SawingFormBody({ candidates, data, initialDraft, onCancel, onSave }: Sa
       records: rows,
       ...(writeIds === undefined ? {} : { writeIds }),
     });
-  }, [data, initialDraft, resolved]);
+  }, [data, editing, resolved]);
   const form = useFactoryOperationForm({
     // A create can resume a draft saved before its reference landed, so a blank id fills when the
     // read arrives; the hook keeps any id a draft already has.
-    awaitingReference: initialDraft === undefined,
+    awaitingReference: !editing,
     context,
     initialDraft,
     onCancel,
@@ -246,7 +249,7 @@ function SawingFormBody({ candidates, data, initialDraft, onCancel, onSave }: Sa
             ref={headingRef}
             tabIndex={-1}
           >
-            {initialDraft
+            {editing
               ? `Edit ${sectionConfig.sawing.singular.toLowerCase()}`
               : getSectionActionLabel(form.role, "sawing")}
           </h1>
@@ -286,7 +289,11 @@ function SawingFormBody({ candidates, data, initialDraft, onCancel, onSave }: Sa
             idealOutput={getSawingTotals(draft, records, master).ideal}
             onChange={update}
           />
-          <NotesField id="factory-notes" onChange={updateNotes} value={draft.values.notes ?? ""} />
+          <NotesField
+            id="factory-notes"
+            onChange={updateNotes}
+            value={draftText(draft.values, "notes")}
+          />
           {source.error !== null && (
             <FieldError role="alert">
               {errorMessage(source.error, "The dressed piece could not be loaded.")}
@@ -298,7 +305,7 @@ function SawingFormBody({ candidates, data, initialDraft, onCancel, onSave }: Sa
               <DraftCancelButton onCancel={onCancel} />
               <Button disabled={form.submitting || draft.id.trim() === ""} type="submit">
                 <CheckIcon data-icon="inline-start" />
-                {initialDraft ? "Save changes" : "Save sawing job"}
+                {editing ? "Save changes" : "Save sawing job"}
               </Button>
             </div>
           </div>

@@ -32,8 +32,29 @@ export interface PurchaseCreated {
 }
 
 export interface PurchaseUpdated {
-  blockCode: string;
   purchaseId: string;
   purchaseNumber: number;
+  version: number;
+}
+
+export interface PurchaseEditBlock {
+  billedQuantity: string | null;
+  code: string;
+  /** The block's own price; the edit read is administrator only, so it is always present. */
+  price: string;
+}
+
+/** One purchase with every block, as the edit form loads it. */
+export interface PurchaseEdit {
+  blocks: PurchaseEditBlock[];
+  colourId: string;
+  colourName: string;
+  id: string;
+  marked: string;
+  notes: string;
+  purchaseNumber: number;
+  quarryId: string;
+  quarryName: string;
+  unit: "CBM" | "Lump sum";
   version: number;
 }

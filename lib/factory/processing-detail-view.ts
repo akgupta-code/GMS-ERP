@@ -1,8 +1,8 @@
 import { formatFactoryCodeList } from "@/lib/factory/factory-codes";
-import { money } from "@/lib/factory/factory-operations";
 import type { ProcessingTableRow } from "@/types/processing";
 import type { ProcessingDetail, ProcessingDetailLine } from "@/types/processing-detail";
 import { formatDisplayDateTime } from "@/utils/format-date";
+import { formatCost } from "@/utils/format-money";
 
 /** One consumable line as the sheet prints it. */
 export interface ProcessingConsumableView {
@@ -24,7 +24,7 @@ export interface ProcessingDetailView {
   goodCount?: number;
   /** The processing line's name, the sheet's "Processing line" row. */
   machineName?: string;
-  /** `money` text for the administrator's cost card. */
+  /** `formatCost` text for the administrator's cost card. */
   processingCost?: string;
   scrappedCount?: number;
   selectedCount?: number;
@@ -57,7 +57,7 @@ export function processingDetailView(detail: ProcessingDetail): ProcessingDetail
     machineName: detail.machineName,
     ...(detail.processingCost === null
       ? {}
-      : { processingCost: money(Number(detail.processingCost), 2) }),
+      : { processingCost: formatCost(detail.processingCost) }),
     scrappedCount: detail.scrappedCount,
     selectedCount: detail.selectedCodes.length,
     slabUins: detail.slabUins,
@@ -82,9 +82,7 @@ export function processingPreview(row: ProcessingTableRow): ProcessingDetailView
     ...(row.consumables === "" ? { consumables: [] } : {}),
     goodCount: row.goodCount,
     machineName: row.machineName,
-    ...(row.processingCost === null
-      ? {}
-      : { processingCost: money(Number(row.processingCost), 2) }),
+    ...(row.processingCost === null ? {} : { processingCost: formatCost(row.processingCost) }),
     scrappedCount: row.scrappedCount,
     selectedCount: row.selectedCodes.length,
     stage: row.stage,

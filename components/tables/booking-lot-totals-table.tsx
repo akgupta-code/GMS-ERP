@@ -6,9 +6,9 @@ import {
   type FactoryDraft,
   type FactoryRecords,
   getSalesTotals,
-  money,
 } from "@/lib/factory/factory-operations";
 import { bookingTotals } from "@/lib/sales/sale-bookings";
+import { formatAmount } from "@/utils/format-money";
 
 /**
  * One lot row of the table, already resolved: the draft variant computes it here from the records,
@@ -54,13 +54,13 @@ export function BookingLotTotalsView({ rows, showPricing }: BookingLotTotalsView
             {showPricing === true && (
               <TableCell className="text-right tabular-nums">
                 {lot.prices.length
-                  ? lot.prices.map((price) => money(Number(price), 2)).join(" / ")
+                  ? lot.prices.map((price) => formatAmount(Number(price))).join(" / ")
                   : "Pending pricing"}
               </TableCell>
             )}
             {showPricing === true && (
               <TableCell className="text-right tabular-nums">
-                {lot.prices.length ? money(lot.revenue ?? 0, 2) : "Pending pricing"}
+                {lot.prices.length ? formatAmount(lot.revenue ?? 0) : "Pending pricing"}
               </TableCell>
             )}
           </TableRow>

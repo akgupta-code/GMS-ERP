@@ -7,6 +7,7 @@ import { MobileTablePagination } from "@/components/tables/shared/table-paginati
 import { decimal } from "@/lib/factory/factory-operations";
 import type { ScrapEntry } from "@/types/scrap";
 import { formatCompactDisplayDateTime, formatDisplayDateTime } from "@/utils/format-date";
+import { formatCost } from "@/utils/format-money";
 
 /** The area an entry scrapped: the sum of its slabs' full areas. */
 export function scrapEntryArea(entry: ScrapEntry): number {
@@ -21,6 +22,8 @@ export function scrapEntryStages(entry: ScrapEntry): string {
 interface ScrapHistoryMobileListProps {
   entries: ScrapEntry[];
   hasActiveFilters: boolean;
+  /** The cost not recovered by an entry; omitted where the member may not see costs. */
+  notRecoveredOf?: (entry: ScrapEntry) => number;
   onClearFilters: () => void;
   onNextPage: () => void;
   onPreviousPage: () => void;
@@ -39,6 +42,7 @@ export function ScrapHistoryMobileList({
   onPreviousPage,
   page,
   pages,
+  notRecoveredOf,
   renderActions,
 }: ScrapHistoryMobileListProps) {
   return (
@@ -47,6 +51,7 @@ export function ScrapHistoryMobileList({
         <ul aria-label="Recorded scrap history" className="erp-record-list">
           {entries.map((entry) => {
             const actions = renderActions?.(entry);
+            const lost = notRecoveredOf?.(entry) ?? 0;
             return (
               <li key={entry.scrapId}>
                 <div className="erp-record-row">
@@ -70,6 +75,9 @@ export function ScrapHistoryMobileList({
                   </span>
                   {entry.processingCode ? (
                     <span className="erp-record-meta">Stopped at {entry.processingCode}</span>
+                  ) : null}
+                  {lost > 0 ? (
+                    <span className="erp-record-meta">Cost not recovered {formatCost(lost)}</span>
                   ) : null}
                   <div className="min-w-0">
                     <SlabReferenceList ids={entry.items.map((item) => item.slabCode)} />

@@ -1,15 +1,11 @@
 import { useContractorData } from "@/components/providers/contractor-data-provider";
 import { INVENTORY_COST_MARKUP_RATE } from "@/constants/inventory-costs";
-import {
-  decimal,
-  type FactoryDraft,
-  type FactoryRecords,
-  money,
-} from "@/lib/factory/factory-operations";
+import { decimal, type FactoryDraft, type FactoryRecords } from "@/lib/factory/factory-operations";
 import { formRecords } from "@/lib/factory/form-context";
 import { getLotContractorQuoteEstimate } from "@/lib/masters/contractors";
 import type { MasterRecord } from "@/lib/masters/master-data";
 import type { LotAdmission } from "@/types/lots";
+import { formatCost } from "@/utils/format-money";
 
 interface InventoryLandedCostProps {
   /** The members the estimate prices, from the lot detail read. */
@@ -85,25 +81,25 @@ export function InventoryLandedCost({
             <div className="flex items-baseline justify-between gap-4 py-3">
               <dt className="text-muted-foreground">Production cost / sq. ft.</dt>
               <dd className="wrap-break-word min-w-0 text-right tabular-nums">
-                {money(productionCostPerSqft, 2)}
+                {formatCost(productionCostPerSqft)}
               </dd>
             </div>
             <div className="flex items-baseline justify-between gap-4 py-3">
               <dt className="text-muted-foreground">Mark-up (20%) / sq. ft.</dt>
               <dd className="wrap-break-word min-w-0 text-right tabular-nums">
-                {money(markupPerSqft, 2)}
+                {formatCost(markupPerSqft)}
               </dd>
             </div>
             <div className="flex items-baseline justify-between gap-4 py-3">
               <dt className="text-muted-foreground">Contractor charge / sq. ft.</dt>
               <dd className="wrap-break-word min-w-0 text-right tabular-nums">
-                {money(contractorEstimatePerSqft ?? 0, 2)}
+                {formatCost(contractorEstimatePerSqft ?? 0)}
               </dd>
             </div>
             <div className="flex items-baseline justify-between gap-4 border-t py-3">
               <dt className="font-semibold">Estimated landed cost / sq. ft.</dt>
               <dd className="wrap-break-word min-w-0 text-right font-semibold tabular-nums">
-                {money(landedCostPerSqft, 2)}
+                {formatCost(landedCostPerSqft)}
               </dd>
             </div>
           </dl>
@@ -113,7 +109,7 @@ export function InventoryLandedCost({
               <p className="text-muted-foreground text-xs">{decimal(area)} sq. ft. in this lot</p>
             </div>
             <p className="shrink-0 text-right font-heading font-semibold text-lg tabular-nums">
-              {money(totalLandedCost, 2)}
+              {formatCost(totalLandedCost)}
             </p>
           </div>
         </>

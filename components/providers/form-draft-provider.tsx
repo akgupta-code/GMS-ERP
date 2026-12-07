@@ -31,6 +31,7 @@ import {
   formDraftResumeError,
   formDraftSourceSnapshot,
   rebaseFormDraft,
+  resumedFormDraft,
 } from "@/utils/form-drafts";
 
 interface FormDraftContextValue {
@@ -98,11 +99,16 @@ function ActiveFormDraftProvider({
   const [existing, setExisting] = useState(() =>
     findLatestFormDraft(useFormDrafts.getState().entries, { role, section })
   );
-  const [recovered] = useState(() =>
-    existing && existing.id === recoveryId
-      ? rebaseFormDraft(existing, records, EMPTY_MASTER, bookingFacts?.nextReference)
-      : undefined
-  );
+  const [recovered] = useState(() => {
+    const resumed = resumedFormDraft(useFormDrafts.getState().entries, {
+      recoveryId,
+      role,
+      section,
+    });
+    return resumed
+      ? rebaseFormDraft(resumed, records, EMPTY_MASTER, bookingFacts?.nextReference)
+      : undefined;
+  });
   const blockingDraft = existing && !recovered ? existing : undefined;
   const [id] = useState(() => recovered?.id ?? createRecordId());
   const currentEntry = useFormDrafts((state) => state.entries.find((entry) => entry.id === id));

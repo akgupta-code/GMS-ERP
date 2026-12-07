@@ -5,6 +5,7 @@ import { useCallback } from "react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import type { ContractorLedgerMonth } from "@/types/contractor";
+import { formatAmount } from "@/utils/format-money";
 
 interface ContractorLedgerTableProps {
   activeMonth?: ContractorLedgerMonth;
@@ -53,7 +54,7 @@ function MonthButton({ active, month, onMonthSelect }: MonthButtonProps) {
       variant={active ? "secondary" : "ghost"}
     >
       <span>{formatLedgerMonth(month.month)}</span>
-      <span className="tabular-nums">{money(month.closingBalance)}</span>
+      <span className="tabular-nums">{formatAmount(month.closingBalance)}</span>
     </Button>
   );
 }
@@ -76,24 +77,30 @@ function ContractorMonthDetail({ month }: ContractorMonthDetailProps) {
         </p>
       ) : null}
       <dl className="flex flex-col divide-y">
-        <LedgerTotal label="Carried forward" value={money(month.carriedBalance)} />
+        <LedgerTotal label="Carried forward" value={formatAmount(month.carriedBalance)} />
         <LedgerTotal label="Production area" value={area(month.productionSqft)} />
         <LedgerTotal label="Dispatched from this period" value={area(month.dispatchedSqft)} />
         <LedgerTotal label="Undispatched area" value={area(month.undispatchedSqft)} />
-        <LedgerTotal label="Undispatched value at full rate" value={money(month.productionGross)} />
+        <LedgerTotal
+          label="Undispatched value at full rate"
+          value={formatAmount(month.productionGross)}
+        />
         <LedgerTotal
           label="20% undispatched deduction"
-          value={`−${money(month.productionDeduction)}`}
+          value={`−${formatAmount(month.productionDeduction)}`}
         />
-        <LedgerTotal label="Undispatched earned (80%)" value={money(month.productionAmount)} />
+        <LedgerTotal
+          label="Undispatched earned (80%)"
+          value={formatAmount(month.productionAmount)}
+        />
         <LedgerTotal label="Billed area from this period" value={area(month.salesSqft)} />
-        <LedgerTotal label="Sales earned" value={money(month.salesAmount)} />
-        <LedgerTotal emphasized label="Total earned" value={money(month.earned)} />
-        <LedgerTotal label="Paid" value={`−${money(month.paid)}`} />
+        <LedgerTotal label="Sales earned" value={formatAmount(month.salesAmount)} />
+        <LedgerTotal emphasized label="Total earned" value={formatAmount(month.earned)} />
+        <LedgerTotal label="Paid" value={`−${formatAmount(month.paid)}`} />
         <LedgerTotal
           emphasized
           label={month.closingBalance < 0 ? "Cumulative paid in advance" : "Cumulative balance"}
-          value={money(Math.abs(month.closingBalance))}
+          value={formatAmount(Math.abs(month.closingBalance))}
         />
       </dl>
     </section>
@@ -121,13 +128,6 @@ function LedgerTotal({ emphasized, label, value }: LedgerTotalProps) {
 
 function area(value: number): string {
   return `${new Intl.NumberFormat("en-IN", { maximumFractionDigits: 2 }).format(value)} sq. ft.`;
-}
-function money(value: number | string): string {
-  return new Intl.NumberFormat("en-IN", {
-    currency: "INR",
-    maximumFractionDigits: 2,
-    style: "currency",
-  }).format(Number(value));
 }
 
 function formatLedgerMonth(month: string): string {

@@ -29,6 +29,7 @@ import { useSaleBookingDispatchContext } from "@/queries/sale-bookings/use-sale-
 import { useSaleBookingFormContext } from "@/queries/sale-bookings/use-sale-booking-form-context";
 import type { FactoryEditSource } from "@/types/factory-edit-record";
 import type { FactoryFormContext } from "@/types/factory-form-context";
+import type { SaleBooking } from "@/types/sale-booking";
 import type { SaleBookingDetail } from "@/types/sale-booking-detail";
 import type { SaleBookingFormContextParams } from "@/types/sale-bookings";
 import {
@@ -47,20 +48,35 @@ const DRAFT_UNAVAILABLE = "The saved draft is no longer available.";
 const ACTIVE_STATUSES = ["Booked", "Partially dispatched"];
 
 /**
- * A create whose own read has not answered yet. It paints with a blank reference; a recovered create
- * waits, because its draft comes from storage and the read rebases and checks it.
+ * Whether the form's reads have landed: the editor, the form's context and, for a dispatch, its
+ * booking. The form paints under the loading overlay until then; a failed read shows its own message
+ * instead, so the overlay never holds the page. A plain create is never covered: it paints at once
+ * and its reference fills in when the read lands.
  */
-function isAwaitingCreateContext(
+function bookingFormLoad(
+  editor: BookingEditor | null,
   context: FactoryFormContext | undefined,
-  editor: BookingEditor | null
+  booking: SaleBooking | null,
+  error: Error | null,
+  plainCreate: boolean
+): { loaded: boolean; loading: boolean } {
+  if (plainCreate) return { loaded: true, loading: false };
+  const loaded =
+    editor !== null && context !== undefined && (editor.dispatch !== true || booking !== null);
+  const failed = editor !== null && context === undefined && error !== null;
+  return { loaded, loading: !(loaded || failed) };
+}
+
+/**
+ * A plain create: a customer at most, no lot and no resumed draft. It paints at once; a lot-led
+ * create, an edit, a dispatch or a resumed draft waits for its reads under the overlay.
+ */
+function isPlainBookingCreate(
+  mode: BookingFormRouteOptions["mode"],
+  draftId: string | undefined,
+  lotId: string | undefined
 ): boolean {
-  return (
-    context === undefined &&
-    editor !== null &&
-    editor.bookingId === undefined &&
-    editor.dispatch !== true &&
-    editor.recoveryId === undefined
-  );
+  return mode === "new" && draftId === undefined && lotId === undefined;
 }
 
 export interface BookingFormRouteOptions {
@@ -250,7 +266,8 @@ export function useBookingFormRoute({ bookingCode, mode }: BookingFormRouteOptio
   const formBooking =
     (editor?.dispatch === true ? dispatchContext.data?.booking : form.data?.booking) ?? null;
   const formError = editor?.dispatch === true ? dispatchContext.error : form.error;
-  const awaitingCreateContext = isAwaitingCreateContext(context, editor);
+  const plainCreate = isPlainBookingCreate(mode, search.draft, start.lotId);
+  const { loaded, loading } = bookingFormLoad(editor, context, formBooking, formError, plainCreate);
   const readReservedSlabIds =
     (editor?.dispatch === true
       ? dispatchContext.data?.reservedSlabIds
@@ -371,12 +388,12 @@ export function useBookingFormRoute({ bookingCode, mode }: BookingFormRouteOptio
     [advance, search.from]
   );
 
-  const ready = editor !== null;
   return {
-    awaitingCreateContext,
     cancelForm,
     customerRecords,
-    draftKey: `bookings:${ready ? "form" : "loading"}:${bookingCode ?? ""}:${role}:${editor?.recoveryId ?? ""}`,
+    // Keyed on the loaded state, so the draft provider and the form remount once the reads land. A
+    // plain create is loaded from its first paint, so its reference read never remounts the form.
+    draftKey: `bookings:${loaded ? "form" : "loading"}:${bookingCode ?? ""}:${role}:${editor?.recoveryId ?? ""}`,
     draftProps: {
       baseRevision: editor?.revision,
       bookingFacts: {
@@ -384,9 +401,8 @@ export function useBookingFormRoute({ bookingCode, mode }: BookingFormRouteOptio
         ...(context?.nextReference ? { nextReference: context.nextReference } : {}),
         reservedSlabIds: [...(merged?.reserved ?? new Set<string>())],
       },
-      // A create keeps its draft provider from its first paint, so the read landing does not remount
-      // the form; a recovered or edited draft waits for the read it rebases and checks against.
-      enabled: context !== undefined || awaitingCreateContext,
+      // No draft is checked or written until the reads a draft rebases against have landed.
+      enabled: loaded,
       onExit: cancelForm,
       onResume: resumeOther,
       records: merged?.records ?? formRecords(),
@@ -400,12 +416,15 @@ export function useBookingFormRoute({ bookingCode, mode }: BookingFormRouteOptio
       booking: formBooking,
       context: mergedContext,
       error: formError,
+      // The customer a create opens with is the route's own, so the form mounts with it before the
+      // route's customer check answers.
+      initialCustomerId: editor?.customerId ?? start.customerId,
       loadingLotCodes,
       onLotsChange,
       reservedSlabIds: merged?.reserved ?? new Set<string>(),
     },
     formKey,
-    ready,
+    loading,
     saveBooking,
     saveDispatch,
   };

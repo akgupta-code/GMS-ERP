@@ -2,7 +2,6 @@
 
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect } from "react";
-import { FormContextSkeleton } from "@/components/forms/parts/form-context-state";
 import { SlabScrapDialog } from "@/components/modals/slab-scrap-dialog";
 import { useSessionUserId } from "@/components/providers/session-user-provider";
 import { WorkspaceContent } from "@/components/shell/workspace-content";
@@ -31,8 +30,8 @@ interface ScrapWorkspaceProps {
  */
 export function ScrapWorkspace({ recording = false }: ScrapWorkspaceProps) {
   const userId = useSessionUserId();
-  // The stage counts are the page's own badge read, so the create action waits for that one
-  // request instead of a shared list load, and the dialog opens once it answers.
+  // The stage counts are the page's own badge read. The dialog opens at once, and its Save stays
+  // disabled until that one request answers.
   const { isPending } = useStageCounts(userId);
   const { onSave } = useSlabScrap();
   const navigate = useWorkspaceNavigation();
@@ -68,7 +67,6 @@ export function ScrapWorkspace({ recording = false }: ScrapWorkspaceProps) {
     }
   }, [query, router]);
 
-  const pending = recording && isPending;
   const closeScrap = useCallback(
     (nextOpen: boolean) => {
       if (!nextOpen) leaveTo(returnTo);
@@ -84,20 +82,15 @@ export function ScrapWorkspace({ recording = false }: ScrapWorkspaceProps) {
   );
   return (
     <>
-      <WorkspaceContent view={pending ? "form" : "table"}>
-        {pending ? (
-          <div className="erp-preview-form mx-auto flex w-full max-w-6xl flex-col gap-6">
-            <FormContextSkeleton />
-          </div>
-        ) : (
-          <ScrapInventory loading={isPending} onScrap={openScrap} userId={userId} />
-        )}
+      <WorkspaceContent view="table">
+        <ScrapInventory loading={isPending} onScrap={openScrap} userId={userId} />
       </WorkspaceContent>
       <SlabScrapDialog
         backDismissible={false}
         onOpenChange={closeScrap}
         onSave={saveScrap}
-        open={recording && !isPending}
+        open={recording}
+        savePending={isPending}
       />
     </>
   );

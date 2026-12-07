@@ -15,10 +15,13 @@ interface SlabScrapDialogProps {
   onOpenChange: (open: boolean) => void;
   onSave: (input: SlabScrapInput) => Promise<void> | void;
   open: boolean;
+  /** True while the stage counts are on the way; Save stays disabled until they land. */
+  savePending?: boolean;
 }
 
 export function SlabScrapDialog({
   backDismissible,
+  savePending = false,
   open,
   onOpenChange,
   onSave,
@@ -34,7 +37,7 @@ export function SlabScrapDialog({
         <DialogHeader>
           <DialogTitle>Record scrap</DialogTitle>
         </DialogHeader>
-        <SlabScrapForm onCancel={cancel} onSave={onSave} />
+        <SlabScrapForm onCancel={cancel} onSave={onSave} savePending={savePending} />
       </BackDismissibleDialogContent>
     </BackDismissibleDialog>
   );

@@ -6,6 +6,7 @@ import { fetchDressingFormContext } from "@/fetchers/dressing";
 import { ApiError } from "@/lib/api-utils";
 import { createFactoryFormContext } from "@/lib/factory/form-context";
 import { dressingKeys } from "@/queries/dressing/keys";
+import { EDIT_READ_STALE_TIME_MS } from "@/queries/edit-read";
 import type { FactoryEditRecord, FactoryEditSource } from "@/types/factory-edit-record";
 import type { FactoryFormContextInput } from "@/types/factory-form-context";
 import { formDraftResumeError } from "@/utils/form-drafts";
@@ -18,17 +19,21 @@ function missingRow(error: unknown) {
 /**
  * The dressing editor's reads from `get_dressing_form_context`: one reference in, the row's saved
  * draft and write target out. The read fills the form's own cache entry, so the form opens from it
- * without a second request, and every read is fresh so a save carries the version it expects.
+ * without a second request. `load` reuses a read inside the edit window, which the row menu may have
+ * started; the save's version check stays with the server.
  */
 export function useDressingEditSource(userId: string): FactoryEditSource {
   const queryClient = useQueryClient();
   return useMemo(() => {
-    const readContext = async (reference: string): Promise<FactoryFormContextInput | null> => {
+    const readContext = async (
+      reference: string,
+      staleTime = 0
+    ): Promise<FactoryFormContextInput | null> => {
       try {
         return await queryClient.fetchQuery({
           queryFn: ({ signal }) => fetchDressingFormContext(userId, reference, signal),
           queryKey: dressingKeys.formContext(userId, reference),
-          staleTime: 0,
+          staleTime,
         });
       } catch (error) {
         if (missingRow(error)) return null;
@@ -39,7 +44,7 @@ export function useDressingEditSource(userId: string): FactoryEditSource {
       createFactoryFormContext((await readContext(reference)) ?? {}).records;
     return {
       load: async (reference): Promise<FactoryEditRecord | null> => {
-        const data = await readContext(reference);
+        const data = await readContext(reference, EDIT_READ_STALE_TIME_MS);
         if (!data) return null;
         const context = createFactoryFormContext(data);
         const record = context.records.pieces.find((item) => item.id === reference);

@@ -17,6 +17,7 @@ import { TableBody, TableCaption, TableCell, TableHead, TableHeader } from "@/co
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { MasterRecord } from "@/lib/masters/master-data";
 import type { ContractorLedger, ContractorPayment, ContractorRate } from "@/types/contractor";
+import { formatAmount } from "@/utils/format-money";
 
 interface ContractorDetailTablesProps {
   contractor: MasterRecord;
@@ -171,7 +172,9 @@ function ContractorPaymentRow({ onDelete, onEdit, payment, readOnly }: Contracto
       <TableCell className="wrap-break-word max-w-80 whitespace-normal py-2.5">
         {payment.notes || "—"}
       </TableCell>
-      <TableCell className="py-2.5 text-right tabular-nums">{money(payment.amount)}</TableCell>
+      <TableCell className="py-2.5 text-right tabular-nums">
+        {formatAmount(payment.amount)}
+      </TableCell>
       <TableCell className="py-2.5 pr-4">
         <ContractorPaymentActions
           onDelete={onDelete}
@@ -195,7 +198,7 @@ function ContractorPaymentMobileRow({
   return (
     <article className="flex min-w-0 flex-col gap-3 border bg-card p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="font-semibold text-sm tabular-nums">{money(payment.amount)}</h3>
+        <h3 className="font-semibold text-sm tabular-nums">{formatAmount(payment.amount)}</h3>
         <span className="text-muted-foreground tabular-nums">{payment.date}</span>
       </div>
       <p className="wrap-break-word text-muted-foreground">{payment.notes || "—"}</p>
@@ -249,7 +252,9 @@ function RateRow({ rate }: RateRowProps) {
   return (
     <TableRow>
       <TableCell className="py-2.5 pl-4 tabular-nums">{rate.effectiveOn}</TableCell>
-      <TableCell className="py-2.5 pr-4 text-right tabular-nums">{money(rate.rate)}</TableCell>
+      <TableCell className="py-2.5 pr-4 text-right tabular-nums">
+        {formatAmount(rate.rate)}
+      </TableCell>
     </TableRow>
   );
 }
@@ -270,11 +275,4 @@ function ContractorEmptyState({ children, icon, title }: ContractorEmptyStatePro
       </EmptyHeader>
     </Empty>
   );
-}
-function money(value: number | string): string {
-  return new Intl.NumberFormat("en-IN", {
-    currency: "INR",
-    maximumFractionDigits: 2,
-    style: "currency",
-  }).format(Number(value));
 }

@@ -5,11 +5,11 @@ import { MasterCreateAction } from "@/components/forms/fields/master-create-acti
 import { useRole } from "@/components/providers/role-provider";
 import { useSessionUserId } from "@/components/providers/session-user-provider";
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
-import { money } from "@/lib/factory/factory-operations";
 import { entryDay, scheduledRate } from "@/lib/masters/master-schedule";
 import { useMasterRateSchedules } from "@/queries/master-rates/use-master-rate-schedules";
 import { useDeliveryCharge } from "@/queries/master-values/use-delivery-charge";
 import { errorMessage } from "@/utils/error-message";
+import { formatAmount } from "@/utils/format-money";
 
 interface ReceivingTransportRateFieldProps {
   /** The draft's carrier and quarry labels, so a preset pair reads as names. */
@@ -106,7 +106,7 @@ export function ReceivingTransportRateField({ labels, values }: ReceivingTranspo
       ) : (
         <FieldDescription aria-busy={state === "pending" || undefined} aria-live="polite">
           {state === "none" ? NO_RATE_MESSAGE : null}
-          {state === "rate" ? `${money(Number(rate), 2)} / trip` : null}
+          {state === "rate" ? `${formatAmount(rate)} / trip` : null}
         </FieldDescription>
       )}
     </Field>

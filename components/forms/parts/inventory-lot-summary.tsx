@@ -8,11 +8,11 @@ import {
   type FactoryRecords,
   formatQuotedPrice,
   getInventoryTotals,
-  money,
 } from "@/lib/factory/factory-operations";
 import { getInventoryProductionCosts } from "@/lib/factory/inventory-costs";
 import type { MasterData } from "@/lib/masters/master-data";
 import { type AccessRole, getSectionSummary } from "@/lib/shell/access";
+import { formatCost } from "@/utils/format-money";
 
 interface InventoryLotSummaryProps {
   draft: FactoryDraft;
@@ -77,7 +77,7 @@ export function InventoryLotSummary({
             <div className="flex items-baseline justify-between gap-4">
               <dt className="text-muted-foreground">Production cost</dt>
               <dd className="wrap-anywhere min-w-0 text-right font-semibold text-base tabular-nums">
-                {hasSlabs && totals.area > 0 ? money(productionCosts.average, 2) : "—"}
+                {hasSlabs && totals.area > 0 ? formatCost(productionCosts.average) : "—"}
               </dd>
             </div>
           )}

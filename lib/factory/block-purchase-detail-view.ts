@@ -1,8 +1,9 @@
 import { CUBIC_CENTIMETRES_PER_CUBIC_METRE } from "@/constants/measurements";
 import { formatFactoryCode } from "@/lib/factory/factory-codes";
-import { decimal, dimensionText, money } from "@/lib/factory/factory-operations";
+import { decimal, dimensionText } from "@/lib/factory/factory-operations";
 import type { BlockPurchaseDetail, BlockPurchaseTableRow } from "@/types/block-purchases";
 import { formatDisplayDate } from "@/utils/format-date";
+import { formatAmount } from "@/utils/format-money";
 
 /**
  * The block purchase sheet as a render input. Every value the row cannot prove stays `undefined`
@@ -15,7 +16,7 @@ export interface BlockPurchaseDetailView {
   batchBlockCount?: number;
   /** The purchase's summed billed quantity, or `—`. */
   batchTotalBilled?: string;
-  /** `money` text of the purchase's summed cost, or `—` when masked. */
+  /** `formatAmount` text of the purchase's summed cost, or `—` when masked. */
   batchTotalCost?: string;
   billedQuantity?: string;
   colourName?: string;
@@ -25,7 +26,7 @@ export interface BlockPurchaseDetailView {
   marked?: string;
   measured?: boolean;
   notes?: string;
-  /** `money` text of the price per unit, or `—` when masked. */
+  /** `formatAmount` text of the price per unit, or `—` when masked. */
   price?: string;
   /** `formatFactoryCode` text of the `PUR-n` batch. */
   purchaseBatch?: string;
@@ -73,7 +74,7 @@ export function blockPurchaseDetailView(detail: BlockPurchaseDetail): BlockPurch
     batchBlockCount: detail.batch.blockCodes.length,
     batchTotalBilled:
       detail.batch.totalBilled === null ? "—" : cubicMetres(Number(detail.batch.totalBilled)),
-    batchTotalCost: detail.batch.totalCost === null ? "—" : money(Number(detail.batch.totalCost)),
+    batchTotalCost: detail.batch.totalCost === null ? "—" : formatAmount(detail.batch.totalCost),
     billedQuantity:
       detail.hasBilledQuantity && detail.billedQuantity !== null
         ? cubicMetres(Number(detail.billedQuantity))
@@ -83,7 +84,7 @@ export function blockPurchaseDetailView(detail: BlockPurchaseDetail): BlockPurch
     marked: formatDisplayDate(detail.marked),
     measured: detail.receiving.measured,
     notes: detail.notes,
-    price: detail.price === null ? "—" : money(Number(detail.price)),
+    price: detail.price === null ? "—" : formatAmount(detail.price),
     purchaseBatch: formatFactoryCode(`PUR-${detail.purchaseNumber}`),
     quarryName: detail.quarryName,
     received: detail.receiving.received,
@@ -143,14 +144,14 @@ export function blockPurchasePreview(row: BlockPurchaseTableRow): BlockPurchaseD
     billedQuantity: hasBilledQuantity ? cubicMetres(Number(billedQuantity)) : "—",
     colourName: row.colourName,
     marked: formatDisplayDate(row.marked),
-    price: row.price === null ? "—" : money(Number(row.price)),
+    price: row.price === null ? "—" : formatAmount(row.price),
     purchaseBatch: formatFactoryCode(`PUR-${row.purchaseNumber}`),
     quarryName: row.quarryName,
     received: row.received !== null,
     ...(row.groupTotalCount === 1
       ? {
           batchTotalBilled: hasBilledQuantity ? cubicMetres(Number(billedQuantity)) : "—",
-          batchTotalCost: row.purchaseCost === null ? "—" : money(Number(row.purchaseCost)),
+          batchTotalCost: row.purchaseCost === null ? "—" : formatAmount(row.purchaseCost),
         }
       : {}),
     status: row.status,

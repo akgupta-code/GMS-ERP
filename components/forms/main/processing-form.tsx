@@ -32,33 +32,17 @@ import { getSlabPieceCode, getSlabSerial } from "@/lib/factory/slab-quick-select
 import { processedSlabIds } from "@/lib/factory/slab-scrap";
 import { getSectionActionLabel } from "@/lib/shell/access";
 import { processingKeys } from "@/queries/processing/keys";
+import { mergeSlabRows } from "@/queries/processing/seed-slabs";
 import { useProcessingCandidates } from "@/queries/processing/use-processing-candidates";
-import { useProcessingForm } from "@/queries/processing/use-processing-form";
 import {
+  type ProcessingPieceSlabs,
   useProcessingPieceSlabs,
-  useProcessingSeedSlabs,
 } from "@/queries/processing/use-processing-piece-slabs";
 import type { ProcessingCandidateOption } from "@/types/processing";
 import type { ProcessingStart } from "@/types/production-reports";
 import { errorMessage } from "@/utils/error-message";
 
-const SLAB_CODE_PATTERN = /^(.+)-S\d+$/;
 const SLAB_JOB_PATTERN = /^SAW-(\d+)$/;
-
-/** The piece a slab id names (`QAT13-40-26/1-S4` is piece `QAT13-40-26/1`), from the code alone. */
-function slabPieceOf(id: string): string | null {
-  return id.match(SLAB_CODE_PATTERN)?.[1] ?? null;
-}
-
-function mergeSlabRows(...groups: FactoryRecord[][]): FactoryRecord[] {
-  const byId = new Map<string, FactoryRecord>();
-  for (const rows of groups) {
-    for (const row of rows) {
-      if (!byId.has(row.id)) byId.set(row.id, row);
-    }
-  }
-  return [...byId.values()];
-}
 
 /**
  * The mapper's order (newest sawing job first, then the serial), so the summary lists pieces as
@@ -72,24 +56,6 @@ function orderSlabRows(rows: FactoryRecord[]): FactoryRecord[] {
     const [rightJob, rightSerial] = order(right);
     return rightJob - leftJob || leftSerial - rightSerial;
   });
-}
-
-/**
- * The pieces a draft or a processing shortcut names that the form's own read does not carry, so
- * the saved selection and its processed area are read before the draft starts.
- */
-function namedPieceRows(
-  rows: FactoryRecord[] | undefined,
-  selectionDraft: FactoryDraft | undefined,
-  startingProcess: ProcessingStart | undefined
-): string[] {
-  const carried = new Set((rows ?? []).map(getSlabPieceCode));
-  const named = new Set<string>();
-  for (const id of selectionDraft?.selectedIds ?? startingProcess?.selectedIds ?? []) {
-    const piece = slabPieceOf(id);
-    if (piece !== null && !carried.has(piece)) named.add(piece);
-  }
-  return [...named];
 }
 
 /** The piece of the first selected slab in the mapper's order, which the picker opens on. */
@@ -157,71 +123,23 @@ const pieceOptionValue = (option: ProcessingCandidateOption) => option.pieceCode
 const NO_PIECE_OPTIONS: { label: string; value: string }[] = [];
 
 interface ProcessingFormProps {
+  /** The entry's read: its saved slabs, next reference and default stage. Absent while it loads. */
+  data?: ProcessingFormData;
+  /** Whether the form edits a saved entry. Set by the route, so a loading edit still reads as one. */
+  editing: boolean;
+  /** The saved entry's draft, once it has loaded; absent while it loads and for a new entry. */
   initialDraft?: FactoryDraft;
   onCancel: () => void;
   onSave: (draft: FactoryDraft, context?: { requestId?: string }) => void | Promise<void>;
+  /** The pieces the route read for the saved or resumed selection, before the draft starts. */
+  seedRows: ProcessingPieceSlabs[];
   startingProcess?: ProcessingStart;
 }
 
-interface ProcessingFormSeedProps extends ProcessingFormProps {
-  /** Absent while a create's read is still loading; an edit always has it. */
-  data?: ProcessingFormData;
+interface ProcessingFormBodyProps extends Omit<ProcessingFormProps, "seedRows"> {
+  initialRows: FactoryRecord[];
   /** The workspace resumed this draft, whose reference and selection the form keeps. */
   recoveredDraft?: FactoryDraft;
-}
-
-interface ProcessingFormBodyProps extends ProcessingFormSeedProps {
-  initialRows: FactoryRecord[];
-}
-
-/**
- * The saved selection's pieces before the draft starts: the form's own read carries the edited
- * entry's pieces, and a shortcut or a recovered draft may name pieces it does not, so those are
- * read first. The form body mounts once they are, so its draft never starts from a partial set.
- */
-function ProcessingFormSeed({
-  data,
-  initialDraft,
-  onCancel,
-  onSave,
-  recoveredDraft,
-  startingProcess,
-}: ProcessingFormSeedProps) {
-  const userId = useSessionUserId();
-  const selectionDraft = recoveredDraft ?? initialDraft;
-  const named = useMemo(
-    () => namedPieceRows(data?.slabs, selectionDraft, startingProcess),
-    [data?.slabs, selectionDraft, startingProcess]
-  );
-  const seeds = useProcessingSeedSlabs(userId, named);
-  const retry = useCallback(async () => {
-    await seeds.refetch();
-  }, [seeds.refetch]);
-  if (seeds.error) {
-    return (
-      <DataAreaError
-        message={errorMessage(seeds.error, "The processing form could not be loaded.")}
-        onRetry={retry}
-      />
-    );
-  }
-  if (seeds.loading) {
-    return null;
-  }
-  return (
-    <ProcessingFormBody
-      data={data}
-      initialDraft={initialDraft}
-      initialRows={mergeSlabRows(
-        data?.slabs ?? [],
-        seeds.rows.flatMap((seed) => seed.slabs)
-      )}
-      onCancel={onCancel}
-      onSave={onSave}
-      recoveredDraft={recoveredDraft}
-      startingProcess={startingProcess}
-    />
-  );
 }
 
 interface ProcessingSelection {
@@ -368,6 +286,7 @@ function useProcessingSelection({
 
 function ProcessingFormBody({
   data,
+  editing,
   initialDraft,
   initialRows,
   onCancel,
@@ -426,7 +345,7 @@ function ProcessingFormBody({
   const form = useFactoryOperationForm({
     // A create can autosave before its read lands, leaving a blank id a resumed draft must still
     // fill from the read; an edit keeps its own id.
-    awaitingReference: initialDraft === undefined,
+    awaitingReference: !editing,
     context,
     initialDraft,
     onCancel,
@@ -584,7 +503,7 @@ function ProcessingFormBody({
             ref={headingRef}
             tabIndex={-1}
           >
-            {initialDraft
+            {editing
               ? `Edit ${sectionConfig.processing.singular.toLowerCase()}`
               : getSectionActionLabel(role, "processing")}
           </h1>
@@ -630,7 +549,7 @@ function ProcessingFormBody({
           />
           <ProcessingScrapOutcomes
             draft={effectiveDraft}
-            editing={Boolean(initialDraft)}
+            editing={editing}
             onChange={onChangeDraft}
             records={records}
           />
@@ -656,7 +575,7 @@ function ProcessingFormBody({
               <DraftCancelButton onCancel={onCancel} />
               <Button disabled={submitting || effectiveDraft.id.trim() === ""} type="submit">
                 <CheckIcon data-icon="inline-start" />
-                {initialDraft ? "Save changes" : "Save processing job"}
+                {editing ? "Save changes" : "Save processing job"}
               </Button>
             </div>
           </div>
@@ -673,41 +592,32 @@ function ProcessingFormBody({
   );
 }
 
+/**
+ * The processing form. Its route reads the entry, the seeded pieces and the start, and paints this
+ * form under a loading overlay; it mounts once those have landed, so it never waits on a read.
+ */
 export function ProcessingForm({
+  data,
+  editing,
   initialDraft,
   onCancel,
   onSave,
+  seedRows,
   startingProcess,
 }: ProcessingFormProps) {
-  const userId = useSessionUserId();
   const recovery = useContext(FormDraftContext);
-  const recoveredDraft = recovery?.initialDraft;
-  // The next reference and — when editing — the entry's own rows. The queue itself is the
-  // picker's, read a page at a time, so opening the form never sends the whole work in progress.
-  const { data, error, refetch } = useProcessingForm(userId, initialDraft?.id);
-  const retry = useCallback(async () => {
-    await refetch();
-  }, [refetch]);
-  if (error) {
-    return (
-      <DataAreaError
-        message={errorMessage(error, "The processing form could not be loaded.")}
-        onRetry={retry}
-      />
-    );
-  }
-  // An edit waits for the read its editor prefetched; a create paints at once and fills the
-  // reference when it lands.
-  if (initialDraft !== undefined && data === undefined) {
-    return null;
-  }
   return (
-    <ProcessingFormSeed
+    <ProcessingFormBody
       data={data}
+      editing={editing}
       initialDraft={initialDraft}
+      initialRows={mergeSlabRows(
+        data?.slabs ?? [],
+        seedRows.flatMap((seed) => seed.slabs)
+      )}
       onCancel={onCancel}
       onSave={onSave}
-      recoveredDraft={recoveredDraft}
+      recoveredDraft={recovery?.initialDraft}
       startingProcess={startingProcess}
     />
   );

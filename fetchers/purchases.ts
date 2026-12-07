@@ -1,8 +1,5 @@
 import { fetchClient } from "@/lib/api-utils";
-import type {
-  PurchaseBlockUpdateInput,
-  PurchaseCreateInput,
-} from "@/lib/validations/purchase-input";
+import type { PurchaseCreateInput, PurchaseUpdateInput } from "@/lib/validations/purchase-input";
 import type {
   BlockPurchaseDetail,
   BlockPurchaseFilterOptions,
@@ -10,7 +7,7 @@ import type {
   BlockPurchaseTableParams,
 } from "@/types/block-purchases";
 import type { FactoryFormContextInput } from "@/types/factory-form-context";
-import type { PurchaseCreated, PurchaseUpdated } from "@/types/purchase";
+import type { PurchaseCreated, PurchaseEdit, PurchaseUpdated } from "@/types/purchase";
 
 export function createPurchase(
   userId: string,
@@ -24,16 +21,43 @@ export function createPurchase(
   });
 }
 
-export function updatePurchaseBlock(
+/** Saves the whole purchase: its shared details and every block's price and billed quantity. */
+export function updatePurchase(
   userId: string,
   purchaseId: string,
-  input: PurchaseBlockUpdateInput
+  input: PurchaseUpdateInput
 ): Promise<PurchaseUpdated> {
   return fetchClient(`/api/purchases/${purchaseId}`, {
     body: JSON.stringify(input),
     cache: "no-store",
     headers: { "X-Expected-User-Id": userId },
     method: "PATCH",
+  });
+}
+
+/** One purchase with every block, read fresh before the edit form opens or saves. */
+export function fetchPurchaseEdit(
+  userId: string,
+  purchaseId: string,
+  signal: AbortSignal
+): Promise<PurchaseEdit> {
+  return fetchClient(`/api/purchases/${purchaseId}`, {
+    cache: "no-store",
+    headers: { "X-Expected-User-Id": userId },
+    signal,
+  });
+}
+
+/** The purchase a block belongs to, with every block, read in one request by a block code. */
+export function fetchPurchaseEditByBlock(
+  userId: string,
+  blockCode: string,
+  signal: AbortSignal
+): Promise<PurchaseEdit> {
+  return fetchClient(`/api/purchases/edit/${encodeURIComponent(blockCode)}`, {
+    cache: "no-store",
+    headers: { "X-Expected-User-Id": userId },
+    signal,
   });
 }
 

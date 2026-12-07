@@ -20,17 +20,19 @@ import { RECORD_SECTION_CONFIG } from "@/constants/record-sections";
 import { useServerTableState } from "@/hooks/use-server-table-state";
 import type { FactoryRecord } from "@/lib/factory/data";
 import { formatFactoryCode } from "@/lib/factory/factory-codes";
-import { decimal, formatQuotedPrice, money } from "@/lib/factory/factory-operations";
+import { decimal, formatQuotedPrice } from "@/lib/factory/factory-operations";
 import { lotRecord } from "@/lib/factory/record-mappers";
 import { lotTableParams } from "@/lib/factory/record-table-params";
 import { type AccessRole, getSectionColumns } from "@/lib/shell/access";
 import { cn } from "@/lib/utils";
 import { useLotFilterOptions } from "@/queries/lots/use-lot-filter-options";
 import { useLotTable } from "@/queries/lots/use-lot-table";
+import { usePrefetchLotEdit } from "@/queries/lots/use-prefetch-lot-edit";
 import type { LotFilterOptions, LotTableGroup, LotTableRow } from "@/types/lots";
 import type { RecordTableInput } from "@/types/record-table";
 import { errorMessage } from "@/utils/error-message";
 import { formatCompactDisplayDateTime, formatDisplayDateTime } from "@/utils/format-date";
+import { formatCost } from "@/utils/format-money";
 import { isNumericRecordTableColumn, isTableLoading } from "@/utils/record-table";
 
 const SECTION = "lots";
@@ -109,12 +111,12 @@ function InventorySourceValues({ field, groups }: InventorySourceValuesProps) {
 function lotSummary(row: LotTableRow): Map<string, string> {
   const summary = new Map<string, string>();
   summary.set("Cumulative sq. ft.", decimal(Number(row.cumulativeArea)));
-  summary.set("Quoted price / sq. ft.", formatQuotedPrice(row.quotedPrice ?? undefined));
+  summary.set("Quoted price / sq. ft.", formatQuotedPrice(row.quotedPrice));
   if (row.productionCost !== null) {
-    summary.set("Production cost", money(Number(row.productionCost), 2));
+    summary.set("Production cost", formatCost(row.productionCost));
   }
   if (row.averageCost !== null) {
-    summary.set("Avg. cost / sq. ft.", money(Number(row.averageCost), 2));
+    summary.set("Avg. cost / sq. ft.", formatCost(row.averageCost));
   }
   return summary;
 }
@@ -148,6 +150,7 @@ interface InventoryRowProps {
   columns: string[];
   onDelete?: (record: FactoryRecord) => void;
   onEdit: (event: MouseEvent<HTMLElement>) => void;
+  onPrefetchEdit: (reference: string) => void;
   onSelect: (event: MouseEvent<HTMLElement>) => void;
   onStartMeasurement?: (record: FactoryRecord) => void;
   role: AccessRole;
@@ -162,6 +165,7 @@ function InventoryRow({
   columns,
   onDelete,
   onEdit,
+  onPrefetchEdit,
   onSelect,
   onStartMeasurement,
   role,
@@ -244,6 +248,7 @@ function InventoryRow({
         <RecordRowActions
           onDelete={onDelete}
           onEdit={onEdit}
+          onPrefetchEdit={onPrefetchEdit}
           onSelect={onSelect}
           onStartMeasurement={canStart ? onStartMeasurement : undefined}
           record={actionRecord}
@@ -258,6 +263,7 @@ function InventoryRow({
 export function InventoryTable(props: InventoryTableProps) {
   const userId = useSessionUserId();
   const { role } = useRole();
+  const prefetchEdit = usePrefetchLotEdit(userId);
   const input: RecordTableInput = { ...props, section: SECTION };
   const config = RECORD_SECTION_CONFIG.lots;
   const { filters } = props;
@@ -411,6 +417,7 @@ export function InventoryTable(props: InventoryTableProps) {
                   key={row.id}
                   onDelete={props.onDelete}
                   onEdit={handleEdit}
+                  onPrefetchEdit={prefetchEdit}
                   onSelect={handleSelect}
                   onStartMeasurement={props.onStartMeasurement}
                   role={role}

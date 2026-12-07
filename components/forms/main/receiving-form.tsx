@@ -19,22 +19,33 @@ import { useFormHeadingFocus } from "@/hooks/use-form-heading-focus";
 import { sectionConfig } from "@/lib/factory/data";
 import { formatFactoryCode } from "@/lib/factory/factory-codes";
 import { createFactoryFormContext } from "@/lib/factory/form-context";
+import { draftText } from "@/lib/factory/write-payloads";
 import { getSectionActionLabel } from "@/lib/shell/access";
 import { useReceivingFormContext } from "@/queries/receipts/use-receiving-form-context";
 import type { FactoryFormInput } from "@/types/factory-form";
 import type { FactoryFormContextInput } from "@/types/factory-form-context";
 
-interface ReceivingFormProps extends Omit<FactoryFormInput, "records" | "section"> {}
+interface ReceivingFormProps extends Omit<FactoryFormInput, "records" | "section"> {
+  /** Whether the form edits a saved receipt. Set by the route, so a loading edit still reads as one. */
+  editing: boolean;
+}
 
 /**
  * The receiving form reads the next `RCV-n` and the receipt's own blocks; the block picker reads
- * the chosen quarry's unreceived blocks a page at a time (`ReceivingBlockSelection`).
+ * the chosen quarry's unreceived blocks a page at a time (`ReceivingBlockSelection`). A create
+ * paints at once and takes its reference when the read lands; an edit's route covers it under the
+ * loading overlay until its receipt loads.
  */
-export function ReceivingForm({ initialDraft, onCancel, onSave }: ReceivingFormProps) {
+export function ReceivingForm({ editing, initialDraft, onCancel, onSave }: ReceivingFormProps) {
   const userId = useSessionUserId();
   const { role } = useRole();
-  const read = useReceivingFormContext(userId, initialDraft?.selectedIds ?? []);
-  const heading = initialDraft
+  // An edit's read names the receipt's blocks, so it starts once the editor has its draft.
+  const read = useReceivingFormContext(
+    userId,
+    initialDraft?.selectedIds ?? [],
+    !editing || initialDraft !== undefined
+  );
+  const heading = editing
     ? `Edit ${sectionConfig.receiving.singular.toLowerCase()}`
     : getSectionActionLabel(role, "receiving");
   if (read.error !== null) {
@@ -47,21 +58,10 @@ export function ReceivingForm({ initialDraft, onCancel, onSave }: ReceivingFormP
       />
     );
   }
-  // An edit waits for the read its editor prefetched; a create paints at once and fills the
-  // reference when it lands.
-  if (initialDraft !== undefined && read.data === undefined) {
-    return (
-      <FormContextPending
-        backLabel={`Back to ${sectionConfig.receiving.label.toLowerCase()}`}
-        error={null}
-        heading={heading}
-        onCancel={onCancel}
-      />
-    );
-  }
   return (
     <ReceivingFields
       data={read.data}
+      editing={editing}
       initialDraft={initialDraft}
       onCancel={onCancel}
       onSave={onSave}
@@ -71,6 +71,7 @@ export function ReceivingForm({ initialDraft, onCancel, onSave }: ReceivingFormP
 
 function ReceivingFields({
   data,
+  editing,
   initialDraft,
   onCancel,
   onSave,
@@ -91,7 +92,7 @@ function ReceivingFields({
   } = useFactoryOperationForm({
     // A create can resume a draft saved before its reference landed, so a blank id fills when the
     // read arrives; the hook keeps any id a draft already has.
-    awaitingReference: initialDraft === undefined,
+    awaitingReference: !editing,
     context,
     initialDraft,
     onCancel,
@@ -118,7 +119,7 @@ function ReceivingFields({
             ref={headingRef}
             tabIndex={-1}
           >
-            {initialDraft
+            {editing
               ? `Edit ${sectionConfig.receiving.singular.toLowerCase()}`
               : getSectionActionLabel(role, "receiving")}
           </h1>
@@ -160,7 +161,11 @@ function ReceivingFields({
             onValueChange={updateValue}
             records={context.records}
           />
-          <NotesField id="factory-notes" onChange={updateNotes} value={draft.values.notes ?? ""} />
+          <NotesField
+            id="factory-notes"
+            onChange={updateNotes}
+            value={draftText(draft.values, "notes")}
+          />
           {error !== null && <FieldError role="alert">{error}</FieldError>}
           <div className="erp-form-footer flex flex-wrap justify-end gap-2">
             <div className="erp-form-actions flex items-center gap-2">
@@ -170,7 +175,7 @@ function ReceivingFields({
                 type="submit"
               >
                 <CheckIcon data-icon="inline-start" />
-                {initialDraft ? "Save changes" : "Save receipt"}
+                {editing ? "Save changes" : "Save receipt"}
               </Button>
             </div>
           </div>

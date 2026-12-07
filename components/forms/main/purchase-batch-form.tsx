@@ -16,6 +16,10 @@ import { NotesField } from "@/components/forms/fields/notes-field";
 import { FormContextPending } from "@/components/forms/parts/form-context-state";
 import { PurchaseBlockRow } from "@/components/forms/parts/purchase-block-row";
 import { RecoverableForm } from "@/components/forms/parts/recoverable-form";
+import {
+  PurchaseUnitChangeDialog,
+  type PurchaseUnitChangeRow,
+} from "@/components/modals/purchase-unit-change-dialog";
 import { useSessionUserId } from "@/components/providers/session-user-provider";
 import { SummaryValues } from "@/components/shared/summary-values";
 import { Button } from "@/components/ui/button";
@@ -37,8 +41,8 @@ import { formatFactoryCode } from "@/lib/factory/factory-codes";
 import {
   decimal,
   type FactoryDraft,
+  getBlockPurchaseAmount,
   getFactoryFields,
-  money,
   withDraftLabel,
 } from "@/lib/factory/factory-operations";
 import { createFactoryFormContext, nextBlockCodeFromContext } from "@/lib/factory/form-context";
@@ -51,34 +55,60 @@ import {
 import { createEmptyMasterData } from "@/lib/masters/master-data";
 import { usePurchaseFormContext } from "@/queries/purchases/use-purchase-form-context";
 import type { FactoryFormContextInput } from "@/types/factory-form-context";
+import { formatAmount } from "@/utils/format-money";
 
 /** A new batch's defaults never need a master pick, so creation reads nothing. */
 const EMPTY_MASTER = createEmptyMasterData();
 
 interface PurchaseBatchFormProps {
+  /** Whether the form edits a saved purchase. Set by the route, so a loading edit still reads as one. */
+  editing: boolean;
+  /** The saved purchase, once it has loaded; absent while it loads and for a new purchase. */
+  initialDraft?: FactoryDraft;
   onCancel: () => void;
   onSave: (draft: FactoryDraft, context?: { requestId?: string }) => void | Promise<void>;
 }
 
-/** The batch form paints its draft, then fills the reference and block numbering its read brings. */
-export function PurchaseBatchForm({ onCancel, onSave }: PurchaseBatchFormProps) {
+/**
+ * The batch form paints its draft, then fills the reference and block numbering its read brings. An
+ * edit's Save waits for the quarry list the read brings, which the edit's block-code check reads.
+ * The route covers the form with a loading overlay until the saved purchase and that read land, and
+ * remounts the form with the loaded purchase as its draft.
+ */
+export function PurchaseBatchForm({
+  editing,
+  initialDraft,
+  onCancel,
+  onSave,
+}: PurchaseBatchFormProps) {
   const userId = useSessionUserId();
   const read = usePurchaseFormContext(userId);
+  const heading = editing ? "Edit purchase" : "New purchase";
   if (read.error !== null) {
     return (
       <FormContextPending
         backLabel="Back to block purchases"
         error={read.error}
-        heading="New purchase"
+        heading={heading}
         onCancel={onCancel}
       />
     );
   }
-  return <PurchaseBatchFields data={read.data} onCancel={onCancel} onSave={onSave} />;
+  return (
+    <PurchaseBatchFields
+      data={read.data}
+      editing={editing}
+      initialDraft={initialDraft}
+      onCancel={onCancel}
+      onSave={onSave}
+    />
+  );
 }
 
 function PurchaseBatchFields({
   data,
+  editing,
+  initialDraft,
   onCancel,
   onSave,
 }: PurchaseBatchFormProps & { data?: FactoryFormContextInput }) {
@@ -95,6 +125,9 @@ function PurchaseBatchFields({
     draftId,
     setDraft: setStoredDraft,
   } = useFormDraftState(() => {
+    if (initialDraft) {
+      return initialDraft;
+    }
     const created = newPurchaseBatchDraftFromContext(context, EMPTY_MASTER);
     return awaitingReference ? { ...created, id: "", purchaseId: "" } : created;
   });
@@ -117,12 +150,16 @@ function PurchaseBatchFields({
   const rateSchedule = useDraftRateSchedule("blocks", draft);
   const master = useDraftMasters("blocks", draft, context.quarries, rateSchedule.data);
   const lookupQuarryColour = useQuarryColourLookup();
-  // The reference and block numbering arrive in one read; a code or a save before it lands would
-  // be numbered from rows this form did not read.
-  const ready = (!awaitingReference || Boolean(reference)) && context.blockNumbering !== undefined;
+  // A create waits for the reference and block numbering its read brings, since a code or a save
+  // before they land would be numbered from rows this form did not read. An edit names its codes
+  // from the saved blocks and waits only for the quarry list its block-code check reads.
+  const ready = editing
+    ? context.quarries !== undefined
+    : (!awaitingReference || Boolean(reference)) && context.blockNumbering !== undefined;
   const [addCount, setAddCount] = useState("1");
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [unitChangeOpen, setUnitChangeOpen] = useState(false);
   const headingRef = useFormHeadingFocus();
   const totals = getPurchaseBatchTotals(draft);
   const updateValue = useCallback(
@@ -202,6 +239,24 @@ function PurchaseBatchFields({
     },
     [setDraft]
   );
+  const codeForIndex = useCallback(
+    (index: number) =>
+      ready
+        ? nextBlockCodeFromContext(context, draft.values.quarry, draft.values.marked, index)
+        : "",
+    [context, draft.values.marked, draft.values.quarry, ready]
+  );
+  const save = useCallback(async () => {
+    setSubmitting(true);
+    try {
+      await onSave(draft, { requestId: draftId });
+      complete();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Unable to save this purchase.");
+    } finally {
+      setSubmitting(false);
+    }
+  }, [complete, draft, draftId, onSave]);
   const submit = useCallback(
     async (event: FormEvent<HTMLFormElement>) => {
       event.preventDefault();
@@ -212,23 +267,45 @@ function PurchaseBatchFields({
       }
       // The batch is checked against the draft, the master data and the numbering it read;
       // whether the purchase reference already exists is the server's check on save.
-      const message = validatePurchaseBatchLocal(draft, context, master);
+      const message = validatePurchaseBatchLocal(draft, context, master, editing);
       if (message) {
         setError(message);
         return;
       }
-      setSubmitting(true);
-      try {
-        await onSave(draft, { requestId: draftId });
-        complete();
-      } catch (cause) {
-        setError(cause instanceof Error ? cause.message : "Unable to save this purchase.");
-      } finally {
-        setSubmitting(false);
+      // The block codes carry the marking year, so an edit cannot move the date to another year.
+      if (
+        initialDraft &&
+        draft.values.marked.slice(0, 4) !== initialDraft.values.marked.slice(0, 4)
+      ) {
+        setError("The block code must match its quarry, serial number, and marking year.");
+        return;
       }
+      // A pricing-method change reprices every block, so the amounts are shown before the save.
+      if (initialDraft && draft.values.unit !== initialDraft.values.unit) {
+        setUnitChangeOpen(true);
+        return;
+      }
+      await save();
     },
-    [complete, context, draft, draftId, master, onSave, ready]
+    [context, draft, editing, initialDraft, master, ready, save]
   );
+  const unitChangeRows = useMemo<PurchaseUnitChangeRow[]>(() => {
+    if (!initialDraft) return [];
+    return draft.lines.map((line) => {
+      const saved = initialDraft.lines.find((item) => item.id === line.id);
+      return {
+        code: line.id,
+        from: formatAmount(
+          getBlockPurchaseAmount({ ...saved?.values, unit: initialDraft.values.unit })
+        ),
+        to: formatAmount(getBlockPurchaseAmount({ ...line.values, unit: draft.values.unit })),
+      };
+    });
+  }, [draft, initialDraft]);
+  const confirmUnitChange = useCallback(async () => {
+    setUnitChangeOpen(false);
+    await save();
+  }, [save]);
   return (
     <div className="erp-preview-form mx-auto flex w-full max-w-6xl flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -247,7 +324,7 @@ function PurchaseBatchFields({
             ref={headingRef}
             tabIndex={-1}
           >
-            New purchase
+            {editing ? "Edit purchase" : "New purchase"}
           </h1>
         </div>
         <code
@@ -278,6 +355,7 @@ function PurchaseBatchFields({
                   />
                 ) : (
                   <MasterOperationInput
+                    disabled={editing && field.key === "quarry"}
                     field={field}
                     key={field.key}
                     onChange={updateValue}
@@ -300,46 +378,39 @@ function PurchaseBatchFields({
               {draft.lines.map((line, index) => (
                 <PurchaseBlockRow
                   canRemove={draft.lines.length > 1}
-                  code={
-                    ready
-                      ? nextBlockCodeFromContext(
-                          context,
-                          draft.values.quarry,
-                          draft.values.marked,
-                          index
-                        )
-                      : ""
-                  }
+                  code={editing ? line.id : codeForIndex(index)}
                   index={index}
                   key={line.id}
                   line={line}
                   onChange={updateValue}
-                  onRemove={removeBlock}
+                  onRemove={editing ? undefined : removeBlock}
                   unit={draft.values.unit}
                 />
               ))}
             </FieldGroup>
-            <FieldGroup className="sm:max-w-sm">
-              <Field>
-                <FieldLabel htmlFor="purchase-add-count">Additional blocks to add</FieldLabel>
-                <div className="flex items-center gap-2">
-                  <Input
-                    id="purchase-add-count"
-                    inputMode="numeric"
-                    max={100}
-                    min={1}
-                    onChange={updateAddCount}
-                    step={1}
-                    type="number"
-                    value={addCount}
-                  />
-                  <Button onClick={addBlocks} type="button" variant="outline">
-                    <PlusIcon data-icon="inline-start" />
-                    Add blocks
-                  </Button>
-                </div>
-              </Field>
-            </FieldGroup>
+            {!editing && (
+              <FieldGroup className="sm:max-w-sm">
+                <Field>
+                  <FieldLabel htmlFor="purchase-add-count">Additional blocks to add</FieldLabel>
+                  <div className="flex items-center gap-2">
+                    <Input
+                      id="purchase-add-count"
+                      inputMode="numeric"
+                      max={100}
+                      min={1}
+                      onChange={updateAddCount}
+                      step={1}
+                      type="number"
+                      value={addCount}
+                    />
+                    <Button onClick={addBlocks} type="button" variant="outline">
+                      <PlusIcon data-icon="inline-start" />
+                      Add blocks
+                    </Button>
+                  </div>
+                </Field>
+              </FieldGroup>
+            )}
           </FieldSet>
           {error !== null && <FieldError role="alert">{error}</FieldError>}
           <div className="erp-form-footer flex flex-wrap justify-end gap-2">
@@ -347,7 +418,7 @@ function PurchaseBatchFields({
               <DraftCancelButton onCancel={onCancel} />
               <Button disabled={submitting || !ready} type="submit">
                 <CheckIcon data-icon="inline-start" />
-                Save purchase
+                {editing ? "Save changes" : "Save purchase"}
               </Button>
             </div>
           </div>
@@ -377,12 +448,22 @@ function PurchaseBatchFields({
                 ...(draft.values.unit === "CBM"
                   ? [["Total billed quantity", `${decimal(totals.billedQuantity, 3)} m³`] as const]
                   : []),
-                ["Total purchase amount", money(totals.amount, 2)],
+                ["Total purchase amount", formatAmount(totals.amount)],
               ]}
             />
           </section>
         </aside>
       </RecoverableForm>
+      {editing ? (
+        <PurchaseUnitChangeDialog
+          onConfirm={confirmUnitChange}
+          onOpenChange={setUnitChangeOpen}
+          open={unitChangeOpen}
+          pending={submitting}
+          rows={unitChangeRows}
+          unit={draft.values.unit}
+        />
+      ) : null}
     </div>
   );
 }

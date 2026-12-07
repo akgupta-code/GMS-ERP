@@ -1,7 +1,8 @@
-import { decimal, dimensionText, money } from "@/lib/factory/factory-operations";
+import { decimal, dimensionText } from "@/lib/factory/factory-operations";
 import type { ReceiptDetail, ReceiptTableRow } from "@/types/receipt";
 import { trimNumericText } from "@/utils/exact-decimal";
 import { formatDisplayDateTime } from "@/utils/format-date";
+import { formatAmount } from "@/utils/format-money";
 
 interface ReceiptLineDimensions {
   height: string;
@@ -29,7 +30,7 @@ export interface ReceiptDetailView {
   quarryName?: string;
   /** `formatDisplayDateTime` text. */
   receivedAt?: string;
-  /** `money` text, or `—` when the reader may not see the delivery charge. */
+  /** `formatAmount` text, or `—` when the reader may not see the delivery charge. */
   transportCharge?: string;
   /** The vehicle number, or `—` when none was entered. */
   vehicleNo?: string;
@@ -80,7 +81,7 @@ export function receiptDetailView(detail: ReceiptDetail): ReceiptDetailView {
     notes: detail.notes,
     quarryName: detail.quarryName,
     receivedAt: formatDisplayDateTime(detail.receivedAt),
-    transportCharge: detail.transportCharge === null ? "—" : money(Number(detail.transportCharge)),
+    transportCharge: detail.transportCharge === null ? "—" : formatAmount(detail.transportCharge),
     vehicleNo: detail.vehicleNo ?? "—",
     volumeText: detail.measured ? volumeText(detail.volume) : "Pending measurement",
   };
@@ -97,7 +98,7 @@ export function receiptPreview(row: ReceiptTableRow): ReceiptDetailView {
     })),
     quarryName: row.quarryName,
     receivedAt: formatDisplayDateTime(row.receivedAt),
-    transportCharge: row.transportCharge === null ? "—" : money(Number(row.transportCharge)),
+    transportCharge: row.transportCharge === null ? "—" : formatAmount(row.transportCharge),
     vehicleNo: row.vehicleNo ?? "—",
     volumeText: volumeText(row.volume),
   };

@@ -1,7 +1,8 @@
 import { formatFactoryCode } from "@/lib/factory/factory-codes";
-import { decimal, money } from "@/lib/factory/factory-operations";
+import { decimal } from "@/lib/factory/factory-operations";
 import type { DressingDetail, DressingDetailDimensions, DressingTableRow } from "@/types/dressing";
 import { formatDisplayDateTime } from "@/utils/format-date";
+import { formatCost } from "@/utils/format-money";
 
 /** One machine's cuts as the sheet prints them. */
 export interface DressingCutGroupView {
@@ -67,7 +68,7 @@ export function dressingDetailView(detail: DressingDetail): DressingDetailView {
     })),
     dressedAt: formatDisplayDateTime(detail.dressedAt),
     dressedVolume: `${decimal(Number(detail.dressedVolume), 3)} m³`,
-    dressingCost: detail.dressingCost === null ? "—" : money(Number(detail.dressingCost)),
+    dressingCost: detail.dressingCost === null ? "—" : formatCost(detail.dressingCost),
     inputDimensions: dimensionsText(detail.inputDimensions),
     inputDressing: detail.inputDressing === null ? "—" : formatFactoryCode(detail.inputDressing),
     inputPiece: detail.inputPiece === null ? "—" : formatFactoryCode(detail.inputPiece),
@@ -100,7 +101,7 @@ export function dressingPreview(row: DressingTableRow): DressingDetailView {
   if (row.dressingCost === null) {
     dressingCost = "—";
   } else if (singleCut) {
-    dressingCost = money(Number(row.dressingCost));
+    dressingCost = formatCost(row.dressingCost);
   }
   return {
     cutGroups: row.machines

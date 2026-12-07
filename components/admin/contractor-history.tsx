@@ -10,6 +10,7 @@ import { SESSION_STATE_KEYS } from "@/constants/session-state";
 import { useSessionState } from "@/hooks/use-session-state";
 import type { MasterRecord } from "@/lib/masters/master-data";
 import { contractorHistoryOpenSchema } from "@/lib/validations/session-state";
+import { formatAmount } from "@/utils/format-money";
 
 interface ContractorHistoryProps {
   contractors: MasterRecord[];
@@ -113,7 +114,7 @@ function ContractorHistoryRow({
               {balanceLabel(balance, hasIssues)}
             </span>
             <span className="tabular-nums">
-              {hasIssues ? "Review ledger" : money(Math.abs(balance))}
+              {hasIssues ? "Review ledger" : formatAmount(Math.abs(balance))}
             </span>
           </span>
         </span>
@@ -135,12 +136,4 @@ function balanceLabel(balance: number, hasIssues: boolean): string {
 function displayDate(value: string): string {
   const date = parseISO(value);
   return isValid(date) ? format(date, "d MMM yyyy") : value || "Not set";
-}
-
-function money(value: number): string {
-  return new Intl.NumberFormat("en-IN", {
-    currency: "INR",
-    maximumFractionDigits: 2,
-    style: "currency",
-  }).format(value);
 }

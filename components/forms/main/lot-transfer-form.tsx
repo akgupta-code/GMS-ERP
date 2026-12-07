@@ -4,7 +4,8 @@ import { ArrowRightLeftIcon } from "lucide-react";
 import { type FormEvent, useCallback, useId, useMemo, useState } from "react";
 import { AsyncOptionCombobox } from "@/components/forms/fields/async-option-combobox";
 import { SlabSelection } from "@/components/forms/fields/slab-selection";
-import { FormContextError, FormContextSkeleton } from "@/components/forms/parts/form-context-state";
+import { FormContextError } from "@/components/forms/parts/form-context-state";
+import { FormLoadingOverlay } from "@/components/forms/parts/form-loading-overlay";
 import { useSessionUserId } from "@/components/providers/session-user-provider";
 import { Button } from "@/components/ui/button";
 import {
@@ -45,18 +46,27 @@ interface LotTransferFormProps {
 export function LotTransferForm({ onCancel, onSave, sourceLotId }: LotTransferFormProps) {
   const userId = useSessionUserId();
   const { data, error, isPending } = useLotTransferContext(userId, sourceLotId);
-  if (isPending) return <FormContextSkeleton />;
-  if (error || !data) {
+  if (!isPending && (error || !data)) {
     return <FormContextError message={error?.message ?? "The lot could not be loaded."} />;
   }
+  // The body paints at once under the overlay. Its selection starts empty, and the keyed remount
+  // when the read lands gives the picker and the slab list the loaded rows at mount.
   return (
-    <LotTransferFormBody data={data} onCancel={onCancel} onSave={onSave} sourceCode={sourceLotId} />
+    <FormLoadingOverlay loading={isPending}>
+      <LotTransferFormBody
+        data={data}
+        key={isPending ? "pending" : "loaded"}
+        onCancel={onCancel}
+        onSave={onSave}
+        sourceCode={sourceLotId}
+      />
+    </FormLoadingOverlay>
   );
 }
 
 interface LotTransferFormBodyProps {
-  /** The movable members and the compact source-lot rows. */
-  data: LotTransferContextRead;
+  /** The movable members and the compact source-lot rows; absent while the read is pending. */
+  data?: LotTransferContextRead;
   onCancel: () => void;
   onSave: (input: LotTransferInput, targets: LotWriteTargets) => void | Promise<void>;
   /** The source lot's `LOT-n` code, which the dialog addressed and the payload compares. */
@@ -68,21 +78,22 @@ function LotTransferFormBody({ data, onCancel, onSave, sourceCode }: LotTransfer
   const id = useId();
   // The guard's movable members, resolved against the compact rows' dimensions and statuses.
   const movable = useMemo(() => {
+    if (!data) return [];
     const byId = new Map(data.slabs.map((slab) => [slab.id, slab]));
     return data.movable.flatMap((code) => {
       const slab = byId.get(code);
       return slab ? [slab] : [];
     });
-  }, [data.movable, data.slabs]);
-  const destinations = useLotDestinationOptions(userId, data.sourceLotId);
+  }, [data]);
+  const destinations = useLotDestinationOptions(userId, data?.sourceLotId ?? null);
   const [destination, setDestination] = useState<LotDestinationOption | null>(null);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   let destinationHelp: string | null = null;
-  if (movable.length === 0) {
+  if (data !== undefined && movable.length === 0) {
     destinationHelp = "No slabs available.";
-  } else if (!destinations.isLoading && destinations.total === 0) {
+  } else if (data !== undefined && !destinations.isLoading && destinations.total === 0) {
     destinationHelp = "No other unreserved lots are available.";
   }
   const area = movable
@@ -106,6 +117,7 @@ function LotTransferFormBody({ data, onCancel, onSave, sourceCode }: LotTransfer
   const submit = useCallback(
     async (event: FormEvent<HTMLFormElement>) => {
       event.preventDefault();
+      if (!data) return;
       const parsed = lotTransferInputSchema.safeParse({
         destinationLotId: destination?.lotCode ?? "",
         selectedIds,
@@ -136,7 +148,7 @@ function LotTransferFormBody({ data, onCancel, onSave, sourceCode }: LotTransfer
         setSubmitting(false);
       }
     },
-    [data.sourceLotId, data.sourceVersion, destination, onSave, selectedIds, sourceCode]
+    [data, destination, onSave, selectedIds, sourceCode]
   );
 
   return (
@@ -170,9 +182,10 @@ function LotTransferFormBody({ data, onCancel, onSave, sourceCode }: LotTransfer
           <FieldLegend>Slabs</FieldLegend>
           <SlabSelection
             candidates={movable}
+            loading={data === undefined}
             onChange={changeSlabs}
             selectedIds={selectedIds}
-            slabs={data.slabs}
+            slabs={data?.slabs ?? []}
           />
         </FieldSet>
         <p aria-live="polite" className="font-medium tabular-nums">
@@ -184,7 +197,10 @@ function LotTransferFormBody({ data, onCancel, onSave, sourceCode }: LotTransfer
         <Button onClick={onCancel} type="button" variant="outline">
           Cancel
         </Button>
-        <Button disabled={!destination || selectedIds.length === 0 || submitting} type="submit">
+        <Button
+          disabled={!(data && destination) || selectedIds.length === 0 || submitting}
+          type="submit"
+        >
           <ArrowRightLeftIcon data-icon="inline-start" />
           Move slabs
         </Button>

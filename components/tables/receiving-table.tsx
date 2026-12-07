@@ -22,17 +22,18 @@ import { RECORD_SECTION_CONFIG } from "@/constants/record-sections";
 import { useServerTableState } from "@/hooks/use-server-table-state";
 import type { FactoryRecord } from "@/lib/factory/data";
 import { formatFactoryCode, formatFactoryCodeList } from "@/lib/factory/factory-codes";
-import { money } from "@/lib/factory/factory-operations";
 import { receiptRecord, receiptVolumeText } from "@/lib/factory/record-mappers";
 import { receiptTableParams } from "@/lib/factory/record-table-params";
 import { canDeleteRecord, canEditSection, getSectionColumns } from "@/lib/shell/access";
 import { cn } from "@/lib/utils";
+import { usePrefetchReceiptEdit } from "@/queries/receipts/use-prefetch-receipt-edit";
 import { useReceiptFilterOptions } from "@/queries/receipts/use-receipt-filter-options";
 import { useReceiptTable } from "@/queries/receipts/use-receipt-table";
 import type { ReceiptFilterOptions, ReceiptTableRow } from "@/types/receipt";
 import type { RecordTableControlsInput, TableFilters } from "@/types/record-table";
 import { errorMessage } from "@/utils/error-message";
 import { formatCompactDisplayDateTime, formatDisplayDateTime } from "@/utils/format-date";
+import { formatAmount } from "@/utils/format-money";
 import { isNumericRecordTableColumn, isTableLoading } from "@/utils/record-table";
 
 const SECTION = "receiving";
@@ -52,7 +53,7 @@ function columnValue(label: string, row: ReceiptTableRow): string {
     return receiptVolumeText(row);
   }
   if (label === "Transport charge") {
-    return row.transportCharge === null ? "—" : money(Number(row.transportCharge));
+    return row.transportCharge === null ? "—" : formatAmount(row.transportCharge);
   }
   return "—";
 }
@@ -86,6 +87,7 @@ interface ReceivingRowProps {
   columns: string[];
   onDelete: (event: MouseEvent<HTMLElement>) => void;
   onEdit: (event: MouseEvent<HTMLElement>) => void;
+  onPrefetchEdit: (reference: string) => void;
   onSelect: (event: MouseEvent<HTMLElement>) => void;
   row: ReceiptTableRow;
   selected: boolean;
@@ -98,10 +100,18 @@ function ReceivingRow({
   columns,
   onDelete,
   onEdit,
+  onPrefetchEdit,
   onSelect,
   row,
   selected,
 }: ReceivingRowProps) {
+  const { id } = row;
+  const openMenu = useCallback(
+    (open: boolean) => {
+      if (open && canEdit) onPrefetchEdit(id);
+    },
+    [canEdit, id, onPrefetchEdit]
+  );
   return (
     <TableRow data-state={selected ? "selected" : undefined}>
       <TableCell
@@ -156,7 +166,7 @@ function ReceivingRow({
         </span>
       </TableCell>
       <TableCell className={cn("pr-4", cellSpacing)}>
-        <DropdownMenu>
+        <DropdownMenu onOpenChange={openMenu}>
           <DropdownMenuTrigger
             render={
               <Button
@@ -263,6 +273,7 @@ export function ReceivingTable({
     },
     [onSelect, recordById]
   );
+  const prefetchEdit = usePrefetchReceiptEdit(userId);
   const editRow = useCallback(
     (event: MouseEvent<HTMLElement>) => {
       const id = event.currentTarget.dataset.record;
@@ -364,6 +375,7 @@ export function ReceivingTable({
                   key={row.id}
                   onDelete={deleteRow}
                   onEdit={editRow}
+                  onPrefetchEdit={prefetchEdit}
                   onSelect={selectRow}
                   row={row}
                   selected={selectedId === row.id}

@@ -25,16 +25,18 @@ import {
   formatFactoryRecordDateFull,
 } from "@/lib/factory/data";
 import { formatFactoryCode } from "@/lib/factory/factory-codes";
-import { decimal, formatDurationHours, money, wastageText } from "@/lib/factory/factory-operations";
+import { decimal, formatDurationHours, wastageText } from "@/lib/factory/factory-operations";
 import { type SawingRecord, sawingRecord } from "@/lib/factory/record-mappers";
 import { sawingTableParams } from "@/lib/factory/record-table-params";
 import { type AccessRole, getSectionColumns } from "@/lib/shell/access";
 import { cn } from "@/lib/utils";
+import { usePrefetchSawingEdit } from "@/queries/sawing/use-prefetch-sawing-edit";
 import { useSawingFilterOptions } from "@/queries/sawing/use-sawing-filter-options";
 import { useSawingTable } from "@/queries/sawing/use-sawing-table";
 import type { RecordTableControlsInput, TableFilters } from "@/types/record-table";
 import type { SawingFilterOptions, SawingTableRow } from "@/types/sawing";
 import { errorMessage } from "@/utils/error-message";
+import { formatCost } from "@/utils/format-money";
 import { pluralize } from "@/utils/pluralize";
 import { isNumericRecordTableColumn, isTableLoading } from "@/utils/record-table";
 
@@ -49,7 +51,7 @@ function sawingSummary(row: SawingTableRow): Map<string, string> {
     ["Sawing wastage", wastageText(Number(row.sawingWastage), inputVolume)],
   ];
   if (row.sawingCost !== null) {
-    summary.push(["Sawing cost", money(Number(row.sawingCost))]);
+    summary.push(["Sawing cost", formatCost(row.sawingCost)]);
   }
   return new Map(summary);
 }
@@ -168,6 +170,7 @@ interface SawingBodyRowProps {
   columns: string[];
   onDelete: (record: FactoryRecord) => void;
   onEdit: (event: MouseEvent<HTMLElement>) => void;
+  onPrefetchEdit: (reference: string) => void;
   onSelect: (event: MouseEvent<HTMLElement>) => void;
   record: SawingRecord;
   role: AccessRole;
@@ -180,6 +183,7 @@ function SawingBodyRow({
   columns,
   onDelete,
   onEdit,
+  onPrefetchEdit,
   onSelect,
   record,
   role,
@@ -244,6 +248,7 @@ function SawingBodyRow({
         <RecordRowActions
           onDelete={onDelete}
           onEdit={onEdit}
+          onPrefetchEdit={onPrefetchEdit}
           onSelect={onSelect}
           record={actionRecord}
           role={role}
@@ -259,6 +264,7 @@ export function SawingTable(props: SawingTableProps) {
   const { role } = useRole();
   const config = RECORD_SECTION_CONFIG.sawing;
   const { filters } = props;
+  const prefetchEdit = usePrefetchSawingEdit(userId);
   const optionsQuery = useSawingFilterOptions(userId);
   const tableQuery = useSawingTable(userId, sawingTableParams(filters, filters.search.trim()));
   const tableLoading = isTableLoading(tableQuery) || optionsQuery.isPending;
@@ -399,6 +405,7 @@ export function SawingTable(props: SawingTableProps) {
                   key={record.id}
                   onDelete={props.onDelete}
                   onEdit={handleEdit}
+                  onPrefetchEdit={prefetchEdit}
                   onSelect={handleSelect}
                   record={record}
                   role={role}

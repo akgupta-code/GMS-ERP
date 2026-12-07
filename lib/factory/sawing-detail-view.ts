@@ -1,8 +1,9 @@
 import { formatFactoryCode } from "@/lib/factory/factory-codes";
-import { decimal, formatDurationHours, money, wastageText } from "@/lib/factory/factory-operations";
+import { decimal, formatDurationHours, wastageText } from "@/lib/factory/factory-operations";
 import { slabDimensionText } from "@/lib/factory/slab-dimensions";
 import type { SawingDetail, SawingTableRow } from "@/types/sawing";
 import { formatDisplayDateTime } from "@/utils/format-date";
+import { formatAmount, formatCost } from "@/utils/format-money";
 import { pluralize } from "@/utils/pluralize";
 
 /**
@@ -54,9 +55,9 @@ export function sawingDetailView(detail: SawingDetail): SawingDetailView {
     outputVolume: `${decimal(Number(detail.outputVolume), 3)} m³`,
     sawedIn: formatDisplayDateTime(detail.sawedIn),
     sawedOut: formatDisplayDateTime(detail.sawedOut),
-    sawingCost: detail.sawingCost === null ? "—" : money(Number(detail.sawingCost)),
+    sawingCost: detail.sawingCost === null ? "—" : formatCost(detail.sawingCost),
     sawingTariff:
-      detail.sawingTariff === null ? "—" : `${money(Number(detail.sawingTariff))} / sq. ft.`,
+      detail.sawingTariff === null ? "—" : `${formatAmount(detail.sawingTariff)} / sq. ft.`,
     slabCodes: detail.slabCodes,
     // The job's flat values carry the first range's dimensions; without ranges the browser's
     // `slabDimensionText` prints its empty form.
@@ -101,7 +102,7 @@ export function sawingPreview(row: SawingTableRow): SawingDetailView {
     outputArea: `${decimal(Number(row.outputArea))} sq. ft.`,
     outputCount: `${row.slabCount} / ${pluralize(row.idealCount, "slab")}`,
     sawedIn: formatDisplayDateTime(row.sawedIn),
-    sawingCost: row.sawingCost === null ? "—" : money(Number(row.sawingCost)),
+    sawingCost: row.sawingCost === null ? "—" : formatCost(row.sawingCost),
     thickness: row.thickness,
     totalWastage: wastageText(Number(row.sawingWastage), inputVolume),
   };

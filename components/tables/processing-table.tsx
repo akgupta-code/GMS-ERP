@@ -25,16 +25,17 @@ import {
   formatFactoryRecordDateFull,
 } from "@/lib/factory/data";
 import { formatFactoryCode } from "@/lib/factory/factory-codes";
-import { money } from "@/lib/factory/factory-operations";
 import { type ProcessingRecord, processingRecord } from "@/lib/factory/record-mappers";
 import { processingTableParams } from "@/lib/factory/record-table-params";
 import { type AccessRole, getSectionColumns } from "@/lib/shell/access";
 import { cn } from "@/lib/utils";
+import { usePrefetchProcessingEdit } from "@/queries/processing/use-prefetch-processing-edit";
 import { useProcessingFilterOptions } from "@/queries/processing/use-processing-filter-options";
 import { useProcessingTable } from "@/queries/processing/use-processing-table";
 import type { ProcessingFilterOptions, ProcessingTableRow } from "@/types/processing";
 import type { RecordTableControlsInput, RecordTableInput } from "@/types/record-table";
 import { errorMessage } from "@/utils/error-message";
+import { formatCost } from "@/utils/format-money";
 import { isNumericRecordTableColumn, isTableLoading } from "@/utils/record-table";
 
 const CELL_SPACING = "py-2.5";
@@ -93,7 +94,7 @@ function processingCellValue(label: string, row: ProcessingTableRow): string {
   if (label === "Good slabs") return String(row.goodCount);
   if (label === "Consumables") return row.consumables;
   if (label === "Processing cost") {
-    return row.processingCost === null ? "—" : money(Number(row.processingCost), 2);
+    return row.processingCost === null ? "—" : formatCost(row.processingCost);
   }
   return "—";
 }
@@ -133,6 +134,7 @@ interface ProcessingBodyRowProps {
   group?: { label: string; rowSpan: number };
   onDelete: (record: FactoryRecord) => void;
   onEdit: (event: MouseEvent<HTMLElement>) => void;
+  onPrefetchEdit: (reference: string) => void;
   onSelect: (event: MouseEvent<HTMLElement>) => void;
   record: ProcessingRecord;
   role: AccessRole;
@@ -146,6 +148,7 @@ function ProcessingBodyRow({
   group,
   onDelete,
   onEdit,
+  onPrefetchEdit,
   onSelect,
   record,
   role,
@@ -231,6 +234,7 @@ function ProcessingBodyRow({
         <RecordRowActions
           onDelete={onDelete}
           onEdit={onEdit}
+          onPrefetchEdit={onPrefetchEdit}
           onSelect={onSelect}
           record={actionRecord}
           role={role}
@@ -247,6 +251,7 @@ interface ProcessingTableProps extends Omit<RecordTableInput, "section"> {
 
 export function ProcessingTable(props: ProcessingTableProps) {
   const userId = useSessionUserId();
+  const prefetchEdit = usePrefetchProcessingEdit(userId);
   const { role } = useRole();
   const config = RECORD_SECTION_CONFIG.processing;
   const optionsQuery = useProcessingFilterOptions(userId);
@@ -428,6 +433,7 @@ export function ProcessingTable(props: ProcessingTableProps) {
                     key={record.id}
                     onDelete={props.onDelete}
                     onEdit={handleEdit}
+                    onPrefetchEdit={prefetchEdit}
                     onSelect={handleSelect}
                     record={record}
                     role={role}

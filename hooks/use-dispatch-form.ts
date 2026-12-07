@@ -4,18 +4,33 @@ import { format } from "date-fns";
 import { type FormEvent, useCallback, useState } from "react";
 import { useRole } from "@/components/providers/role-provider";
 import { useFormDraftState } from "@/hooks/use-form-draft-state";
+import type { FactoryDraft } from "@/lib/factory/factory-operations";
 import { selectBookingSlabs } from "@/lib/sales/sale-bookings";
 import type { DispatchFormInput } from "@/types/factory-form";
+import type { SaleBooking } from "@/types/sale-booking";
 
-export function useDispatchForm({
-  booking,
-  onSave,
-}: Pick<DispatchFormInput, "booking" | "onCancel" | "onSave">) {
+/** What the form shows while its booking is still on the way; it remounts once the booking lands. */
+const BLANK_BOOKING_DRAFT: FactoryDraft = {
+  id: "",
+  lines: [],
+  lotIds: [],
+  lotPrices: {},
+  selectedIds: [],
+  values: {},
+};
+
+interface DispatchFormHookInput extends Pick<DispatchFormInput, "onSave"> {
+  /** Absent until the booking's read lands. */
+  booking?: SaleBooking;
+}
+
+export function useDispatchForm({ booking, onSave }: DispatchFormHookInput) {
   const { role } = useRole();
+  const bookingDraft = booking?.draft ?? BLANK_BOOKING_DRAFT;
   const { complete, draft, setDraft } = useFormDraftState(() => ({
-    ...booking.draft,
+    ...bookingDraft,
     selectedIds: [],
-    values: { ...booking.draft.values, dispatchDate: format(new Date(), "yyyy-MM-dd") },
+    values: { ...bookingDraft.values, dispatchDate: format(new Date(), "yyyy-MM-dd") },
   }));
   const date = draft.values.dispatchDate;
   const [confirmed, setConfirmed] = useState(false);
@@ -30,7 +45,7 @@ export function useDispatchForm({
     },
     [setDraft]
   );
-  const loadDraft = selectBookingSlabs(booking.draft, selectedIds);
+  const loadDraft = selectBookingSlabs(bookingDraft, selectedIds);
   const updateValue = useCallback(
     (_key: string, value: string) => {
       setDraft((current) => ({ ...current, values: { ...current.values, dispatchDate: value } }));
@@ -63,6 +78,7 @@ export function useDispatchForm({
     [complete, confirmed, date, onSave, selectedIds]
   );
   return {
+    bookingDraft,
     confirmed,
     date,
     error,

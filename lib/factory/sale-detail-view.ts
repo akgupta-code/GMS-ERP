@@ -1,5 +1,5 @@
 import { formatFactoryCode } from "@/lib/factory/factory-codes";
-import { decimal, formatSaleAllowance, money } from "@/lib/factory/factory-operations";
+import { decimal, formatSaleAllowance } from "@/lib/factory/factory-operations";
 import type { SaleCostNote } from "@/types/master-rate";
 import type { SaleBookingDetailDispatch, SaleBookingDetailLot } from "@/types/sale-booking-detail";
 import type { SaleDetail, SaleDetailRow } from "@/types/sale-detail";
@@ -7,11 +7,12 @@ import type { SaleTableRow } from "@/types/sales";
 import {
   addExact,
   type ExactFraction,
+  exactFractionText,
   integerExact,
-  roundExact,
   toExactFraction,
 } from "@/utils/exact-decimal";
 import { formatDisplayDate } from "@/utils/format-date";
+import { formatAmount, formatCost } from "@/utils/format-money";
 
 /**
  * The sale sheet as a render input. Every value the row cannot prove stays `undefined` and paints a
@@ -19,7 +20,7 @@ import { formatDisplayDate } from "@/utils/format-date";
  */
 export interface SaleDetailView {
   actualSqft?: string;
-  /** `money` text of the frozen allocated cost; hidden from employees. */
+  /** `formatCost` text of the frozen allocated cost; hidden from employees. */
   allocatedCost?: string;
   /** `formatSaleAllowance` text. */
   allowance?: string;
@@ -36,7 +37,7 @@ export interface SaleDetailView {
   /** Every lot code with its name: the "Lots" row. */
   lots?: string;
   lotTotals?: SaleBookingDetailLot[];
-  /** `money` text of the revenue less the allocated cost; hidden from employees. */
+  /** `formatAmount` text of the revenue less the allocated cost; hidden from employees. */
   net?: string;
   notes?: string;
   /** The sold-slab count as the sheet prints it. */
@@ -44,9 +45,9 @@ export interface SaleDetailView {
   /** The billed-weighted average rate as the bare number the sheet shows an administrator. */
   pricePerSqft?: string;
   rows?: SaleDetailRow[];
-  /** `money` text of the billed-weighted average rate; hidden from employees. */
+  /** `formatAmount` text of the billed-weighted average rate; hidden from employees. */
   salePrice?: string;
-  /** `money` text of the frozen sale value; hidden from employees. */
+  /** `formatAmount` text of the frozen sale value; hidden from employees. */
   saleValue?: string;
   /** `formatDisplayDate` text. */
   soldOn?: string;
@@ -72,12 +73,11 @@ export function saleCostNote(notes: readonly SaleCostNote[]): string | null {
     return null;
   }
   const magnitude = difference.numerator < BigInt(0) ? -difference.numerator : difference.numerator;
-  const amount = money(
-    roundExact({ denominator: difference.denominator, numerator: magnitude }),
-    2
+  const amount = formatCost(
+    exactFractionText({ denominator: difference.denominator, numerator: magnitude })
   );
-  const costAtSale = money(roundExact(sumExact(notes.map((note) => note.costAtSale))), 2);
-  const costNow = money(roundExact(sumExact(notes.map((note) => note.costNow))), 2);
+  const costAtSale = formatCost(exactFractionText(sumExact(notes.map((note) => note.costAtSale))));
+  const costNow = formatCost(exactFractionText(sumExact(notes.map((note) => note.costNow))));
   const basis = `Rates were corrected after dispatch (cost at sale ${costAtSale}, corrected ${costNow}).`;
   return difference.numerator > BigInt(0)
     ? `Not in sale cost: ${amount}. ${basis}`
@@ -92,7 +92,7 @@ function lotLabel(lot: { lotName: string; lotNumber: number }): string {
 export function saleDetailView(detail: SaleDetail): SaleDetailView {
   return {
     actualSqft: decimal(detail.actualSqft),
-    ...(detail.allocatedCost === null ? {} : { allocatedCost: money(detail.allocatedCost) }),
+    ...(detail.allocatedCost === null ? {} : { allocatedCost: formatCost(detail.allocatedCost) }),
     allowance: formatSaleAllowance(detail.allowance),
     billedSqft: decimal(detail.billedSqft),
     bookingCode: `BKG-${detail.bookingNumber}`,
@@ -103,14 +103,14 @@ export function saleDetailView(detail: SaleDetail): SaleDetailView {
     inventoryLot: detail.lots[0] ? formatFactoryCode(`LOT-${detail.lots[0].lotNumber}`) : "—",
     lots: detail.lots.map(lotLabel).join(", ") || "—",
     lotTotals: detail.lotTotals,
-    ...(detail.net === null ? {} : { net: money(detail.net) }),
+    ...(detail.net === null ? {} : { net: formatAmount(detail.net) }),
     notes: detail.notes,
     piecesSelected: String(detail.slabCount),
     ...(detail.averageRate === null
       ? {}
-      : { pricePerSqft: String(detail.averageRate), salePrice: money(detail.averageRate) }),
+      : { pricePerSqft: String(detail.averageRate), salePrice: formatAmount(detail.averageRate) }),
     rows: detail.rows,
-    ...(detail.saleValue === null ? {} : { saleValue: money(detail.saleValue) }),
+    ...(detail.saleValue === null ? {} : { saleValue: formatAmount(detail.saleValue) }),
     soldOn: formatDisplayDate(detail.soldOn),
   };
 }
@@ -134,11 +134,11 @@ export function salePreview(row: SaleTableRow): SaleDetailView {
     customerName: row.party,
     difference: `${difference >= 0 ? "+" : ""}${decimal(difference)}%`,
     inventoryLot: row.lotCodes[0] ? formatFactoryCode(row.lotCodes[0]) : "—",
-    ...(row.net === null ? {} : { net: money(Number(row.net)) }),
+    ...(row.net === null ? {} : { net: formatAmount(Number(row.net)) }),
     piecesSelected: String(row.itemCount),
     ...(row.price === null
       ? {}
-      : { pricePerSqft: String(Number(row.price)), salePrice: money(Number(row.price)) }),
+      : { pricePerSqft: String(Number(row.price)), salePrice: formatAmount(Number(row.price)) }),
     soldOn: formatDisplayDate(row.soldOn),
   };
 }

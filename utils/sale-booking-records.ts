@@ -4,9 +4,9 @@ import {
   type FactoryDraft,
   type FactoryRecords,
   formatSaleAllowance,
-  money,
 } from "@/lib/factory/factory-operations";
 import { bookingTotals } from "@/lib/sales/sale-bookings";
+import { formatAmount } from "@/utils/format-money";
 
 export function getBookingLotLabel(id: string, records: FactoryRecords): string {
   const name = records.lots.find((lot) => lot.id === id)?.operation?.values.lotName;
@@ -25,7 +25,7 @@ export function getBookingRecordSummary(
     ["Billed sq. ft.", decimal(totals.billed)],
     ["Chargeable sq. ft.", decimal(totals.chargeable)],
     ["Allowance", formatSaleAllowance(totals.allowance)],
-    ["Avg. selling price", totals.priced ? money(totals.average, 2) : "Pending pricing"],
-    ["Sale value", totals.priced ? money(totals.revenue, 2) : "Pending pricing"],
+    ["Avg. selling price", totals.priced ? formatAmount(totals.average) : "Pending pricing"],
+    ["Sale value", totals.priced ? formatAmount(totals.revenue) : "Pending pricing"],
   ];
 }

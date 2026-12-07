@@ -6,7 +6,6 @@ import { formatFactoryCode, formatFactoryCodeList } from "@/lib/factory/factory-
 import {
   decimal,
   formatQuotedPrice,
-  money,
   numberValue,
   receivedDimensionsText,
   receivedVolumeText,
@@ -29,6 +28,7 @@ import type { SaleBookingTableRow } from "@/types/sale-bookings";
 import type { SaleTableRow } from "@/types/sales";
 import type { SawingTableRow } from "@/types/sawing";
 import type { SlabTableRow } from "@/types/slabs";
+import { formatAmount } from "@/utils/format-money";
 
 export interface BlockPurchaseRecord extends FactoryRecord {
   /** The server-computed cells this row renders, including its purchase grouping. */
@@ -79,7 +79,7 @@ export function blockPurchaseRecord(
   };
   const meta =
     role === "admin"
-      ? `${money(numberValue(values, "price"))}${values.unit === "CBM" ? " / m³" : " lump sum"}`
+      ? `${formatAmount(numberValue(values, "price"))}${values.unit === "CBM" ? " / m³" : " lump sum"}`
       : undefined;
   const summary: RecordRowMobileSummary = {
     kind: "text",

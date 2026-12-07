@@ -2,7 +2,6 @@ import type { FactorySectionId } from "@/lib/factory/data";
 import {
   dimensionText,
   type FactoryLine,
-  money,
   numberValue,
   receivedDimensionsText,
   receivedVolumeText,
@@ -10,6 +9,7 @@ import {
 import { stockRate } from "@/lib/masters/master-costs";
 import type { MasterData } from "@/lib/masters/master-data";
 import type { AccessRole } from "@/lib/shell/access";
+import { formatAmount, formatCost } from "@/utils/format-money";
 
 export function describeOperationLine(
   section: FactorySectionId,
@@ -30,5 +30,5 @@ export function describeOperationLine(
   if (role === "employee") {
     return `${line.labels?.item ?? ""} · ${line.values.processedArea} ${item.unit} processed`;
   }
-  return `${line.labels?.item ?? ""} · ${line.values.processedArea} ${item.unit} × ${money(item.rate, 2)} / ${item.unit} = ${money(numberValue(line.values, "processedArea") * item.rate, 2)}`;
+  return `${line.labels?.item ?? ""} · ${line.values.processedArea} ${item.unit} × ${formatAmount(item.rate)} / ${item.unit} = ${formatCost(numberValue(line.values, "processedArea") * item.rate)}`;
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import { ArrowLeftIcon, TruckIcon } from "lucide-react";
+import { useMemo } from "react";
 import { DraftCancelButton } from "@/components/forms/fields/draft-cancel-button";
 import { OperationInput } from "@/components/forms/fields/operation-input";
 import { RecoverableForm } from "@/components/forms/parts/recoverable-form";
@@ -20,18 +21,26 @@ import {
 import { Input } from "@/components/ui/input";
 import { useDispatchForm } from "@/hooks/use-dispatch-form";
 import { formatFactoryCode } from "@/lib/factory/factory-codes";
+import { createFactoryFormContext } from "@/lib/factory/form-context";
 import { bookingCustomerName } from "@/lib/sales/sale-customers";
 import type { DispatchFormInput } from "@/types/factory-form";
 import type { FactoryFormContext } from "@/types/factory-form-context";
+import type { SaleBooking } from "@/types/sale-booking";
 
-interface DispatchFormProps extends Omit<DispatchFormInput, "context" | "records"> {
-  /** The small read's rows: the booking's own lots. */
-  context: FactoryFormContext;
+interface DispatchFormProps extends Omit<DispatchFormInput, "booking" | "context"> {
+  /** The booking being dispatched. Absent while its read is on the way; the form fills in when it lands. */
+  booking?: SaleBooking;
+  /** The small read's rows: the booking's own lots. Absent while the read is on the way. */
+  context?: FactoryFormContext;
+  /** The booking code the route names, shown while the booking is still on the way. */
+  reference?: string;
 }
 
 export function DispatchForm(props: DispatchFormProps) {
-  const { booking, context, customers, onCancel } = props;
+  const { booking, customers, onCancel, reference } = props;
+  const context = useMemo(() => props.context ?? createFactoryFormContext(), [props.context]);
   const {
+    bookingDraft,
     confirmed,
     date,
     error,
@@ -43,8 +52,9 @@ export function DispatchForm(props: DispatchFormProps) {
     submit,
     submitting,
     updateValue,
-  } = useDispatchForm(props);
+  } = useDispatchForm({ booking, onSave: props.onSave });
   const { records } = context;
+  const code = booking?.id ?? reference;
   return (
     <div className="erp-preview-form mx-auto flex w-full max-w-6xl flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -66,7 +76,7 @@ export function DispatchForm(props: DispatchFormProps) {
           className="font-medium font-mono text-sm"
           id="factory-reference-summary"
         >
-          {formatFactoryCode(booking.id)}
+          {code ? formatFactoryCode(code) : "—"}
         </code>
       </div>
       <RecoverableForm
@@ -83,7 +93,7 @@ export function DispatchForm(props: DispatchFormProps) {
                 <Input
                   disabled
                   id="factory-dispatch-customer"
-                  value={bookingCustomerName(booking.draft, customers)}
+                  value={booking ? bookingCustomerName(booking.draft, customers) : ""}
                 />
               </Field>
               {role === "admin" && (
@@ -104,10 +114,10 @@ export function DispatchForm(props: DispatchFormProps) {
             />
           </FieldSet>
           <FieldSet>
-            <FieldLegend>{`Select slabs for this dispatch · ${selectedIds.length} of ${booking.draft.selectedIds.length}`}</FieldLegend>
+            <FieldLegend>{`Select slabs for this dispatch · ${selectedIds.length} of ${bookingDraft.selectedIds.length}`}</FieldLegend>
             <div className="max-h-96 overflow-auto border bg-card">
               <BookingMeasurementEditTable
-                draft={{ ...booking.draft, selectedIds }}
+                draft={{ ...bookingDraft, selectedIds }}
                 onSelectionChange={selectSlabs}
                 unit="in"
               />
@@ -129,7 +139,7 @@ export function DispatchForm(props: DispatchFormProps) {
             <div className="erp-form-actions flex items-center gap-2">
               <DraftCancelButton onCancel={onCancel} />
               <Button
-                disabled={Boolean(booking.pendingChange || booking.pendingDispatch) || submitting}
+                disabled={Boolean(booking?.pendingChange || booking?.pendingDispatch) || submitting}
                 type="submit"
               >
                 <TruckIcon data-icon="inline-start" />

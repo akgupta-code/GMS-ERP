@@ -15,6 +15,7 @@ import {
   purchaseRowsSchema,
 } from "@/lib/validations/purchase";
 import type { FactoryFormContext } from "@/types/factory-form-context";
+import type { PurchaseEdit } from "@/types/purchase";
 
 export const purchaseSharedKeys = ["quarry", "marked", "unit", "colour", "notes"] as const;
 
@@ -69,6 +70,31 @@ export function newPurchaseBatchDraftFromContext(
   );
 }
 
+/**
+ * The draft an edit opens with: the purchase's shared details and one row per saved block, keyed by
+ * the block's code, so a save sends every block with its own price and billed quantity.
+ */
+export function purchaseEditDraft(purchase: PurchaseEdit): FactoryDraft {
+  const reference = `PUR-${purchase.purchaseNumber}`;
+  return {
+    id: reference,
+    labels: { colour: purchase.colourName, quarry: purchase.quarryName },
+    lines: purchase.blocks.map((block) => ({
+      id: block.code,
+      values: { billedQuantity: block.billedQuantity ?? "", price: block.price },
+    })),
+    purchaseId: reference,
+    selectedIds: [],
+    values: {
+      colour: purchase.colourId,
+      marked: purchase.marked,
+      notes: purchase.notes,
+      quarry: purchase.quarryId,
+      unit: purchase.unit,
+    },
+  };
+}
+
 function blockDrafts(draft: FactoryDraft, blockCode: (index: number) => string): FactoryDraft[] {
   return draft.lines.map((line, index) => ({
     id: blockCode(index),
@@ -84,12 +110,16 @@ function blockDrafts(draft: FactoryDraft, blockCode: (index: number) => string):
   }));
 }
 
+// A new batch's codes are the next numbers; an edit's codes are the saved blocks' own.
 function getPurchaseBlockDraftsLocal(
   draft: FactoryDraft,
-  context: FactoryFormContext
+  context: FactoryFormContext,
+  editing: boolean
 ): FactoryDraft[] {
   return blockDrafts(draft, (index) =>
-    nextBlockCodeFromContext(context, draft.values.quarry, draft.values.marked, index)
+    editing
+      ? (draft.lines[index]?.id ?? "")
+      : nextBlockCodeFromContext(context, draft.values.quarry, draft.values.marked, index)
   );
 }
 
@@ -115,7 +145,8 @@ export function getPurchaseBatchTotals(draft: FactoryDraft) {
 export function validatePurchaseBatchLocal(
   draft: FactoryDraft,
   context: FactoryFormContext,
-  master: MasterData
+  master: MasterData,
+  editing = false
 ): string | null {
   if (!purchaseReferenceSchema.safeParse({ id: draft.id, purchaseId: draft.purchaseId }).success) {
     return "Use the generated purchase reference.";
@@ -128,8 +159,16 @@ export function validatePurchaseBatchLocal(
   if (!notes.success) {
     return notes.error.issues[0]?.message ?? "Keep purchase notes within 1,000 characters.";
   }
-  for (const [index, block] of getPurchaseBlockDraftsLocal(draft, context).entries()) {
-    const error = validateFactoryDraftLocal("blocks", block, context, master);
+  for (const [index, block] of getPurchaseBlockDraftsLocal(draft, context, editing).entries()) {
+    // An edit passes the saved code as its editing id, which skips the new-block numbering rules.
+    const error = validateFactoryDraftLocal(
+      "blocks",
+      block,
+      context,
+      master,
+      "entry",
+      editing ? block.id : undefined
+    );
     if (error) {
       return `Block ${index + 1}: ${error}`;
     }

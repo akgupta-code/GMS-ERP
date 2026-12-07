@@ -124,3 +124,18 @@ export function roundTo(value: number, decimals = 2): number {
   const exact = toExactFraction(value);
   return exact ? roundExact(exact, decimals) : value;
 }
+
+/**
+ * An exact fraction with a power-of-ten denominator as plain decimal text, so a money formatter
+ * reads the whole value rather than a figure already rounded to the paisa.
+ */
+export function exactFractionText(value: ExactFraction): string {
+  const scale = value.denominator.toString().length - 1;
+  const negative = value.numerator < ZERO;
+  const digits = (negative ? -value.numerator : value.numerator)
+    .toString()
+    .padStart(scale + 1, "0");
+  const whole = digits.slice(0, digits.length - scale);
+  const text = scale === 0 ? whole : `${whole}.${digits.slice(digits.length - scale)}`;
+  return negative ? `-${text}` : text;
+}

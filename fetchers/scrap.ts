@@ -1,6 +1,8 @@
 import { fetchClient } from "@/lib/api-utils";
 import type { ScrapRecordInput } from "@/lib/validations/scrap-input";
 import type {
+  ScrapCostNotRecovered,
+  ScrapCostNotRecoveredParams,
   ScrapFilterOptions,
   ScrapHistoryPage,
   ScrapHistoryParams,
@@ -41,6 +43,29 @@ export function fetchScrapHistory(
   }
   appendFacets(params, query.facets);
   return fetchClient(`/api/scrap/history?${params}`, {
+    cache: "no-store",
+    headers: { "X-Expected-User-Id": userId },
+    signal,
+  });
+}
+
+/** Administrators only: the lost cost of the donors the params name. The API refuses everyone else. */
+export function fetchScrapCostNotRecovered(
+  userId: string,
+  query: ScrapCostNotRecoveredParams,
+  signal: AbortSignal
+): Promise<{ losses: ScrapCostNotRecovered[] }> {
+  const params = new URLSearchParams();
+  for (const scrapId of query.scrapIds) {
+    params.append("scrapId", scrapId);
+  }
+  for (const processingNumber of query.processingNumbers) {
+    params.append("processingNumber", String(processingNumber));
+  }
+  for (const slabCode of query.slabCodes) {
+    params.append("slabCode", slabCode);
+  }
+  return fetchClient(`/api/scrap/cost-not-recovered?${params}`, {
     cache: "no-store",
     headers: { "X-Expected-User-Id": userId },
     signal,

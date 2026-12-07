@@ -27,6 +27,18 @@ export function findLatestFormDraft(
     .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))[0];
 }
 
+/**
+ * The saved draft a route resumes: the role's latest draft in the section, only when it is the draft
+ * the route names. An older draft is never resumed; the draft provider reports it instead.
+ */
+export function resumedFormDraft(
+  entries: FormDraftEntry[],
+  context: Pick<FormDraftEntry, "role"> & { recoveryId?: string; section: WorkspaceSection }
+): FormDraftEntry | undefined {
+  const latest = findLatestFormDraft(entries, { role: context.role, section: context.section });
+  return latest !== undefined && latest.id === context.recoveryId ? latest : undefined;
+}
+
 export function formDraftSourceSnapshot(draft: FactoryDraft): string {
   return JSON.stringify(factoryDraftSchema.parse(draftForStorage(draft)));
 }

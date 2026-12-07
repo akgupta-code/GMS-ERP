@@ -5,6 +5,7 @@ import { useMemo } from "react";
 import { fetchSlabFormContext } from "@/fetchers/slabs";
 import { ApiError } from "@/lib/api-utils";
 import { createFactoryFormContext } from "@/lib/factory/form-context";
+import { EDIT_READ_STALE_TIME_MS } from "@/queries/edit-read";
 import { slabKeys } from "@/queries/slabs/keys";
 import type { FactoryEditRecord, FactoryEditSource } from "@/types/factory-edit-record";
 import type { FactoryFormContextInput } from "@/types/factory-form-context";
@@ -18,17 +19,21 @@ function missingRow(error: unknown) {
 /**
  * The slab editor's reads from `get_slab_form_context`: one reference in, the slab's saved draft
  * and write target out. The read fills the form's own cache entry, so the form opens from it
- * without a second request, and every read is fresh so a save carries the version it expects.
+ * without a second request. `load` reuses a read inside the edit window, which the row menu may have
+ * started; the save's version check stays with the server.
  */
 export function useSlabEditSource(userId: string): FactoryEditSource {
   const queryClient = useQueryClient();
   return useMemo(() => {
-    const readContext = async (reference: string): Promise<FactoryFormContextInput | null> => {
+    const readContext = async (
+      reference: string,
+      staleTime = 0
+    ): Promise<FactoryFormContextInput | null> => {
       try {
         return await queryClient.fetchQuery({
           queryFn: ({ signal }) => fetchSlabFormContext(userId, reference, signal),
           queryKey: slabKeys.formContext(userId, reference),
-          staleTime: 0,
+          staleTime,
         });
       } catch (error) {
         if (missingRow(error)) return null;
@@ -39,7 +44,7 @@ export function useSlabEditSource(userId: string): FactoryEditSource {
       createFactoryFormContext((await readContext(reference)) ?? {}).records;
     return {
       load: async (reference): Promise<FactoryEditRecord | null> => {
-        const data = await readContext(reference);
+        const data = await readContext(reference, EDIT_READ_STALE_TIME_MS);
         if (!data) return null;
         const context = createFactoryFormContext(data);
         const record = context.records.slabs.find((item) => item.id === reference);

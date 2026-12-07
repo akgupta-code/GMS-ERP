@@ -25,20 +25,23 @@ import { Input } from "@/components/ui/input";
 import { useSaleBookingForm } from "@/hooks/use-sale-booking-form";
 import { formatFactoryCode } from "@/lib/factory/factory-codes";
 import { createFactoryFormContext } from "@/lib/factory/form-context";
+import { draftText } from "@/lib/factory/write-payloads";
 import { bookingCustomerName } from "@/lib/sales/sale-customers";
 import type { SaleBookingFormInput } from "@/types/factory-form";
 import type { FactoryFormContext } from "@/types/factory-form-context";
 
 interface SaleBookingFormProps extends Omit<SaleBookingFormInput, "context" | "records"> {
   /**
-   * The small read's rows: the draft's lots and their member slabs. Absent while a create's read is
+   * The small read's rows: the draft's lots and their member slabs. Absent while the route's read is
    * still on the way; the form paints and takes the read's reference and rows when they land.
    */
   context?: FactoryFormContext;
+  /** Whether the form edits a saved booking. Set by the route, so a loading edit still reads as one. */
+  editing: boolean;
 }
 
 export function SaleBookingForm(props: SaleBookingFormProps) {
-  const { customers, hasDispatches, initialDraft, loadingLotCodes, onCancel } = props;
+  const { customers, editing, hasDispatches, loadingLotCodes, onCancel } = props;
   const context = useMemo(() => props.context ?? createFactoryFormContext(), [props.context]);
   const {
     draft,
@@ -66,9 +69,11 @@ export function SaleBookingForm(props: SaleBookingFormProps) {
     },
     [requestCancel]
   );
-  let saveLabel = initialDraft ? "Save changes" : "Save sale booking";
-  if (initialDraft && role !== "admin") saveLabel = "Request approval";
-  if (!(draft.customerId || recovery?.interruption)) {
+  let saveLabel = editing ? "Save changes" : "Save sale booking";
+  if (editing && role !== "admin") saveLabel = "Request approval";
+  // The customer is picked once the context has landed; while it loads the form paints blank.
+  const loading = props.context === undefined;
+  if (!(loading || draft.customerId || recovery?.interruption)) {
     return (
       <>
         {recovery?.messages}
@@ -87,7 +92,7 @@ export function SaleBookingForm(props: SaleBookingFormProps) {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <Button
-            aria-label={initialDraft ? "Back to sale bookings" : "Back to lot inventory"}
+            aria-label={editing ? "Back to sale bookings" : "Back to lot inventory"}
             onClick={onCancel}
             size="icon-sm"
             type="button"
@@ -96,7 +101,7 @@ export function SaleBookingForm(props: SaleBookingFormProps) {
             <ArrowLeftIcon />
           </Button>
           <h1 className="font-heading font-semibold text-3xl tracking-tight">
-            {initialDraft ? "Edit sale booking" : "Start measurement"}
+            {editing ? "Edit sale booking" : "Start measurement"}
           </h1>
         </div>
         <code
@@ -160,7 +165,11 @@ export function SaleBookingForm(props: SaleBookingFormProps) {
             records={records}
             role={role}
           />
-          <NotesField id="factory-notes" onChange={updateNotes} value={draft.values.notes ?? ""} />
+          <NotesField
+            id="factory-notes"
+            onChange={updateNotes}
+            value={draftText(draft.values, "notes")}
+          />
           {error !== null && <FieldError role="alert">{error}</FieldError>}
           <div className="erp-form-footer flex flex-wrap justify-end gap-2">
             <div className="erp-form-actions flex items-center gap-2">

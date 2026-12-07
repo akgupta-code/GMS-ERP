@@ -26,7 +26,7 @@ import type {
   ProcessingCreateInput,
   ProcessingUpdateInput,
 } from "@/lib/validations/processing-input";
-import type { PurchaseCreateInput } from "@/lib/validations/purchase-input";
+import type { PurchaseCreateInput, PurchaseUpdateInput } from "@/lib/validations/purchase-input";
 import type {
   SawingCreateInput,
   SawingUpdateInput,
@@ -65,6 +65,8 @@ export function useSaveFactoryRecord() {
   const createLotMutation = useCreateLot(userId);
   const updateLotMutation = useUpdateLot(userId);
 
+  // An edit saves the whole purchase: the shared details once, then every block's own price and,
+  // for CBM, its billed quantity. The pricing method belongs to the purchase, so it applies to all.
   const updateBlock = useCallback(
     async ({
       draft,
@@ -74,29 +76,40 @@ export function useSaveFactoryRecord() {
       if (!editingId) throw new Error("Select a block to edit.");
       const target = requireWriteTarget(
         writeTarget,
-        "This block no longer exists. Reload and try again."
+        "This purchase no longer exists. Reload and try again."
       );
       const { colour, quarry } = draft.values;
       if (!(colour && quarry)) {
         throw new Error("Select a quarry and colour from Master data.");
       }
-      const colourId = colour;
-      const unit = draft.values.unit === "Lump sum" ? "Lump sum" : "CBM";
+      const shared = {
+        colourId: colour,
+        expectedVersion: target.expectedVersion,
+        marked: draft.values.marked,
+        notes: draft.values.notes,
+      };
+      const input: PurchaseUpdateInput =
+        draft.values.unit === "CBM"
+          ? {
+              ...shared,
+              blocks: draft.lines.map((line) => ({
+                billedQuantity: line.values.billedQuantity,
+                blockCode: line.id,
+                price: line.values.price,
+              })),
+              unit: "CBM",
+            }
+          : {
+              ...shared,
+              blocks: draft.lines.map((line) => ({
+                blockCode: line.id,
+                price: line.values.price,
+              })),
+              unit: "Lump sum",
+            };
       try {
-        const result = await updatePurchase.mutateAsync({
-          input: {
-            billedQuantity: unit === "CBM" ? draft.values.billedQuantity || "" : null,
-            blockCode: editingId,
-            colourId,
-            expectedVersion: target.expectedVersion,
-            marked: draft.values.marked,
-            notes: draft.values.notes,
-            price: draft.values.price,
-            unit,
-          },
-          purchaseId: target.recordId,
-        });
-        return { purchaseId: `PUR-${result.purchaseNumber}`, selectedId: result.blockCode };
+        const result = await updatePurchase.mutateAsync({ input, purchaseId: target.recordId });
+        return { purchaseId: `PUR-${result.purchaseNumber}`, selectedId: editingId };
       } catch (error) {
         throw await writeFailure(error, unknownPurchaseError, "purchase");
       }

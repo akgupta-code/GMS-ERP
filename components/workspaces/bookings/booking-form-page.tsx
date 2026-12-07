@@ -4,7 +4,6 @@ import { useParams } from "next/navigation";
 import { DispatchForm } from "@/components/forms/main/dispatch-form";
 import { SaleBookingForm } from "@/components/forms/main/sale-booking-form";
 import { FormContextError } from "@/components/forms/parts/form-context-state";
-import { PendingBookingForm } from "@/components/forms/parts/pending-booking-form";
 import { FactoryFormShell } from "@/components/shell/factory-form-shell";
 import { type BookingFormRouteOptions, useBookingFormRoute } from "@/hooks/use-booking-form-route";
 import { errorMessage } from "@/utils/error-message";
@@ -18,11 +17,9 @@ interface BookingFormBodyProps {
   page: BookingFormPageState;
 }
 
-/** The form a booking route paints: the create, the edit or the dispatch, or the pending shell. */
+/** The form a booking route paints: the create, the edit or the dispatch, blank until its reads land. */
 function BookingFormBody({ bookingCode, mode, page }: BookingFormBodyProps) {
   const { editor, form } = page;
-  const shell = editor ?? (bookingCode === undefined ? null : { bookingId: bookingCode });
-  const dispatch = mode === "dispatch";
   if (editor !== null && form.context === undefined && form.error !== null) {
     return (
       <FormContextError
@@ -34,51 +31,34 @@ function BookingFormBody({ bookingCode, mode, page }: BookingFormBodyProps) {
       />
     );
   }
-  if (dispatch) {
-    return editor === null || form.context === undefined || form.booking === null ? (
-      <PendingBookingForm
-        backLabel="Back to dispatches"
-        heading="Dispatch booking"
-        onCancel={page.cancelForm}
-        reference={shell?.bookingId}
-      />
-    ) : (
+  if (mode === "dispatch") {
+    return (
       <DispatchForm
-        booking={form.booking}
+        booking={form.booking ?? undefined}
         context={form.context}
         customers={page.customerRecords}
         key={page.formKey}
         onCancel={page.cancelForm}
         onSave={page.saveDispatch}
+        reference={bookingCode}
       />
     );
   }
-  if (editor !== null && (form.context !== undefined || page.awaitingCreateContext)) {
-    return (
-      <SaleBookingForm
-        context={form.context}
-        customers={page.customerRecords}
-        hasDispatches={Boolean(form.booking?.dispatches.length)}
-        initialCustomerId={editor.customerId}
-        initialDraft={form.booking?.draft}
-        initialLotId={editor.lotId}
-        key={page.formKey}
-        loadingLotCodes={form.loadingLotCodes}
-        onCancel={page.cancelForm}
-        onLotsChange={form.onLotsChange}
-        onSave={page.saveBooking}
-        reservedSlabIds={form.reservedSlabIds}
-      />
-    );
-  }
-  // A recovered create, an edit whose read has not answered, or a start still being checked: the
-  // stored draft is rebased from the read.
   return (
-    <PendingBookingForm
-      backLabel={shell?.bookingId ? "Back to sale bookings" : "Back to lot inventory"}
-      heading={shell?.bookingId ? "Edit sale booking" : "Start measurement"}
+    <SaleBookingForm
+      context={form.context}
+      customers={page.customerRecords}
+      editing={mode === "edit"}
+      hasDispatches={Boolean(form.booking?.dispatches.length)}
+      initialCustomerId={form.initialCustomerId}
+      initialDraft={form.booking?.draft}
+      initialLotId={editor?.lotId}
+      key={page.formKey}
+      loadingLotCodes={form.loadingLotCodes}
       onCancel={page.cancelForm}
-      reference={shell?.bookingId}
+      onLotsChange={form.onLotsChange}
+      onSave={page.saveBooking}
+      reservedSlabIds={form.reservedSlabIds}
     />
   );
 }
@@ -87,7 +67,11 @@ interface BookingFormPageProps {
   mode: BookingFormRouteOptions["mode"];
 }
 
-/** The booking create, edit and dispatch routes: the route checks, reads, saves and returns. */
+/**
+ * The booking create, edit and dispatch routes: the route checks, reads, saves and returns. A plain
+ * create paints at once; a lot-led create, an edit, a dispatch or a resumed draft is covered by the
+ * loading overlay until its reads land.
+ */
 export function BookingFormPage({ mode }: BookingFormPageProps) {
   const { id } = useParams<{ id?: string }>();
   const bookingCode = mode === "new" || id === undefined ? undefined : decodeFormRouteId(id);
@@ -97,6 +81,7 @@ export function BookingFormPage({ mode }: BookingFormPageProps) {
       draftKey={page.draftKey}
       draftProps={page.draftProps}
       draftWorkspaceProps={page.draftWorkspaceProps}
+      loading={page.loading}
       view="form"
     >
       <BookingFormBody bookingCode={bookingCode} mode={mode} page={page} />

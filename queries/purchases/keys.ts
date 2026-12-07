@@ -24,6 +24,19 @@ export const blockFormKeys = {
 };
 
 /**
+ * The purchase edit form's read: one purchase with every block and its prices. A purchase write
+ * moves it.
+ */
+export const purchaseEditKeys = {
+  /** The read made from a block code, before the purchase id is known. Seeds `purchase` once it lands. */
+  block: (userId: string, blockCode: string) =>
+    [...purchaseEditKeys.contexts(userId), "block", blockCode] as const,
+  contexts: (userId: string) => [...purchaseKeys.all, "purchase-edit", userId] as const,
+  purchase: (userId: string, purchaseId: string) =>
+    [...purchaseEditKeys.contexts(userId), purchaseId] as const,
+};
+
+/**
  * The block purchase table reads block statuses, which receipt, dressing, sawing and lot writes
  * can change. Its own root, named by the invalidation map rather than reached through the stage
  * counts.

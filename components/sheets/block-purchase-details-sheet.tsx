@@ -222,7 +222,7 @@ function BlockPurchaseDetails({
         {!readOnly && onEdit && canEditSection(role, "blocks") ? (
           <Button className="w-fit" onClick={onEdit} size="sm" variant="outline">
             <PencilIcon data-icon="inline-start" />
-            Edit record
+            Edit purchase
           </Button>
         ) : null}
         {removeRecord ? (

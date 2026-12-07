@@ -40,7 +40,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useRecordDetailView } from "@/hooks/use-record-detail-view";
 import type { FactoryRecord } from "@/lib/factory/data";
 import { formatFactoryCode } from "@/lib/factory/factory-codes";
-import { decimal, formatSaleAllowance, money } from "@/lib/factory/factory-operations";
+import { decimal, formatSaleAllowance } from "@/lib/factory/factory-operations";
 import { recordDetailPreview, resolveRecordRowFlags } from "@/lib/factory/record-rows";
 import {
   SALE_BOOKING_DETAIL_SKELETON,
@@ -57,6 +57,7 @@ import type {
   SaleBookingDetailSummary,
 } from "@/types/sale-booking-detail";
 import { formatDisplayDate, formatDisplayDateTime } from "@/utils/format-date";
+import { formatAmount } from "@/utils/format-money";
 
 /** A booking is active while it can still dispatch; the sheet's actions follow the same rule. */
 function isActiveStatus(status: string): boolean {
@@ -92,9 +93,9 @@ function summaryRows(summary: SaleBookingDetailSummary, showPricing: boolean): [
       ? ([
           [
             "Avg. selling price",
-            summary.priced ? money(summary.averageRate ?? 0, 2) : "Pending pricing",
+            summary.priced ? formatAmount(summary.averageRate ?? 0) : "Pending pricing",
           ],
-          ["Sale value", summary.priced ? money(summary.saleValue ?? 0, 2) : "Pending pricing"],
+          ["Sale value", summary.priced ? formatAmount(summary.saleValue ?? 0) : "Pending pricing"],
         ] as [string, string][])
       : []),
   ];
@@ -148,8 +149,8 @@ function BookingChangeReview({ change, onReview, showPricing }: BookingChangeRev
           `Agreed rate / sq. ft. · ${formatFactoryCode(`LOT-${rate.lotNumber}`)}${
             rate.lotName ? ` · ${rate.lotName}` : ""
           }`,
-          rate.currentRate ? money(Number(rate.currentRate), 2) : "Pending pricing",
-          rate.proposedRate ? money(Number(rate.proposedRate), 2) : "Pending pricing",
+          rate.currentRate ? formatAmount(Number(rate.currentRate)) : "Pending pricing",
+          rate.proposedRate ? formatAmount(Number(rate.proposedRate)) : "Pending pricing",
         ])
       : []),
     ["Notes", change.notesCurrent || "—", change.notes || "—"],

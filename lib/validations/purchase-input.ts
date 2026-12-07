@@ -84,16 +84,29 @@ export const purchaseCreateSchema = z.discriminatedUnion("unit", [
 export type PurchaseCreateInput = z.infer<typeof purchaseCreateSchema>;
 
 const blockCode = z.string().regex(/^[A-Za-z0-9]{2,8}-\d+-\d{2}$/, "Select a valid block code.");
-
-export const purchaseBlockUpdateSchema = z.strictObject({
-  billedQuantity: quantity.nullable(),
-  blockCode,
+const purchaseUpdateShared = {
   colourId: uuid,
   expectedVersion: z.number().int().positive().max(Number.MAX_SAFE_INTEGER),
   marked,
   notes,
-  price,
-  unit: z.enum(["CBM", "Lump sum"]),
-});
+};
+const purchaseBlocksMessage = "Add at least one block to this purchase.";
 
-export type PurchaseBlockUpdateInput = z.infer<typeof purchaseBlockUpdateSchema>;
+// An edit sends every block of the purchase: the shared details once, and each block's own price
+// and, for CBM, its billed quantity.
+export const purchaseUpdateSchema = z.discriminatedUnion("unit", [
+  z.strictObject({
+    ...purchaseUpdateShared,
+    blocks: z
+      .array(z.strictObject({ billedQuantity: quantity, blockCode, price }))
+      .min(1, purchaseBlocksMessage),
+    unit: z.literal("CBM"),
+  }),
+  z.strictObject({
+    ...purchaseUpdateShared,
+    blocks: z.array(z.strictObject({ blockCode, price })).min(1, purchaseBlocksMessage),
+    unit: z.literal("Lump sum"),
+  }),
+]);
+
+export type PurchaseUpdateInput = z.infer<typeof purchaseUpdateSchema>;

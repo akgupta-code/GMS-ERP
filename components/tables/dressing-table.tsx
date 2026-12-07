@@ -30,7 +30,7 @@ import {
   formatFactoryRecordDateFull,
 } from "@/lib/factory/data";
 import { formatFactoryCode } from "@/lib/factory/factory-codes";
-import { decimal, money } from "@/lib/factory/factory-operations";
+import { decimal } from "@/lib/factory/factory-operations";
 import { dressingRecord } from "@/lib/factory/record-mappers";
 import { resolveRecordRowFlags } from "@/lib/factory/record-rows";
 import { dressingTableParams } from "@/lib/factory/record-table-params";
@@ -38,9 +38,11 @@ import { type AccessRole, getSectionColumns } from "@/lib/shell/access";
 import { cn } from "@/lib/utils";
 import { useDressingFilterOptions } from "@/queries/dressing/use-dressing-filter-options";
 import { useDressingTable } from "@/queries/dressing/use-dressing-table";
+import { usePrefetchDressingEdit } from "@/queries/dressing/use-prefetch-dressing-edit";
 import type { DressingFilterOptions, DressingTableRow } from "@/types/dressing";
 import type { RecordTableControlsInput, TableFilters } from "@/types/record-table";
 import { errorMessage } from "@/utils/error-message";
+import { formatCost } from "@/utils/format-money";
 import { isNumericRecordTableColumn, isTableLoading } from "@/utils/record-table";
 
 const EMPTY_ROWS: DressingTableRow[] = [];
@@ -76,7 +78,7 @@ function dressingSummaryValues(row: DressingTableRow): Map<string, string> {
     `${decimal(Number(row.wastage), 3)} m³ · ${decimal(Number(row.wastagePercent))}%`
   );
   if (row.dressingCost !== null) {
-    summary.set("Dressing cost", money(Number(row.dressingCost)));
+    summary.set("Dressing cost", formatCost(row.dressingCost));
   }
   return summary;
 }
@@ -121,6 +123,7 @@ interface DressingRowProps {
   columns: string[];
   onDelete: (event: MouseEvent<HTMLElement>) => void;
   onEdit: (event: MouseEvent<HTMLElement>) => void;
+  onPrefetchEdit: (reference: string) => void;
   onSelect: (event: MouseEvent<HTMLElement>) => void;
   record: FactoryRecord;
   role: AccessRole;
@@ -132,6 +135,7 @@ function DressingRow({
   columns,
   onDelete,
   onEdit,
+  onPrefetchEdit,
   onSelect,
   record,
   role,
@@ -144,6 +148,13 @@ function DressingRow({
     role,
     section: "pieces",
   });
+  const { dressingCode } = row;
+  const openMenu = useCallback(
+    (open: boolean) => {
+      if (open && canEdit) onPrefetchEdit(dressingCode);
+    },
+    [canEdit, dressingCode, onPrefetchEdit]
+  );
   return (
     <TableRow data-state={selectedId === row.dressingCode ? "selected" : undefined}>
       <TableCell
@@ -193,7 +204,7 @@ function DressingRow({
         </span>
       </TableCell>
       <TableCell className={cn("pr-4", CELL_SPACING)}>
-        <DropdownMenu>
+        <DropdownMenu onOpenChange={openMenu}>
           <DropdownMenuTrigger
             render={
               <Button
@@ -257,6 +268,7 @@ export function DressingTable({
   userId,
 }: DressingTableProps) {
   const { role } = useRole();
+  const prefetchEdit = usePrefetchDressingEdit(userId);
   const config = RECORD_SECTION_CONFIG.pieces;
   const optionsQuery = useDressingFilterOptions(userId);
   const table = useDressingTable(userId, dressingTableParams(filters, filters.search.trim()));
@@ -395,6 +407,7 @@ export function DressingTable({
                   key={row.dressingCode}
                   onDelete={handleDelete}
                   onEdit={handleEdit}
+                  onPrefetchEdit={prefetchEdit}
                   onSelect={handleSelect}
                   record={dressingRecord(row, role)}
                   role={role}

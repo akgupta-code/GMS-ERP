@@ -27,8 +27,13 @@ import {
   type SlabDetailView,
   slabDetailView,
 } from "@/lib/factory/slab-detail-view";
+import {
+  sumCostNotRecovered,
+  useScrapCostNotRecovered,
+} from "@/queries/scrap/use-scrap-cost-not-recovered";
 import { useSlabDetail } from "@/queries/slabs/use-slab-detail";
 import type { RecordDetailsInput } from "@/types/record-details";
+import { formatCost } from "@/utils/format-money";
 
 interface SlabDetailsProps extends Omit<RecordDetailsInput, "section" | "onEdit"> {
   extraActions?: ReactNode;
@@ -54,6 +59,12 @@ function SlabDetails({
   const userId = useSessionUserId();
   const code = reference ?? record?.id;
   const detailQuery = useSlabDetail(userId, code);
+  const lossQuery = useScrapCostNotRecovered(
+    userId,
+    { processingNumbers: [], scrapIds: [], slabCodes: code ? [code] : [] },
+    role === "admin"
+  );
+  const notRecovered = sumCostNotRecovered(lossQuery.data?.losses);
   const preview = record ? recordDetailPreview<SlabDetailView>(record) : undefined;
   const view =
     useRecordDetailView({ preview, query: detailQuery, toView: slabDetailView }) ??
@@ -63,6 +74,9 @@ function SlabDetails({
     ["Slab volume", view.volume],
     ["Accumulated cost", view.cost],
   ];
+  if (role === "admin" && notRecovered > 0) {
+    overview.push(["Cost not recovered", formatCost(notRecovered)]);
+  }
   const overviewRows = overview.filter(visible);
   const sourceRows: DetailRow[] = [
     ["Source slab dimensions", view.sourceDimensions],

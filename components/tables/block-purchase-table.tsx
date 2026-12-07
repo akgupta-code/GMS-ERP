@@ -26,7 +26,6 @@ import {
   parsePageNumber,
 } from "@/lib/factory/data";
 import { formatFactoryCode } from "@/lib/factory/factory-codes";
-import { money } from "@/lib/factory/factory-operations";
 import {
   getPurchaseFocusState,
   getPurchaseGroupLabel,
@@ -38,9 +37,11 @@ import { type AccessRole, getSectionColumns } from "@/lib/shell/access";
 import { cn } from "@/lib/utils";
 import { useBlockPurchaseFilterOptions } from "@/queries/purchases/use-block-purchase-filter-options";
 import { useBlockPurchaseTable } from "@/queries/purchases/use-block-purchase-table";
+import { usePrefetchBlockPurchaseEdit } from "@/queries/purchases/use-prefetch-block-purchase-edit";
 import type { BlockPurchaseFilterOptions, BlockPurchaseTableRow } from "@/types/block-purchases";
 import type { RecordTableControlsInput, RecordTableInput } from "@/types/record-table";
 import { errorMessage } from "@/utils/error-message";
+import { formatAmount } from "@/utils/format-money";
 import { isNumericRecordTableColumn, isTableLoading } from "@/utils/record-table";
 import { toggleTableSort } from "@/utils/table-sort";
 
@@ -99,10 +100,10 @@ function blockPurchaseCellValue(label: string, row: BlockPurchaseTableRow): stri
   if (label === "Unit") return row.unit;
   if (label === "Price / unit") {
     if (row.price === null) return "—";
-    return `${money(Number(row.price))} / ${row.unit === "CBM" ? "m³" : "block"}`;
+    return `${formatAmount(row.price)} / ${row.unit === "CBM" ? "m³" : "block"}`;
   }
   if (label === "Purchase cost") {
-    return row.purchaseCost === null ? "—" : money(Number(row.purchaseCost));
+    return row.purchaseCost === null ? "—" : formatAmount(row.purchaseCost);
   }
   return "—";
 }
@@ -118,6 +119,7 @@ interface BlockPurchaseBodyRowProps {
   isFirst: boolean;
   onDelete: (record: FactoryRecord) => void;
   onEdit: (event: MouseEvent<HTMLElement>) => void;
+  onPrefetchEdit: (reference: string) => void;
   onSelect: (event: MouseEvent<HTMLElement>) => void;
   record: BlockPurchaseRecord;
   role: AccessRole;
@@ -132,6 +134,7 @@ function BlockPurchaseBodyRow({
   isFirst,
   onDelete,
   onEdit,
+  onPrefetchEdit,
   onSelect,
   record,
   role,
@@ -218,6 +221,7 @@ function BlockPurchaseBodyRow({
         <RecordRowActions
           onDelete={onDelete}
           onEdit={onEdit}
+          onPrefetchEdit={onPrefetchEdit}
           onSelect={onSelect}
           record={record}
           role={role}
@@ -239,6 +243,7 @@ interface BlockPurchaseTableBodyProps {
   loading: boolean;
   onClearFilters: () => void;
   onDelete: (record: FactoryRecord) => void;
+  onPrefetchEdit: (reference: string) => void;
   onRetry: () => void;
   operationColumns: string[];
   role: AccessRole;
@@ -260,6 +265,7 @@ function BlockPurchaseTableBody({
   loading,
   onClearFilters,
   onDelete,
+  onPrefetchEdit,
   onRetry,
   operationColumns,
   role,
@@ -298,6 +304,7 @@ function BlockPurchaseTableBody({
               key={record.id}
               onDelete={onDelete}
               onEdit={handleEdit}
+              onPrefetchEdit={onPrefetchEdit}
               onSelect={handleSelect}
               record={record}
               role={role}
@@ -327,6 +334,7 @@ function BlockPurchaseTableBody({
 export function BlockPurchaseTable(props: BlockPurchaseTableProps) {
   const userId = useSessionUserId();
   const { role } = useRole();
+  const prefetchEdit = usePrefetchBlockPurchaseEdit(userId);
   const config = RECORD_SECTION_CONFIG.blocks;
   const [sort, setSort] = useSessionTableSort("block-purchase-table", SORT_IDS);
   const optionsQuery = useBlockPurchaseFilterOptions(userId);
@@ -573,6 +581,7 @@ export function BlockPurchaseTable(props: BlockPurchaseTableProps) {
             loading={tableLoading}
             onClearFilters={state.clearFilters}
             onDelete={props.onDelete}
+            onPrefetchEdit={prefetchEdit}
             onRetry={retry}
             operationColumns={operationColumns}
             role={role}

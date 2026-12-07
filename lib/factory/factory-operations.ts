@@ -75,6 +75,7 @@ import type { DraftLotImage } from "@/types/lot-image";
 import type { SaleBooking } from "@/types/sale-booking";
 import type { SlabScrapEntry } from "@/types/slab-scrap";
 import { formatDisplayDateTime } from "@/utils/format-date";
+import { formatAmount, formatCost } from "@/utils/format-money";
 import { pluralize } from "@/utils/pluralize";
 import { getSaleAllowance } from "@/utils/sale-allowance";
 
@@ -413,16 +414,8 @@ export function receivedDimensionsText(line: FactoryLine | undefined): string {
 export function slabArea(values: Record<string, string>) {
   return slabAreaSqFt(values);
 }
-export function money(value: number, digits = 0) {
-  return new Intl.NumberFormat("en-IN", {
-    currency: "INR",
-    maximumFractionDigits: digits,
-    minimumFractionDigits: digits,
-    style: "currency",
-  }).format(value);
-}
-export function formatQuotedPrice(value: string | undefined): string {
-  return value?.trim() ? money(Number(value), 2) : "Not set";
+export function formatQuotedPrice(value: string | null | undefined): string {
+  return value?.trim() ? formatAmount(value) : "Not set";
 }
 export function decimal(value: number, digits = 2) {
   return value.toLocaleString("en-IN", {
@@ -720,8 +713,7 @@ export function getBlockPurchaseAmount(values: Record<string, string>) {
   return numberValue(values, "price") * (values.unit === "CBM" ? getBilledQuantity(values) : 1);
 }
 /**
- * Transport charge for a receipt, in ₹: the saved applied rate, else the carrier's live rate
- * for that quarry, else 0. Never rounded here — charges are summed and only displayed at 0 dp.
+ * Transport charge for a receipt, in ₹: the saved applied rate, else the carrier's live rate for that quarry, else 0. Never rounded here: charges are summed unrounded and shown to the paisa by `formatAmount`.
  */
 export function getTransportCharge(draft: FactoryDraft, records: FactoryRecords, data: MasterData) {
   const quarryId =
@@ -922,8 +914,11 @@ function blockPurchaseSummary(draft: FactoryDraft, records: FactoryRecords): [st
         : "—",
     ],
     ["Unit", v.unit],
-    ["Price / unit", `${money(numberValue(v, "price"))} / ${v.unit === "CBM" ? "m³" : "block"}`],
-    ["Purchase cost", money(getBlockPurchaseAmount(v))],
+    [
+      "Price / unit",
+      `${formatAmount(numberValue(v, "price"))} / ${v.unit === "CBM" ? "m³" : "block"}`,
+    ],
+    ["Purchase cost", formatAmount(getBlockPurchaseAmount(v))],
   ];
 }
 
@@ -949,7 +944,7 @@ function receivingSummary(
     ["Source quarry", draftLabel(draft, "quarry")],
     ["Received date + time", formatDisplayDateTime(draft.values.received)],
     ["Actual received volume", getReceivingVolumeText(draft, records)],
-    ["Transport charge", money(getTransportCharge(draft, records, data))],
+    ["Transport charge", formatAmount(getTransportCharge(draft, records, data))],
   ];
 }
 
@@ -978,7 +973,7 @@ function dressingSummary(
       "Dressing wastage",
       `${decimal(Math.max(0, original - output), 3)} m³ · ${decimal(original > 0 ? ((original - output) / original) * 100 : 0)}%`,
     ],
-    ["Dressing cost", money(getDressingCost(draft, data))],
+    ["Dressing cost", formatCost(getDressingCost(draft, data))],
   ];
 }
 
@@ -1001,7 +996,7 @@ function slabSummary(draft: FactoryDraft, records: FactoryRecords): [string, str
     ["Area", `${decimal(slabArea(draft.values))} sq. ft.`],
     ["Slab volume", `${decimal(slabVolume(draft.values), 3)} m³`],
     ["Dimensional wastage", wastageText(fullFaceVolume - slabVolume(draft.values), fullFaceVolume)],
-    ["Accumulated cost", money(numberValue(draft.values, "cost"))],
+    ["Accumulated cost", formatCost(numberValue(draft.values, "cost"))],
   ];
 }
 
@@ -1075,8 +1070,8 @@ export function operationSummary(
         ["Dimensional wastage", wastageText(material.dimensionalWastage, material.inputVolume)],
         ["Other sawing loss", wastageText(material.otherLoss, material.inputVolume)],
         ["Sawing wastage", wastageText(material.wastage, material.inputVolume)],
-        ["Sawing tariff", `${money(rates.area)} / sq. ft.`],
-        ["Sawing cost", money(totals.cost)],
+        ["Sawing tariff", `${formatAmount(rates.area)} / sq. ft.`],
+        ["Sawing cost", formatCost(totals.cost)],
       ];
     }
     case "processing":
@@ -1094,7 +1089,7 @@ export function operationSummary(
             )
             .join("; "),
         ],
-        ["Processing cost", money(absorptionCost(draft, data), 2)],
+        ["Processing cost", formatCost(absorptionCost(draft, data))],
       ];
     case "lots": {
       const totals = getInventoryTotals(draft, records);
@@ -1110,8 +1105,8 @@ export function operationSummary(
         ["Reserved slabs", String(reserved)],
         ["Cumulative sq. ft.", decimal(totals.area)],
         ["Quoted price / sq. ft.", formatQuotedPrice(v.quotedPrice)],
-        ["Avg. cost / sq. ft.", money(totals.average, 2)],
-        ["Production cost", money(totals.cost, 2)],
+        ["Avg. cost / sq. ft.", formatCost(totals.average)],
+        ["Production cost", formatCost(totals.cost)],
         ["Slab UINs", draft.selectedIds.join(", ")],
       ];
     }
@@ -1141,10 +1136,13 @@ export function operationSummary(
         ["Actual sq. ft.", decimal(totals.actual)],
         ["Billed sq. ft.", decimal(totals.billed)],
         ["Difference", `${totals.difference >= 0 ? "+" : ""}${decimal(totals.difference)}%`],
-        ["Sale price / sq. ft.", hasPrice ? money(numberValue(v, "price")) : "Pending pricing"],
-        ["Sale total", hasPrice ? money(totals.revenue) : "Pending pricing"],
-        ["Allocated cost", money(getSaleAllocatedCost(draft, records))],
-        ["Net earnings", hasPrice ? money(totals.net) : "Pending pricing"],
+        [
+          "Sale price / sq. ft.",
+          hasPrice ? formatAmount(numberValue(v, "price")) : "Pending pricing",
+        ],
+        ["Sale total", hasPrice ? formatAmount(totals.revenue) : "Pending pricing"],
+        ["Allocated cost", formatCost(getSaleAllocatedCost(draft, records))],
+        ["Net earnings", hasPrice ? formatAmount(totals.net) : "Pending pricing"],
       ];
     }
     default:

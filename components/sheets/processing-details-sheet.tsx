@@ -20,7 +20,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useRecordDetailView } from "@/hooks/use-record-detail-view";
 import { type FactoryRecord, sectionConfig } from "@/lib/factory/data";
 import { formatFactoryCode } from "@/lib/factory/factory-codes";
-import { decimal, money } from "@/lib/factory/factory-operations";
+import { decimal } from "@/lib/factory/factory-operations";
 import {
   PROCESSING_DETAIL_SKELETON,
   type ProcessingConsumableView,
@@ -30,8 +30,13 @@ import {
 import { recordDetailPreview, resolveRecordRowFlags } from "@/lib/factory/record-rows";
 import { type AccessRole, canDeleteRecord, canEditSection } from "@/lib/shell/access";
 import { useProcessingDetail } from "@/queries/processing/use-processing-detail";
+import {
+  sumCostNotRecovered,
+  useScrapCostNotRecovered,
+} from "@/queries/scrap/use-scrap-cost-not-recovered";
 import type { RecordDetailsInput } from "@/types/record-details";
 import { errorMessage } from "@/utils/error-message";
+import { formatCost } from "@/utils/format-money";
 
 interface ProcessingDetailsProps extends Omit<RecordDetailsInput, "section" | "onEdit"> {
   extraActions?: ReactNode;
@@ -42,7 +47,13 @@ interface ProcessingDetailsProps extends Omit<RecordDetailsInput, "section" | "o
 
 const PENDING_CONSUMABLE_LINES = ["pending-1", "pending-2"];
 
-function ProcessingCost({ cost }: { cost?: string }) {
+interface ProcessingCostProps {
+  cost?: string;
+  /** Rupees the entry's scrap left unrecovered; the row shows only when above zero. */
+  notRecovered: number;
+}
+
+function ProcessingCost({ cost, notRecovered }: ProcessingCostProps) {
   return (
     <section aria-label="Processing cost" className="border bg-muted/30 p-4">
       <p className="text-muted-foreground text-xs">Processing cost</p>
@@ -51,8 +62,22 @@ function ProcessingCost({ cost }: { cost?: string }) {
           {cost}
         </DetailValue>
       </p>
+      {notRecovered > 0 ? (
+        <p className="mt-3 flex items-baseline justify-between gap-4 border-t pt-3 text-xs">
+          <span className="text-muted-foreground">Cost not recovered</span>
+          <span className="font-medium tabular-nums">{formatCost(notRecovered)}</span>
+        </p>
+      ) : null}
     </section>
   );
+}
+
+const PROCESSING_CODE_PATTERN = /^#?PRC-(\d+)$/;
+
+/** The entry's number from its `PRC-n` code; null when the code is not one. */
+function processingNumberOf(code: string | undefined): number | null {
+  const match = code?.match(PROCESSING_CODE_PATTERN);
+  return match ? Number(match[1]) : null;
 }
 
 function SlabOutcome({ view }: { view: ProcessingDetailView }) {
@@ -133,7 +158,7 @@ function ProcessingConsumables({ lines, role }: ProcessingConsumablesProps) {
               </div>
               {role === "admin" && line.cost !== undefined ? (
                 <p className="shrink-0 text-right font-medium text-sm tabular-nums">
-                  {money(line.cost, 2)}
+                  {formatCost(line.cost)}
                 </p>
               ) : null}
             </li>
@@ -156,6 +181,17 @@ function ProcessingDetails({
   const userId = useSessionUserId();
   const code = reference ?? record?.id;
   const detailQuery = useProcessingDetail(userId, code);
+  const processingNumber = processingNumberOf(code);
+  const lossQuery = useScrapCostNotRecovered(
+    userId,
+    {
+      processingNumbers: processingNumber === null ? [] : [processingNumber],
+      scrapIds: [],
+      slabCodes: [],
+    },
+    role === "admin"
+  );
+  const notRecovered = sumCostNotRecovered(lossQuery.data?.losses);
   const { refetch } = detailQuery;
   const retry = useCallback(async () => {
     await refetch();
@@ -201,7 +237,9 @@ function ProcessingDetails({
             onRetry={retry}
           />
         ) : null}
-        {role === "admin" ? <ProcessingCost cost={view.processingCost} /> : null}
+        {role === "admin" ? (
+          <ProcessingCost cost={view.processingCost} notRecovered={notRecovered} />
+        ) : null}
         <SlabOutcome view={view} />
         <DetailSection ariaLabel="Processing run" title="Run details">
           <DetailRows rows={runRows} />

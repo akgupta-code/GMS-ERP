@@ -3,20 +3,7 @@
 import { ArrowLeftIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { FieldError } from "@/components/ui/field";
-import { Skeleton } from "@/components/ui/skeleton";
 import { ApiError } from "@/lib/api-utils";
-
-/** A form's read landed; the shape follows the form's own layout. */
-export function FormContextSkeleton() {
-  return (
-    <div aria-busy="true" className="flex flex-col gap-4" data-slot="form-context-skeleton">
-      <Skeleton className="h-9 w-2/3" />
-      <Skeleton className="h-9 w-full" />
-      <Skeleton className="h-9 w-full" />
-      <Skeleton className="h-24 w-full" />
-    </div>
-  );
-}
 
 /** The form's read failed; the button is the form's own back control, so the view is escapable. */
 export function FormContextError({

@@ -23,9 +23,11 @@ import { pluralize } from "@/utils/pluralize";
 interface SlabScrapFormProps {
   onCancel: () => void;
   onSave: (input: SlabScrapInput) => Promise<void> | void;
+  /** True while the stage counts are on the way; Save stays disabled until they land. */
+  savePending?: boolean;
 }
 
-export function SlabScrapForm({ onCancel, onSave }: SlabScrapFormProps) {
+export function SlabScrapForm({ onCancel, onSave, savePending = false }: SlabScrapFormProps) {
   const userId = useSessionUserId();
   const piecesQuery = useSlabScrapPieces(userId);
   const pieceCodes = piecesQuery.data;
@@ -79,6 +81,7 @@ export function SlabScrapForm({ onCancel, onSave }: SlabScrapFormProps) {
   const submit = useCallback(
     async (event: FormEvent<HTMLFormElement>) => {
       event.preventDefault();
+      if (savePending) return;
       const parsed = slabScrapInputSchema.safeParse({ reason, selectedIds });
       if (!parsed.success) {
         setError(parsed.error.issues[0]?.message ?? "Check the selected slabs and reason.");
@@ -90,7 +93,7 @@ export function SlabScrapForm({ onCancel, onSave }: SlabScrapFormProps) {
         setError(cause instanceof Error ? cause.message : "Could not record scrap.");
       }
     },
-    [onSave, reason, selectedIds]
+    [onSave, reason, savePending, selectedIds]
   );
   const loadError = piecesError ?? slabsError;
   if (loadError) {
@@ -134,7 +137,11 @@ export function SlabScrapForm({ onCancel, onSave }: SlabScrapFormProps) {
         <Button onClick={onCancel} type="button" variant="outline">
           Cancel
         </Button>
-        <Button disabled={selectedIds.length === 0} type="submit" variant="destructive">
+        <Button
+          disabled={selectedIds.length === 0 || savePending}
+          type="submit"
+          variant="destructive"
+        >
           Scrap{" "}
           {selectedIds.length === 0 ? "selected slabs" : pluralize(selectedIds.length, "slab")}
         </Button>

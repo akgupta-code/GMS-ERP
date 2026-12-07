@@ -18,7 +18,12 @@ import { masterValueKeys } from "@/queries/master-values/keys";
 import { processingKeys } from "@/queries/processing/keys";
 import { processingLineKeys } from "@/queries/processing-lines/keys";
 import { processingOverviewKeys } from "@/queries/processing-overview/keys";
-import { blockFormKeys, blockPurchaseKeys, purchaseFormKeys } from "@/queries/purchases/keys";
+import {
+  blockFormKeys,
+  blockPurchaseKeys,
+  purchaseEditKeys,
+  purchaseFormKeys,
+} from "@/queries/purchases/keys";
 import { quarryKeys } from "@/queries/quarries/keys";
 import { receiptKeys, receivingFormKeys } from "@/queries/receipts/keys";
 import { saleBookingsKeys } from "@/queries/sale-bookings/keys";
@@ -152,6 +157,8 @@ const READ_KEYS = {
   processingLines: (userId: string) => [processingLineKeys.lists(userId)] as const,
   /** `get_processing_overview`: recent entries, the pending stage queue and consumables. */
   processingOverview: (userId: string) => [processingOverviewKeys.current(userId)] as const,
+  /** `get_purchase_edit`: a purchase with every block and its prices, for the edit form. */
+  purchaseEdit: (userId: string) => [purchaseEditKeys.contexts(userId)] as const,
   /** `get_purchase_form_context`: the next `PUR-n` and per-quarry block serials. */
   purchaseForm: (userId: string) => [purchaseFormKeys.current(userId)] as const,
   /** `list_quarries` and the paged `query_quarries` under its list prefix. */
@@ -190,6 +197,8 @@ const READ_KEYS = {
     [scrapKeys.history(userId), scrapKeys.stock(userId), scrapKeys.filterOptions(userId)] as const,
   /** `get_slab_scrap_pieces`, `get_slab_scrap_piece_slabs`: the slab's status and availability. */
   scrapCandidates: (userId: string) => [scrapKeys.candidates(userId)] as const,
+  /** `scrap_cost_not_recovered`: the administrator's lost cost on every open scrap row or sheet. */
+  scrapCostNotRecovered: (userId: string) => [scrapKeys.costNotRecovered(userId)] as const,
   /** `get_slab_form_context`: the slab's source job and piece, the save's write target. */
   slabForms: (userId: string) => [slabKeys.formContexts(userId)] as const,
   /** `query_slabs`: the register's rows, their stage, status, cost and reservations. */
@@ -289,6 +298,7 @@ const WRITE_READS = {
   ],
   /** A carrier's name and pairs travel in receipts, the block form context and the overview. */
   carrier: [
+    "scrapCostNotRecovered",
     "trace",
     "carriers",
     "masterOptions",
@@ -301,6 +311,7 @@ const WRITE_READS = {
   ],
   /** A consumable's name and rate are shown by processing rows, the overview and the form. */
   consumable: [
+    "scrapCostNotRecovered",
     "consumables",
     "masterOptions",
     "masterValues",
@@ -406,6 +417,7 @@ const WRITE_READS = {
    * the pickers that offer the new pieces; it creates no slabs, so the stage tables stay put.
    */
   dressing: [
+    "scrapCostNotRecovered",
     "trace",
     "stageCounts",
     "blocksOverview",
@@ -424,6 +436,7 @@ const WRITE_READS = {
   ],
   /** A machine's name is joined into dressing rows, options and the picker. */
   dressingMachine: [
+    "scrapCostNotRecovered",
     "dressingMachines",
     "masterOptions",
     "masterValues",
@@ -491,6 +504,7 @@ const WRITE_READS = {
    * four masters, so every master's list is listed.
    */
   masterRate: [
+    "scrapCostNotRecovered",
     "trace",
     "dressingMachines",
     "sawingMachines",
@@ -533,6 +547,7 @@ const WRITE_READS = {
    * sawing reads are listed because a sawing job's delete flag and per-slab cost depend on it.
    */
   processing: [
+    "scrapCostNotRecovered",
     "trace",
     "stageCounts",
     "processingOverview",
@@ -551,6 +566,7 @@ const WRITE_READS = {
   ],
   /** A line's name is joined into processing rows, options and the form. */
   processingLine: [
+    "scrapCostNotRecovered",
     "processingLines",
     "masterOptions",
     "masterValues",
@@ -559,8 +575,9 @@ const WRITE_READS = {
     "processingForms",
     "processingCandidates",
   ],
-  /** A purchase edit changes the block's colour, quarry, price and quantity the chain displays. */
+  /** A purchase edit changes the batch's colour, quarry, pricing method, price and quantity the chain displays. */
   purchase: [
+    "scrapCostNotRecovered",
     "trace",
     "stageCounts",
     "blocksOverview",
@@ -583,6 +600,7 @@ const WRITE_READS = {
     "lotPickers",
     "blockPurchases",
     "purchaseForm",
+    "purchaseEdit",
     "blockForm",
     "bookings",
     "bookingForms",
@@ -622,6 +640,7 @@ const WRITE_READS = {
   ],
   /** Receiving measures a block: the receipt, the block's status and the dressing stock move. */
   receipt: [
+    "scrapCostNotRecovered",
     "trace",
     "stageCounts",
     "blocksOverview",
@@ -639,6 +658,7 @@ const WRITE_READS = {
   ],
   /** A sawing job creates slabs: the register, the overviews and every picker follow. */
   sawing: [
+    "scrapCostNotRecovered",
     "trace",
     "stageCounts",
     "blocksOverview",
@@ -663,6 +683,7 @@ const WRITE_READS = {
   ],
   /** A machine's name and rate are joined into sawing rows, options and the form. */
   sawingMachine: [
+    "scrapCostNotRecovered",
     "sawingMachines",
     "masterOptions",
     "masterValues",
@@ -673,6 +694,7 @@ const WRITE_READS = {
   ],
   /** Scrap is terminal: the slab, its lot, its block, its sale eligibility and the ledger move. */
   scrap: [
+    "scrapCostNotRecovered",
     "trace",
     "stageCounts",
     "processingOverview",
@@ -698,6 +720,7 @@ const WRITE_READS = {
    * so the scrap reads, the slab and processing reads that show them, and the sawing rows that show each slab's cost.
    */
   scrapDelete: [
+    "scrapCostNotRecovered",
     "trace",
     "stageCounts",
     "processingOverview",
@@ -725,6 +748,7 @@ const WRITE_READS = {
    * scrapped slabs are frozen, so sale rows keep their stored values.
    */
   slab: [
+    "scrapCostNotRecovered",
     "trace",
     "processingOverview",
     "inventoryOverview",
@@ -739,6 +763,7 @@ const WRITE_READS = {
   ],
   /** A rate change moves the overview's transport table and the pairs the master options offer. */
   transportRate: [
+    "scrapCostNotRecovered",
     "transportRates",
     "carriers",
     "quarries",

@@ -1,6 +1,7 @@
 import "server-only";
-import type { PurchaseCreateInput } from "@/lib/validations/purchase-input";
-import type { Purchase, PurchaseBlock } from "@/types/purchase";
+import { z } from "zod";
+import type { PurchaseCreateInput, PurchaseUpdateInput } from "@/lib/validations/purchase-input";
+import type { Purchase, PurchaseBlock, PurchaseEdit } from "@/types/purchase";
 
 export interface PurchaseReadRow {
   abbreviation: string;
@@ -36,6 +37,67 @@ export function purchaseToPayload(input: PurchaseCreateInput) {
     notes: input.notes,
     quarry_id: input.quarryId,
     unit: input.unit,
+  };
+}
+
+export function purchaseUpdateToPayload(input: PurchaseUpdateInput) {
+  return {
+    blocks:
+      input.unit === "CBM"
+        ? input.blocks.map((block) => ({
+            billed_quantity: block.billedQuantity,
+            code: block.blockCode,
+            price: block.price,
+          }))
+        : input.blocks.map((block) => ({ code: block.blockCode, price: block.price })),
+    colour_id: input.colourId,
+    marked: input.marked,
+    notes: input.notes,
+    unit: input.unit,
+  };
+}
+
+const purchaseEditRowSchema = z.object({
+  blocks: z.array(
+    z.object({
+      billed_quantity: z.string().nullable(),
+      code: z.string(),
+      price: z.string(),
+    })
+  ),
+  colour_id: z.uuid(),
+  colour_name: z.string(),
+  marked: z.string(),
+  notes: z.string(),
+  purchase_id: z.uuid(),
+  purchase_number: z.number().int(),
+  quarry_id: z.uuid(),
+  quarry_name: z.string(),
+  unit: z.enum(["CBM", "Lump sum"]),
+  version: z.number().int(),
+});
+
+/** The edit read's row, or null when the database returned an unexpected shape. */
+export function purchaseEditFromRow(row: unknown): PurchaseEdit | null {
+  const parsed = purchaseEditRowSchema.safeParse(row);
+  if (!parsed.success) return null;
+  const purchase = parsed.data;
+  return {
+    blocks: purchase.blocks.map((block) => ({
+      billedQuantity: block.billed_quantity,
+      code: block.code,
+      price: block.price,
+    })),
+    colourId: purchase.colour_id,
+    colourName: purchase.colour_name,
+    id: purchase.purchase_id,
+    marked: purchase.marked,
+    notes: purchase.notes,
+    purchaseNumber: purchase.purchase_number,
+    quarryId: purchase.quarry_id,
+    quarryName: purchase.quarry_name,
+    unit: purchase.unit,
+    version: purchase.version,
   };
 }
 

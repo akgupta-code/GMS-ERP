@@ -18,6 +18,8 @@ import { type AccessRole, canDeleteRecord } from "@/lib/shell/access";
 interface RecordRowActionsProps {
   onDelete?: (record: FactoryRecord) => void;
   onEdit: (event: MouseEvent<HTMLElement>) => void;
+  /** Starts the record's edit read when the menu opens; called only for a row that can be edited. */
+  onPrefetchEdit?: (reference: string) => void;
   onSelect: (event: MouseEvent<HTMLElement>) => void;
   onStartMeasurement?: (record: FactoryRecord) => void;
   record: FactoryRecord;
@@ -28,6 +30,7 @@ interface RecordRowActionsProps {
 export function RecordRowActions({
   onDelete,
   onEdit,
+  onPrefetchEdit,
   onSelect,
   onStartMeasurement,
   record,
@@ -40,8 +43,15 @@ export function RecordRowActions({
   );
   const removeRecord = useCallback(() => onDelete?.(record), [onDelete, record]);
   const flags = resolveRecordRowFlags({ record, role, section });
+  const { canEdit } = flags;
+  const openMenu = useCallback(
+    (open: boolean) => {
+      if (open && canEdit) onPrefetchEdit?.(record.id);
+    },
+    [canEdit, onPrefetchEdit, record.id]
+  );
   return (
-    <DropdownMenu>
+    <DropdownMenu onOpenChange={openMenu}>
       <DropdownMenuTrigger
         render={
           <Button
@@ -69,7 +79,7 @@ export function RecordRowActions({
           {flags.canEdit === true && (
             <DropdownMenuItem data-record={record.id} onClick={onEdit}>
               <PencilIcon aria-hidden="true" />
-              Edit record
+              {section === "blocks" ? "Edit purchase" : "Edit record"}
             </DropdownMenuItem>
           )}
           {onDelete && flags.canDelete === true && canDeleteRecord(role) && (

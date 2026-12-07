@@ -6,6 +6,7 @@ import {
   DaybookPhotosField,
 } from "@/components/forms/fields/daybook-photos-field";
 import { DaybookTypeField } from "@/components/forms/fields/daybook-type-field";
+import { FormLoadingOverlay } from "@/components/forms/parts/form-loading-overlay";
 import { useRole } from "@/components/providers/role-provider";
 import { useSessionUserId } from "@/components/providers/session-user-provider";
 import { Button } from "@/components/ui/button";
@@ -93,6 +94,8 @@ export function DaybookEntryForm({ entry, onCancel, onSaved }: DaybookEntryFormP
   const particularsId = useId();
   const descriptionId = useId();
   const busy = creating || updating || photos.some((photo) => photo.state === "uploading");
+  // An edit's fields wait for the entry types they pick from; a create has no gate.
+  const typesLoading = entry !== undefined && types.isPending;
 
   const retryTypes = useCallback(() => refetchTypes(), [refetchTypes]);
   // A refreshed list can drop the picked type (a refused save means it is unknown or inactive).
@@ -186,53 +189,61 @@ export function DaybookEntryForm({ entry, onCancel, onSaved }: DaybookEntryFormP
     ]
   );
 
+  const fields = (
+    <FieldGroup className="gap-5">
+      <DaybookTypeField
+        error={fieldErrors.typeKey}
+        failed={types.isError}
+        onChange={changeType}
+        onRetry={retryTypes}
+        types={types.data}
+        value={typeKey}
+      />
+      <Field data-invalid={fieldErrors.particulars !== undefined}>
+        <FieldLabel htmlFor={particularsId}>Particulars</FieldLabel>
+        <Input
+          aria-invalid={fieldErrors.particulars !== undefined}
+          autoComplete="off"
+          id={particularsId}
+          onChange={changeParticulars}
+          value={particulars}
+        />
+        {fieldErrors.particulars ? (
+          <FieldError role="alert">{fieldErrors.particulars}</FieldError>
+        ) : null}
+      </Field>
+      <Field data-invalid={fieldErrors.description !== undefined}>
+        <FieldLabel htmlFor={descriptionId}>Description (optional)</FieldLabel>
+        <Textarea
+          aria-invalid={fieldErrors.description !== undefined}
+          id={descriptionId}
+          onChange={changeDescription}
+          rows={4}
+          value={description}
+        />
+        {fieldErrors.description ? (
+          <FieldError role="alert">{fieldErrors.description}</FieldError>
+        ) : null}
+      </Field>
+      <DaybookPhotosField onChange={setPhotos} photos={photos} />
+    </FieldGroup>
+  );
+  const body = entry ? (
+    <FormLoadingOverlay loading={typesLoading}>{fields}</FormLoadingOverlay>
+  ) : (
+    fields
+  );
   return (
     <form className="erp-record-details" onSubmit={submit}>
       <div className="erp-record-details-body flex flex-col gap-5">
-        <FieldGroup className="gap-5">
-          <DaybookTypeField
-            error={fieldErrors.typeKey}
-            failed={types.isError}
-            onChange={changeType}
-            onRetry={retryTypes}
-            types={types.data}
-            value={typeKey}
-          />
-          <Field data-invalid={fieldErrors.particulars !== undefined}>
-            <FieldLabel htmlFor={particularsId}>Particulars</FieldLabel>
-            <Input
-              aria-invalid={fieldErrors.particulars !== undefined}
-              autoComplete="off"
-              id={particularsId}
-              onChange={changeParticulars}
-              value={particulars}
-            />
-            {fieldErrors.particulars ? (
-              <FieldError role="alert">{fieldErrors.particulars}</FieldError>
-            ) : null}
-          </Field>
-          <Field data-invalid={fieldErrors.description !== undefined}>
-            <FieldLabel htmlFor={descriptionId}>Description (optional)</FieldLabel>
-            <Textarea
-              aria-invalid={fieldErrors.description !== undefined}
-              id={descriptionId}
-              onChange={changeDescription}
-              rows={4}
-              value={description}
-            />
-            {fieldErrors.description ? (
-              <FieldError role="alert">{fieldErrors.description}</FieldError>
-            ) : null}
-          </Field>
-          <DaybookPhotosField onChange={setPhotos} photos={photos} />
-        </FieldGroup>
+        {body}
         {error ? <FieldError>{error}</FieldError> : null}
       </div>
       <div className="erp-sheet-form-footer flex justify-end gap-2 border-t bg-card p-5">
         <Button onClick={onCancel} type="button" variant="outline">
           Cancel
         </Button>
-        <Button className="whitespace-nowrap" disabled={busy} type="submit">
+        <Button className="whitespace-nowrap" disabled={busy || typesLoading} type="submit">
           {entry ? "Save changes" : "Save entry"}
         </Button>
       </div>

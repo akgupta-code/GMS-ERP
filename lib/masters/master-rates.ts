@@ -1,7 +1,7 @@
 import { FIRST_RATE_DATE } from "@/constants/master-rates";
-import { money } from "@/lib/factory/factory-operations";
 import type { MasterRatePeriod, MasterRateSummary, RatedMasterKind } from "@/types/master-rate";
 import { formatDisplayDate } from "@/utils/format-date";
+import { formatCost } from "@/utils/format-money";
 
 const ISO_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -53,7 +53,7 @@ export function formatMasterRepriceSentence(figures: MasterRatePreviewFigures): 
   return repriceSentence(repriced, figures.from, figures.to);
 }
 
-/** The sold-slab sentence of a change, e.g. "3 sold slabs keep their sale cost (₹420 difference)." */
+/** The sold-slab sentence of a change, e.g. "3 sold slabs keep their sale cost (₹420.00 difference)." */
 export function formatMasterSoldSlabSentence(figures: MasterRatePreviewFigures): string {
   return soldSlabSentence(figures.soldSlabs, figures.totalDifference);
 }
@@ -94,8 +94,7 @@ function soldSlabSentence(count: number, totalDifference: string): string {
   if (count === 0) {
     return "No sold slabs are affected.";
   }
-  const amount = Number(totalDifference);
-  const difference = money(amount, Number.isInteger(amount) ? 0 : 2);
+  const difference = formatCost(totalDifference);
   if (count === 1) {
     return `1 sold slab keeps its sale cost (${difference} difference).`;
   }

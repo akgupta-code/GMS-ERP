@@ -33,6 +33,10 @@ import { DEFAULT_PAGE_SIZE } from "@/lib/factory/data";
 import { decimal } from "@/lib/factory/factory-operations";
 import { canDeleteRecord } from "@/lib/shell/access";
 import { useDeleteScrap } from "@/queries/scrap/use-delete-scrap";
+import {
+  costNotRecoveredByScrap,
+  useScrapCostNotRecovered,
+} from "@/queries/scrap/use-scrap-cost-not-recovered";
 import { useScrapFilterOptions } from "@/queries/scrap/use-scrap-filter-options";
 import { useScrapHistory } from "@/queries/scrap/use-scrap-history";
 import type { RecordTableControlsConfig, TableFilters } from "@/types/record-table";
@@ -44,6 +48,7 @@ import type {
 } from "@/types/scrap";
 import { errorMessage } from "@/utils/error-message";
 import { formatCompactDisplayDateTime, formatDisplayDateTime } from "@/utils/format-date";
+import { formatCost } from "@/utils/format-money";
 import { isTableLoading } from "@/utils/record-table";
 import { type TableSort, toggleTableSort } from "@/utils/table-sort";
 
@@ -149,6 +154,7 @@ export function ScrapHistoryTable({ userId }: ScrapHistoryTableProps) {
   const [sort, setSort] = useSessionTableSort("scrap-history-table", SORT_IDS);
   const { role } = useRole();
   const showActions = canDeleteRecord(role);
+  const isAdmin = role === "admin";
   const deleteScrap = useDeleteScrap(userId);
   const removeEntry = useCallback(
     (target: ScrapDeleteTarget) =>
@@ -163,7 +169,7 @@ export function ScrapHistoryTable({ userId }: ScrapHistoryTableProps) {
     (entry: ScrapEntry) => request({ id: entry.scrapId, number: entry.number }),
     [request]
   );
-  const columnCount = showActions ? 5 : 4;
+  const columnCount = (showActions ? 5 : 4) + (isAdmin ? 1 : 0);
   const optionsQuery = useScrapFilterOptions(userId);
   const history = useScrapHistory(
     userId,
@@ -180,6 +186,17 @@ export function ScrapHistoryTable({ userId }: ScrapHistoryTableProps) {
     totalReady: !(tableLoading || history.error || optionsQuery.error),
   });
   const entries = history.data?.entries ?? [];
+  const lossQuery = useScrapCostNotRecovered(
+    userId,
+    { processingNumbers: [], scrapIds: entries.map((entry) => entry.scrapId), slabCodes: [] },
+    isAdmin
+  );
+  const lossByScrap = costNotRecoveredByScrap(lossQuery.data?.losses);
+  const notRecoveredOf = (entry: ScrapEntry) => lossByScrap.get(entry.scrapId) ?? 0;
+  const notRecoveredText = (entry: ScrapEntry) => {
+    const lost = notRecoveredOf(entry);
+    return lost > 0 ? formatCost(lost) : "—";
+  };
   const loading = history.isPending || optionsQuery.isPending;
   const refetchHistory = history.refetch;
   const refetchOptions = optionsQuery.refetch;
@@ -205,6 +222,7 @@ export function ScrapHistoryTable({ userId }: ScrapHistoryTableProps) {
     <ScrapHistoryMobileList
       entries={entries}
       hasActiveFilters={table.hasActiveFilters}
+      notRecoveredOf={isAdmin ? notRecoveredOf : undefined}
       onClearFilters={table.clearFilters}
       onNextPage={table.nextPage}
       onPreviousPage={table.previousPage}
@@ -262,6 +280,11 @@ export function ScrapHistoryTable({ userId }: ScrapHistoryTableProps) {
                 onSort={toggleSort}
                 sortKey="area"
               />
+              {isAdmin ? (
+                <TableHead className="min-w-40">
+                  <span className="font-semibold text-xs">Cost not recovered</span>
+                </TableHead>
+              ) : null}
               <TableHead className="min-w-48 pr-4">
                 <span className="font-semibold text-xs">Reason</span>
               </TableHead>
@@ -307,6 +330,9 @@ export function ScrapHistoryTable({ userId }: ScrapHistoryTableProps) {
                     <SlabReferenceList ids={entry.items.map((item) => item.slabCode)} />
                   </TableCell>
                   <TableCell className="tabular-nums">{decimal(scrapEntryArea(entry))}</TableCell>
+                  {isAdmin ? (
+                    <TableCell className="tabular-nums">{notRecoveredText(entry)}</TableCell>
+                  ) : null}
                   <TableCell className="wrap-break-word max-w-72 whitespace-normal pr-4">
                     {entry.reason}
                   </TableCell>

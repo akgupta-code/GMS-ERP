@@ -53,6 +53,20 @@ export interface ScrapHistoryPage {
   total: number;
 }
 
+/** Administrators only: the cost a donor slab carried into its scrap with no recipient left to take it. */
+export interface ScrapCostNotRecovered {
+  /** Rupees, the donor's accumulated cost at scrapping. */
+  amount: number;
+  scrapId: string;
+  slabCode: string;
+}
+
+export interface ScrapCostNotRecoveredParams {
+  processingNumbers: number[];
+  scrapIds: string[];
+  slabCodes: string[];
+}
+
 export interface ScrapHistoryParams {
   dir: ScrapSortDirection | null;
   facets: {

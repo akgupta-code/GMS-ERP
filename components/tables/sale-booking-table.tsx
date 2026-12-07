@@ -20,12 +20,13 @@ import { useServerTableState } from "@/hooks/use-server-table-state";
 import { useSessionTableSort } from "@/hooks/use-session-table-sort";
 import type { FactoryRecord } from "@/lib/factory/data";
 import { formatFactoryCode } from "@/lib/factory/factory-codes";
-import { decimal, formatSaleAllowance, money } from "@/lib/factory/factory-operations";
+import { decimal, formatSaleAllowance } from "@/lib/factory/factory-operations";
 import { bookingRecord, type SaleBookingRecord } from "@/lib/factory/record-mappers";
 import { formatTableRecordDate } from "@/lib/factory/record-sections";
 import { saleBookingTableParams } from "@/lib/factory/record-table-params";
 import type { AccessRole } from "@/lib/shell/access";
 import { cn } from "@/lib/utils";
+import { usePrefetchSaleBookingEdit } from "@/queries/sale-bookings/use-prefetch-sale-booking-edit";
 import { useSaleBookingFilterOptions } from "@/queries/sale-bookings/use-sale-booking-filter-options";
 import { useSaleBookingTable } from "@/queries/sale-bookings/use-sale-booking-table";
 import { useSaleBookingTotals } from "@/queries/sale-bookings/use-sale-booking-totals";
@@ -33,6 +34,7 @@ import type { RecordTableInput } from "@/types/record-table";
 import type { SaleBookingFilterOptions, SaleBookingTotals } from "@/types/sale-bookings";
 import { errorMessage } from "@/utils/error-message";
 import { formatDisplayDate } from "@/utils/format-date";
+import { formatAmount } from "@/utils/format-money";
 import {
   getTableStatusItems,
   isNumericRecordTableColumn,
@@ -51,7 +53,10 @@ function bookingCells(record: SaleBookingRecord): Map<string, string> {
     ["Dispatched slabs", String(row.dispatchedSlabs)],
     ["Remaining slabs", String(row.remainingSlabs)],
     ["Allowance", row.allowance === null ? "—" : formatSaleAllowance(Number(row.allowance))],
-    ["Avg. selling price", row.priced ? money(Number(row.averageRate ?? 0), 2) : "Pending pricing"],
+    [
+      "Avg. selling price",
+      row.priced ? formatAmount(Number(row.averageRate ?? 0)) : "Pending pricing",
+    ],
   ]);
 }
 
@@ -82,7 +87,7 @@ function receivablesText(totals: SaleBookingTotals | null): string {
   if (totals.activeBookings > 0 && totals.unpricedBookings === totals.activeBookings) {
     return "Pending pricing";
   }
-  return money(Number(totals.receivables ?? 0), 2);
+  return formatAmount(Number(totals.receivables ?? 0));
 }
 
 interface SaleBookingStatisticsProps {
@@ -145,6 +150,7 @@ interface BookingBodyRowProps {
   columns: string[];
   onDelete?: (record: FactoryRecord) => void;
   onEdit: (event: MouseEvent<HTMLElement>) => void;
+  onPrefetchEdit: (reference: string) => void;
   onSelect: (event: MouseEvent<HTMLElement>) => void;
   record: SaleBookingRecord;
   role: AccessRole;
@@ -155,6 +161,7 @@ function BookingBodyRow({
   columns,
   onDelete,
   onEdit,
+  onPrefetchEdit,
   onSelect,
   record,
   role,
@@ -212,6 +219,7 @@ function BookingBodyRow({
         <RecordRowActions
           onDelete={onDelete}
           onEdit={onEdit}
+          onPrefetchEdit={onPrefetchEdit}
           onSelect={onSelect}
           record={record}
           role={role}
@@ -224,6 +232,7 @@ function BookingBodyRow({
 
 export function SaleBookingTable(props: SaleBookingTableProps) {
   const userId = useSessionUserId();
+  const prefetchEdit = usePrefetchSaleBookingEdit(userId);
   const totalsQuery = useSaleBookingTotals(userId);
   const { role } = useRole();
   const input: RecordTableInput = { ...props, section: "bookings" };
@@ -396,6 +405,7 @@ export function SaleBookingTable(props: SaleBookingTableProps) {
                   key={record.id}
                   onDelete={props.onDelete}
                   onEdit={handleEdit}
+                  onPrefetchEdit={prefetchEdit}
                   onSelect={handleSelect}
                   record={record}
                   role={role}

@@ -1,7 +1,8 @@
 import { formatFactoryCode } from "@/lib/factory/factory-codes";
-import { decimal, money, slabArea, wastageText } from "@/lib/factory/factory-operations";
+import { decimal, slabArea, wastageText } from "@/lib/factory/factory-operations";
 import { slabDimensionText } from "@/lib/factory/slab-dimensions";
 import type { SlabDetail, SlabDetailStatus, SlabTableRow } from "@/types/slabs";
+import { formatCost } from "@/utils/format-money";
 
 /**
  * The slab sheet as a render input. Every value the row cannot supply stays `undefined` and paints
@@ -10,7 +11,7 @@ import type { SlabDetail, SlabDetailStatus, SlabTableRow } from "@/types/slabs";
 export interface SlabDetailView {
   /** `decimal` text with its unit, sq. ft. */
   area?: string;
-  /** `money` text, or `—` when the reader may not see accumulated cost (the line stays out). */
+  /** `formatCost` text, or `—` when the reader may not see accumulated cost (the line stays out). */
   cost?: string;
   /** `wastageText` text of the dimensional loss. */
   dimensionalWastage?: string;
@@ -36,7 +37,7 @@ export const SLAB_DETAIL_SKELETON: SlabDetailView = {};
 export function slabDetailView(detail: SlabDetail): SlabDetailView {
   return {
     area: `${decimal(Number(detail.area))} sq. ft.`,
-    cost: detail.cost === null ? "—" : money(Number(detail.cost)),
+    cost: formatCost(detail.cost),
     dimensionalWastage: wastageText(
       Number(detail.dimensionalWastage),
       Number(detail.fullFaceVolume)
@@ -64,7 +65,7 @@ export function slabDetailView(detail: SlabDetail): SlabDetailView {
  * The row's own first paint. `query_slabs` returns the same `trim_scale(coalesce(override,
  * range))::text` dimensions the detail returns, so the dimension text, the area (both the same
  * double: `length × height ÷ 144`) and the cost (the same `job_slab_costs` numeric, printed through
- * `Number` → `money`) print identical digits. The volume, thickness, source-face dimensions,
+ * `formatCost`) print identical digits. The volume, thickness, source-face dimensions,
  * wastage and notes are detail-only.
  *
  * The status is the row's own unless a booking holds the slab: the row prints `Reserved` there
@@ -76,7 +77,7 @@ export function slabPreview(row: SlabTableRow): SlabDetailView {
     area: `${decimal(
       slabArea({ dimensionUnit: "in", length: row.length, width: row.height })
     )} sq. ft.`,
-    cost: row.cost === null ? "—" : money(Number(row.cost)),
+    cost: formatCost(row.cost),
     dimensions: slabDimensionText({ dimensionUnit: "in", length: row.length, width: row.height }),
     piece: formatFactoryCode(row.pieceCode),
     quarry: row.quarryName,

@@ -25,11 +25,11 @@ import {
   dressingDetailView,
 } from "@/lib/factory/dressing-detail-view";
 import { formatFactoryCode } from "@/lib/factory/factory-codes";
-import { money } from "@/lib/factory/factory-operations";
 import { recordDetailPreview, resolveRecordRowFlags } from "@/lib/factory/record-rows";
 import { canDeleteRecord } from "@/lib/shell/access";
 import { useDressingDetail } from "@/queries/dressing/use-dressing-detail";
 import type { RecordDetailsInput } from "@/types/record-details";
+import { formatCost } from "@/utils/format-money";
 import { pluralize } from "@/utils/pluralize";
 
 interface DressingDetailsProps extends Omit<RecordDetailsInput, "section" | "onEdit"> {
@@ -77,7 +77,7 @@ function CutGroups({ view }: { view: DressingDetailView }) {
                 pending={count === undefined || (role === "admin" && cost === undefined)}
               >
                 {count === undefined ? "" : pluralize(count, "cut")}
-                {role === "admin" ? ` · ${money(cost ?? 0)}` : ""}
+                {role === "admin" ? ` · ${formatCost(cost ?? 0)}` : ""}
               </DetailValue>
             </dd>
           </div>

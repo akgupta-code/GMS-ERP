@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { getContractorCurrentRate } from "@/lib/masters/contractors";
 import type { MasterRecord } from "@/lib/masters/master-data";
 import type { ContractorLedger } from "@/types/contractor";
+import { formatAmount } from "@/utils/format-money";
 
 interface ContractorAccountSummaryProps {
   contractor: MasterRecord;
@@ -79,7 +80,7 @@ export function ContractorAccountSummary({
       <dl className="grid grid-cols-2 gap-px border-t bg-border md:grid-cols-4">
         <Summary
           label={inactive ? "Final rate / sq. ft." : "Rate / sq. ft."}
-          value={currentRate ? money(currentRate.rate) : "Not set"}
+          value={currentRate ? formatAmount(currentRate.rate) : "Not set"}
         >
           {currentRate ? (
             <span className="text-muted-foreground text-xs">
@@ -87,9 +88,12 @@ export function ContractorAccountSummary({
             </span>
           ) : null}
         </Summary>
-        <Summary label={ledgerBalanceLabel(ledger)} value={money(Math.abs(ledger.balance))} />
-        <Summary label="Total earned" value={money(ledger.totalEarned)} />
-        <Summary label="Total paid" value={money(ledger.totalPaid)} />
+        <Summary
+          label={ledgerBalanceLabel(ledger)}
+          value={formatAmount(Math.abs(ledger.balance))}
+        />
+        <Summary label="Total earned" value={formatAmount(ledger.totalEarned)} />
+        <Summary label="Total paid" value={formatAmount(ledger.totalPaid)} />
       </dl>
     </article>
   );
@@ -137,12 +141,4 @@ function contractorAccountDescription(contractor: MasterRecord): string {
 function contractorStartDate(value = ""): string {
   const date = parseISO(value);
   return isValid(date) ? format(date, "d MMM yyyy") : value || "Not set";
-}
-
-function money(value: number | string): string {
-  return new Intl.NumberFormat("en-IN", {
-    currency: "INR",
-    maximumFractionDigits: 2,
-    style: "currency",
-  }).format(Number(value));
 }

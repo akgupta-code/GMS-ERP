@@ -12,7 +12,7 @@ import { BlockActivityPeriodPicker } from "@/components/workspaces/blocks/block-
 import { ProductionMetrics } from "@/components/workspaces/production/production-metrics";
 import { SESSION_STATE_KEYS } from "@/constants/session-state";
 import { useSessionState } from "@/hooks/use-session-state";
-import { decimal, money } from "@/lib/factory/factory-operations";
+import { decimal } from "@/lib/factory/factory-operations";
 import { blockActivityPeriodSchema } from "@/lib/validations/session-state";
 import { useBlocksOverview } from "@/queries/blocks-overview/use-blocks-overview";
 import type {
@@ -25,6 +25,7 @@ import {
   storedBlockActivityPeriod,
 } from "@/utils/block-activity-period";
 import { errorMessage } from "@/utils/error-message";
+import { formatAmount } from "@/utils/format-money";
 import { isTableLoading } from "@/utils/record-table";
 
 interface BlocksOverviewProps {
@@ -108,10 +109,10 @@ export function BlocksOverview({ loading = false }: BlocksOverviewProps) {
           },
           ...(role === "admin"
             ? [
-                { label: "Purchase total", value: money(Number(activity.purchaseCost ?? 0)) },
+                { label: "Purchase total", value: formatAmount(activity.purchaseCost ?? 0) },
                 {
                   label: "Transport total",
-                  value: money(Number(activity.transportCost ?? 0)),
+                  value: formatAmount(activity.transportCost ?? 0),
                 },
               ]
             : [
@@ -191,10 +192,10 @@ export function BlocksOverview({ loading = false }: BlocksOverviewProps) {
                       <TableRow key={row.quarry}>
                         <TableCell>{row.quarry}</TableCell>
                         <TableCell className="text-right tabular-nums">
-                          {money(Number(row.purchaseCost ?? 0))}
+                          {formatAmount(row.purchaseCost ?? 0)}
                         </TableCell>
                         <TableCell className="text-right tabular-nums">
-                          {money(Number(row.transportCost ?? 0))}
+                          {formatAmount(row.transportCost ?? 0)}
                         </TableCell>
                       </TableRow>
                     ))}
@@ -225,7 +226,7 @@ export function BlocksOverview({ loading = false }: BlocksOverviewProps) {
                         <TableCell>{row.name}</TableCell>
                         <TableCell className="text-right tabular-nums">{row.trips}</TableCell>
                         <TableCell className="text-right tabular-nums">
-                          {money(Number(row.amount))}
+                          {formatAmount(row.amount)}
                         </TableCell>
                       </TableRow>
                     ))}

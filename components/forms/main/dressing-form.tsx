@@ -25,6 +25,7 @@ import { sectionConfig } from "@/lib/factory/data";
 import { withDressingSource } from "@/lib/factory/dressing";
 import { formatFactoryCode } from "@/lib/factory/factory-codes";
 import { createFactoryFormContext, formRecords } from "@/lib/factory/form-context";
+import { draftText } from "@/lib/factory/write-payloads";
 import { getSectionActionLabel } from "@/lib/shell/access";
 import { useDressingCandidateDetail } from "@/queries/dressing/use-dressing-candidate-detail";
 import { useDressingCandidates } from "@/queries/dressing/use-dressing-candidates";
@@ -34,7 +35,10 @@ import type { FactoryFormInput } from "@/types/factory-form";
 import type { FactoryFormContextInput } from "@/types/factory-form-context";
 import { errorMessage } from "@/utils/error-message";
 
-interface DressingFormProps extends Omit<FactoryFormInput, "records" | "section"> {}
+interface DressingFormProps extends Omit<FactoryFormInput, "records" | "section"> {
+  /** Whether the form edits a saved dressing. Set by the route, so a loading edit still reads as one. */
+  editing: boolean;
+}
 
 const candidateOption = (code: string): DressingCandidate => ({
   code,
@@ -44,14 +48,23 @@ const candidateLabel = (option: DressingCandidate) => formatFactoryCode(option.c
 const candidateValue = (option: DressingCandidate) => option.code;
 const renderCandidate = (option: DressingCandidate) => formatFactoryCode(option.code);
 
-export function DressingForm({ initialDraft, onCancel, onSave }: DressingFormProps) {
+/**
+ * The dressing form reads its candidates and next reference when a create opens, and its source
+ * rows when an edit's draft is in hand. The route covers the form with a loading overlay until those
+ * reads land, and remounts it with the draft.
+ */
+export function DressingForm({ editing, initialDraft, onCancel, onSave }: DressingFormProps) {
   const userId = useSessionUserId();
   const { role } = useRole();
-  const read = useDressingFormContext(userId, initialDraft?.id ?? null);
-  // Both reads start at mount: the picker's first page tells the source control whether any record
-  // is eligible, and the context carries the next reference a create paints without.
-  const candidates = useDressingCandidates(userId, initialDraft === undefined);
-  const heading = initialDraft
+  const read = useDressingFormContext(
+    userId,
+    initialDraft?.id ?? null,
+    !editing || initialDraft !== undefined
+  );
+  // The picker's first page tells the source control whether any record is eligible; an edit has
+  // no picker, so it never starts that read.
+  const candidates = useDressingCandidates(userId, !editing);
+  const heading = editing
     ? `Edit ${sectionConfig.pieces.singular.toLowerCase()}`
     : getSectionActionLabel(role, "pieces");
   if (read.error !== null) {
@@ -59,18 +72,6 @@ export function DressingForm({ initialDraft, onCancel, onSave }: DressingFormPro
       <FormContextPending
         backLabel={`Back to ${sectionConfig.pieces.label.toLowerCase()}`}
         error={read.error}
-        heading={heading}
-        onCancel={onCancel}
-      />
-    );
-  }
-  // An edit waits for the read its editor prefetched; a create paints at once and fills the
-  // reference when it lands.
-  if (initialDraft !== undefined && read.data === undefined) {
-    return (
-      <FormContextPending
-        backLabel={`Back to ${sectionConfig.pieces.label.toLowerCase()}`}
-        error={null}
         heading={heading}
         onCancel={onCancel}
       />
@@ -90,6 +91,7 @@ export function DressingForm({ initialDraft, onCancel, onSave }: DressingFormPro
     <DressingFormBody
       candidates={candidates}
       data={read.data}
+      editing={editing}
       initialDraft={initialDraft}
       onCancel={onCancel}
       onSave={onSave}
@@ -99,8 +101,9 @@ export function DressingForm({ initialDraft, onCancel, onSave }: DressingFormPro
 
 interface DressingFormBodyProps {
   candidates: ReturnType<typeof useDressingCandidates>;
-  /** A create paints before its read lands; an edit always has it. */
+  /** Absent while a create's or an edit's read is still on the way. */
   data?: FactoryFormContextInput;
+  editing: boolean;
   initialDraft?: FactoryFormInput["initialDraft"];
   onCancel: () => void;
   onSave: FactoryFormInput["onSave"];
@@ -109,6 +112,7 @@ interface DressingFormBodyProps {
 function DressingFormBody({
   candidates,
   data,
+  editing,
   initialDraft,
   onCancel,
   onSave,
@@ -118,7 +122,7 @@ function DressingFormBody({
   // never rebuilt against rows it does not carry.
   const [picked, setPicked] = useState<string | null>(null);
   const [sourceCode, setSourceCode] = useState<string | null>(initialDraft?.values.block ?? null);
-  const detail = useDressingCandidateDetail(userId, initialDraft === undefined ? sourceCode : null);
+  const detail = useDressingCandidateDetail(userId, editing ? null : sourceCode);
   // The last source whose rows arrived stays in hand while the next one loads, so the dims and
   // piece numbering never fall back to an empty source between picks.
   const [resolved, setResolved] = useState<DressingCandidateDetail | null>(null);
@@ -140,7 +144,7 @@ function DressingFormBody({
   const form = useFactoryOperationForm({
     // A create can resume a draft saved before its reference landed, so a blank id fills when the
     // read arrives; the hook keeps any id a draft already has.
-    awaitingReference: initialDraft === undefined,
+    awaitingReference: !editing,
     context,
     initialDraft,
     onCancel,
@@ -212,7 +216,7 @@ function DressingFormBody({
   // A create's eligible sources are the picker's first page, not the rows its own read returned;
   // the total is unknown while that page loads, so Save stays open until it is known to be none.
   // An edit reads no candidates and keeps the sources its own rows carry.
-  const hasEligibleSource = initialDraft !== undefined || candidates.total !== 0;
+  const hasEligibleSource = editing || candidates.total !== 0;
 
   return (
     <div className="erp-preview-form mx-auto flex w-full max-w-6xl flex-col gap-6">
@@ -232,7 +236,7 @@ function DressingFormBody({
             ref={headingRef}
             tabIndex={-1}
           >
-            {initialDraft
+            {editing
               ? `Edit ${sectionConfig.pieces.singular.toLowerCase()}`
               : getSectionActionLabel(form.role, "pieces")}
           </h1>
@@ -267,10 +271,7 @@ function DressingFormBody({
           </FieldSet>
           <DressingReference
             draft={draft}
-            loading={
-              picked !== null ||
-              (initialDraft === undefined && sourceCode !== null && detail.isPending)
-            }
+            loading={picked !== null || (!editing && sourceCode !== null && detail.isPending)}
             records={records}
           />
           <DressingCuts draft={draft} onChange={form.updateCuts} records={records} />
@@ -284,7 +285,7 @@ function DressingFormBody({
           <NotesField
             id="factory-notes"
             onChange={form.updateNotes}
-            value={draft.values.notes ?? ""}
+            value={draftText(draft.values, "notes")}
           />
           {detail.error !== null && (
             <FieldError role="alert">
@@ -305,7 +306,7 @@ function DressingFormBody({
                 type="submit"
               >
                 <CheckIcon data-icon="inline-start" />
-                {initialDraft ? "Save changes" : "Save dressing"}
+                {editing ? "Save changes" : "Save dressing"}
               </Button>
             </div>
           </div>

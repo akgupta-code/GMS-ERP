@@ -196,9 +196,13 @@ export function useFactoryFormPage({
     });
   }, [editingRecord, section]);
   const ready = editor !== null;
+  const resumes = search.draft !== undefined;
+  // A plain create is settled from its first paint, so its draft provider never remounts when the
+  // editor lands; only an edit or a resumed draft keys on the editor.
+  const settled = ready || (mode === "new" && !resumes);
   return {
     cancel,
-    draftKey: `${section}:${ready ? "form" : "loading"}:${reference ?? ""}:${role}:${editor?.recoveryId ?? ""}`,
+    draftKey: `${section}:${settled ? "form" : "loading"}:${reference ?? ""}:${role}:${editor?.recoveryId ?? ""}`,
     draftProps: {
       enabled: true,
       onExit: cancel,
@@ -209,9 +213,13 @@ export function useFactoryFormPage({
       sourceDraft: editingDraft,
     },
     draftWorkspaceProps: { enabled: false, onResume: resumeOther, section },
+    /** True for an edit route, even before its record lands, so the form reads as an edit. */
+    editing: mode === "edit",
     editingDraft,
     formKey: `${section}:form:${reference ?? ""}:${role}`,
     ready,
+    /** True when the route resumes a saved draft, which waits for its data like an edit. */
+    resumes,
     saveOperation,
   };
 }

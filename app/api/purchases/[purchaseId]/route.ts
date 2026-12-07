@@ -6,8 +6,9 @@ import { readBody } from "@/lib/api/read-body";
 import { createErrorResponse, createSuccessResponse } from "@/lib/api-utils";
 import { authorizeAdmin } from "@/lib/auth/require-admin";
 import { hasSameOrigin } from "@/lib/auth/require-same-origin";
+import { purchaseEditFromRow, purchaseUpdateToPayload } from "@/lib/mappers/purchase";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
-import { purchaseBlockUpdateSchema } from "@/lib/validations/purchase-input";
+import { purchaseUpdateSchema } from "@/lib/validations/purchase-input";
 import { versionSchema } from "@/lib/validations/version";
 
 const MAX_BODY_BYTES = 1_048_576;
@@ -33,8 +34,7 @@ function noStore<T extends Response>(response: T): T {
 function mapUpdateError(code: string, message: string | undefined) {
   if (code === "42501")
     return createErrorResponse("FORBIDDEN", "Not authorized to edit this purchase.", 403);
-  if (code === "P0002")
-    return createErrorResponse("NOT_FOUND", "Purchase or block not found.", 404);
+  if (code === "P0002") return createErrorResponse("NOT_FOUND", "Purchase not found.", 404);
   if (code === "PT409")
     return createErrorResponse(
       "CONFLICT",
@@ -77,7 +77,7 @@ export async function PATCH(request: Request, { params }: PurchaseRouteContext) 
   const { body, tooLarge } = await readBody(request, MAX_BODY_BYTES);
   if (tooLarge)
     return noStore(createErrorResponse("VALIDATION_ERROR", "Purchase request is too large.", 413));
-  const parsed = purchaseBlockUpdateSchema.safeParse(body);
+  const parsed = purchaseUpdateSchema.safeParse(body);
   if (!parsed.success)
     return noStore(
       createErrorResponse(
@@ -86,29 +86,13 @@ export async function PATCH(request: Request, { params }: PurchaseRouteContext) 
       )
     );
   const input = parsed.data;
-  if (input.unit === "CBM" && input.billedQuantity === null) {
-    return noStore(
-      createErrorResponse("VALIDATION_ERROR", "Enter a valid positive billed quantity (m³).")
-    );
-  }
-  if (input.unit === "Lump sum" && input.billedQuantity !== null) {
-    return noStore(
-      createErrorResponse("VALIDATION_ERROR", "A lump-sum block cannot carry a billed quantity.")
-    );
-  }
 
   const supabase = await createServerSupabaseClient();
 
-  const { data, error } = await supabase.rpc("update_purchase_block", {
-    p_billed_quantity: input.billedQuantity,
-    p_block_code: input.blockCode,
-    p_colour_id: input.colourId,
+  const { data, error } = await supabase.rpc("update_purchase", {
     p_expected_version: input.expectedVersion,
-    p_marked: input.marked,
-    p_notes: input.notes,
-    p_price: input.price,
+    p_payload: purchaseUpdateToPayload(input),
     p_purchase_id: purchaseId,
-    p_unit: input.unit,
   });
   if (error) {
     return logDatabaseFailure(noStore(mapUpdateError(error.code, error.message)), {
@@ -129,7 +113,7 @@ export async function PATCH(request: Request, { params }: PurchaseRouteContext) 
     )
   ) {
     logDatabaseError({
-      error: { message: "update_purchase_block returned no usable row" },
+      error: { message: "update_purchase returned no usable row" },
       method: request.method,
       route: "/api/purchases/[purchaseId]",
       userId: authorization.session.userId,
@@ -138,12 +122,56 @@ export async function PATCH(request: Request, { params }: PurchaseRouteContext) 
   }
   return noStore(
     createSuccessResponse({
-      blockCode: result.block_code,
       purchaseId: result.purchase_id,
       purchaseNumber: result.purchase_number,
       version: result.version,
     })
   );
+}
+
+/** Administrator only: one purchase with every block, for the whole-purchase edit form. */
+export async function GET(request: Request, { params }: PurchaseRouteContext) {
+  const authorization = await authorizeAdmin();
+  if (authorization.error) return noStore(authorization.error);
+  if (request.headers.get("X-Expected-User-Id") !== authorization.session.userId) {
+    return noStore(
+      createErrorResponse("FORBIDDEN", "The active account changed. Reload and try again.", 403)
+    );
+  }
+
+  const { purchaseId } = await params;
+  if (!z.uuid().safeParse(purchaseId).success) {
+    return noStore(createErrorResponse("NOT_FOUND", "Purchase not found.", 404));
+  }
+
+  const supabase = await createServerSupabaseClient();
+  const { data, error } = await supabase.rpc("get_purchase_edit", { p_purchase_id: purchaseId });
+  if (error) {
+    const failure =
+      error.code === "42501"
+        ? createErrorResponse("FORBIDDEN", "Administrator access is required.", 403)
+        : createErrorResponse("DATABASE_ERROR", "Purchase could not be loaded.", 500);
+    return logDatabaseFailure(noStore(failure), {
+      error,
+      method: request.method,
+      route: "/api/purchases/[purchaseId]",
+      userId: authorization.session.userId,
+    });
+  }
+  // The RPC returns null for an unknown purchase rather than raising.
+  if (data === null) return noStore(createErrorResponse("NOT_FOUND", "Purchase not found.", 404));
+
+  const purchase = purchaseEditFromRow(data);
+  if (!purchase) {
+    logDatabaseError({
+      error: { message: "get_purchase_edit returned no usable body" },
+      method: request.method,
+      route: "/api/purchases/[purchaseId]",
+      userId: authorization.session.userId,
+    });
+    return noStore(createErrorResponse("DATABASE_ERROR", "Purchase could not be loaded.", 500));
+  }
+  return noStore(createSuccessResponse(purchase));
 }
 
 /** Administrator only; `delete_purchase` runs the same guard and leaf test as the table's flag. */

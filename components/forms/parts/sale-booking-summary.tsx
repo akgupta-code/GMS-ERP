@@ -1,8 +1,9 @@
 import { SummaryValues } from "@/components/shared/summary-values";
 import { BOOKING_FINANCIAL_COLUMNS } from "@/constants/sale-bookings";
-import { type FactoryDraft, type FactoryRecords, money } from "@/lib/factory/factory-operations";
+import type { FactoryDraft, FactoryRecords } from "@/lib/factory/factory-operations";
 import { bookingTotals } from "@/lib/sales/sale-bookings";
 import type { AccessRole } from "@/lib/shell/access";
+import { formatAmount } from "@/utils/format-money";
 import { pluralize } from "@/utils/pluralize";
 import { getBookingLotLabel, getBookingRecordSummary } from "@/utils/sale-booking-records";
 
@@ -74,7 +75,7 @@ export function SaleBookingSummary({ draft, records, role }: SaleBookingSummaryP
                 <dd className="text-muted-foreground tabular-nums">
                   {pluralize(lot.count, "slab")}
                   {role === "admin"
-                    ? ` · ${lot.price ? `${money(Number(lot.price), 2)} / sq. ft.` : "Pending pricing"}`
+                    ? ` · ${lot.price ? `${formatAmount(Number(lot.price))} / sq. ft.` : "Pending pricing"}`
                     : ""}
                 </dd>
               </div>

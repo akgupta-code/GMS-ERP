@@ -1,4 +1,8 @@
-import type { ScrapHistoryParams, ScrapStockParams } from "@/types/scrap";
+import type {
+  ScrapCostNotRecoveredParams,
+  ScrapHistoryParams,
+  ScrapStockParams,
+} from "@/types/scrap";
 
 /**
  * Each read has its own subtree so the invalidation map (`queries/invalidation.ts`) can refresh
@@ -10,6 +14,10 @@ export const scrapKeys = {
   all: ["scrap"] as const,
   /** The scrap dialog's piece options and one piece's slabs. */
   candidates: (userId: string) => [...scrapKeys.all, "candidates", userId] as const,
+  /** `scrap_cost_not_recovered`: the administrator's lost cost for the rows open on screen. */
+  costNotRecovered: (userId: string) => [...scrapKeys.all, "cost-not-recovered", userId] as const,
+  costNotRecoveredPage: (userId: string, params: ScrapCostNotRecoveredParams) =>
+    [...scrapKeys.costNotRecovered(userId), params] as const,
   filterOptions: (userId: string) => [...scrapKeys.all, "filter-options", userId] as const,
   history: (userId: string) => [...scrapKeys.all, "history", userId] as const,
   historyPage: (userId: string, params: ScrapHistoryParams) =>

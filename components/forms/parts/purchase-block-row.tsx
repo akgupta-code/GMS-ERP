@@ -7,7 +7,8 @@ import { Button } from "@/components/ui/button";
 import { FieldGroup, FieldLegend, FieldSet } from "@/components/ui/field";
 import { PURCHASE_BLOCK_FIELDS } from "@/constants/factory-form";
 import { formatFactoryCode } from "@/lib/factory/factory-codes";
-import { type FactoryLine, getBlockPurchaseAmount, money } from "@/lib/factory/factory-operations";
+import { type FactoryLine, getBlockPurchaseAmount } from "@/lib/factory/factory-operations";
+import { formatAmount } from "@/utils/format-money";
 
 interface PurchaseBlockRowProps {
   canRemove: boolean;
@@ -15,7 +16,8 @@ interface PurchaseBlockRowProps {
   index: number;
   line: FactoryLine;
   onChange: (key: string, value: string) => void;
-  onRemove: (id: string) => void;
+  /** Absent when the batch's rows are fixed, as in an edit. */
+  onRemove?: (id: string) => void;
   unit: string;
 }
 
@@ -28,7 +30,7 @@ export function PurchaseBlockRow({
   onChange,
   onRemove,
 }: PurchaseBlockRowProps) {
-  const remove = useCallback(() => onRemove(line.id), [line.id, onRemove]);
+  const remove = useCallback(() => onRemove?.(line.id), [line.id, onRemove]);
   const amount = getBlockPurchaseAmount({ ...line.values, unit });
   return (
     <FieldSet className="min-w-0 border bg-card p-4">
@@ -37,16 +39,18 @@ export function PurchaseBlockRow({
         <code className="font-mono text-xs">
           {formatFactoryCode(code) || "Select quarry and marking date"}
         </code>
-        <Button
-          aria-label={`Remove block ${index + 1}`}
-          disabled={!canRemove}
-          onClick={remove}
-          size="icon-sm"
-          type="button"
-          variant="ghost"
-        >
-          <Trash2Icon />
-        </Button>
+        {onRemove ? (
+          <Button
+            aria-label={`Remove block ${index + 1}`}
+            disabled={!canRemove}
+            onClick={remove}
+            size="icon-sm"
+            type="button"
+            variant="ghost"
+          >
+            <Trash2Icon />
+          </Button>
+        ) : null}
       </div>
       <FieldGroup className="grid gap-4 sm:grid-cols-2">
         {PURCHASE_BLOCK_FIELDS.filter(
@@ -67,7 +71,7 @@ export function PurchaseBlockRow({
       <dl className="flex flex-wrap justify-between gap-3 text-xs tabular-nums">
         <div className="flex gap-2">
           <dt className="text-muted-foreground">Amount</dt>
-          <dd>{money(amount, 2)}</dd>
+          <dd>{formatAmount(amount)}</dd>
         </div>
       </dl>
     </FieldSet>
