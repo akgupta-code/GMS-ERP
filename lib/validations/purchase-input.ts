@@ -83,7 +83,9 @@ export const purchaseCreateSchema = z.discriminatedUnion("unit", [
 
 export type PurchaseCreateInput = z.infer<typeof purchaseCreateSchema>;
 
-const blockCode = z.string().regex(/^[A-Za-z0-9]{2,8}-\d+-\d{2}$/, "Select a valid block code.");
+const blockCode = z
+  .string()
+  .regex(/^[A-Za-z0-9]{2,8}-\d+(?:-\d{2})?$/, "Select a valid block code.");
 const purchaseUpdateShared = {
   colourId: uuid,
   expectedVersion: z.number().int().positive().max(Number.MAX_SAFE_INTEGER),

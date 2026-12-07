@@ -5,7 +5,7 @@ import { authorizeMember } from "@/lib/auth/require-member";
 import { hasSameOrigin } from "@/lib/auth/require-same-origin";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 
-const blockCodeSchema = z.string().regex(/^[A-Z0-9]{2,8}-\d{1,16}-\d{2}$/);
+const blockCodeSchema = z.string().regex(/^[A-Z0-9]{2,8}-\d{1,16}(?:-\d{2})?$/);
 
 const receivingSchema = z.object({
   height: z.string().nullable(),

@@ -11,7 +11,7 @@ import {
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import type { FactoryFormContextInput } from "@/types/factory-form-context";
 
-const blockCodeSchema = z.string().regex(/^[A-Z0-9]{2,8}-\d{1,16}-\d{2}$/);
+const blockCodeSchema = z.string().regex(/^[A-Z0-9]{2,8}-\d{1,16}(?:-\d{2})?$/);
 
 const contextSchema = formContextSchema.extend({ status: z.string() });
 

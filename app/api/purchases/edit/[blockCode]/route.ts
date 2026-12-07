@@ -5,7 +5,7 @@ import { authorizeAdmin } from "@/lib/auth/require-admin";
 import { purchaseEditFromRow } from "@/lib/mappers/purchase";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 
-const blockCodeSchema = z.string().regex(/^[A-Z0-9]{2,8}-\d{1,16}-\d{2}$/);
+const blockCodeSchema = z.string().regex(/^[A-Z0-9]{2,8}-\d{1,16}(?:-\d{2})?$/);
 
 interface PurchaseEditByBlockRouteContext {
   params: Promise<{ blockCode: string }>;

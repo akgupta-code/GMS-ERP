@@ -16,11 +16,19 @@ export type BlockNumberingConfig =
   | { status: "configured"; startNumber: number; year: number }
   | { status: "invalid"; error: string };
 
+/**
+ * How the server numbers blocks. `per_year` is the rule codes were issued under (`ABBR-n-YY`);
+ * `per_quarry` numbers across all years and drops the year (`ABBR-n`). The server states which
+ * rule is active, so the form predicts the code the server will assign.
+ */
+export type BlockNumberingRule = "per_year" | "per_quarry";
+
 interface NextBlockCodeInput {
   abbreviation: string;
-  /** The highest existing serial for this quarry and year; omitted, the records are scanned. */
+  /** The highest existing serial for this quarry (and year, per_year); omitted, the records are scanned. */
   highestSerial?: number;
   marked: string;
+  numbering?: BlockNumberingRule;
   offset?: number;
   records: FactoryRecords;
   values: Record<string, string>;
@@ -29,7 +37,8 @@ interface NextBlockCodeInput {
 interface BlockCodeParts {
   abbreviation: string;
   serial: number | null;
-  year: string;
+  /** The two-digit marking year; absent on a code issued without one. */
+  year: string | undefined;
 }
 
 function parseOpeningBlockNumber(value: string | undefined): number | null {
@@ -105,7 +114,7 @@ export function isQuarryNumberingLocked(record: MasterRecord): boolean {
 
 function parseBlockCode(id: string): BlockCodeParts | null {
   const [abbreviation, serialText, year] = id.split("-");
-  if (!(abbreviation && serialText && year)) {
+  if (!(abbreviation && serialText)) {
     return null;
   }
   const serial = Number(serialText);
@@ -120,12 +129,21 @@ function yearCode(year: number): string {
   return String(year % 100).padStart(2, "0");
 }
 
-function maxBlockSerial(abbreviation: string, year: number, records: FactoryRecords): number {
-  const code = yearCode(year);
+/**
+ * The highest serial the loaded blocks carry for a quarry. `code` limits the scan to one two-digit
+ * year; null scans every year, which is the quarry-wide rule.
+ */
+function maxBlockSerial(
+  abbreviation: string,
+  code: string | null,
+  records: FactoryRecords
+): number {
   let highest = 0;
   for (const block of records.blocks) {
     const parts = parseBlockCode(block.id);
-    if (parts?.abbreviation === abbreviation && parts.year === code && parts.serial !== null) {
+    // A code without a year belongs to the quarry, so it counts for every year.
+    const inScope = code === null || parts?.year === undefined || parts.year === code;
+    if (parts?.abbreviation === abbreviation && inScope && parts.serial !== null) {
       highest = Math.max(highest, parts.serial);
     }
   }
@@ -146,6 +164,7 @@ export function getNextBlockCodeForQuarry({
   abbreviation,
   highestSerial,
   marked,
+  numbering = "per_year",
   offset = 0,
   records,
   values,
@@ -157,6 +176,9 @@ export function getNextBlockCodeForQuarry({
   if (markedYear === null) {
     return "";
   }
+  if (numbering === "per_quarry") {
+    return nextQuarryBlockCode({ abbreviation, highestSerial, offset, records, values });
+  }
   const config = getBlockNumberingConfig(values);
   if (config.status === "invalid") {
     return "";
@@ -164,11 +186,42 @@ export function getNextBlockCodeForQuarry({
 
   const configuredForYear = config.status === "configured" && config.year === markedYear;
   const sequence = config.status === "configured" && configuredForYear ? config.startNumber - 1 : 0;
-  const existing = highestSerial ?? maxBlockSerial(abbreviation, markedYear, records);
+  const existing = highestSerial ?? maxBlockSerial(abbreviation, yearCode(markedYear), records);
   const nextSerial = Math.max(existing, sequence) + 1 + offset;
 
   if (!(Number.isSafeInteger(nextSerial) && nextSerial > 0)) {
     return "";
   }
   return `${abbreviation}-${nextSerial}-${yearCode(markedYear)}`;
+}
+
+/**
+ * The per-quarry rule: one serial series for the quarry across every year. The opening number is
+ * the first serial the quarry issues, whatever the marking date, so it only raises the floor.
+ */
+function nextQuarryBlockCode({
+  abbreviation,
+  highestSerial,
+  offset,
+  records,
+  values,
+}: {
+  abbreviation: string;
+  highestSerial?: number;
+  offset: number;
+  records: FactoryRecords;
+  values: Record<string, string>;
+}): string {
+  const numberText = values[QUARRY_OPENING_BLOCK_NUMBER_KEY]?.trim() ?? "";
+  const startNumber = numberText ? parseOpeningBlockNumber(numberText) : null;
+  if (numberText && startNumber === null) {
+    return "";
+  }
+  const existing = highestSerial ?? maxBlockSerial(abbreviation, null, records);
+  const floor = startNumber === null ? 0 : startNumber - 1;
+  const nextSerial = Math.max(existing, floor) + 1 + offset;
+  if (!(Number.isSafeInteger(nextSerial) && nextSerial > 0)) {
+    return "";
+  }
+  return `${abbreviation}-${nextSerial}`;
 }

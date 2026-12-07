@@ -1,4 +1,5 @@
 import type { FactoryRecords } from "@/lib/factory/factory-operations";
+import type { BlockNumberingRule } from "@/lib/masters/block-numbering";
 import type { FactoryEditRow, FactoryWriteIds } from "@/types/factory-edit-record";
 
 /** The highest existing block serial of one quarry in one marking year. */
@@ -15,6 +16,11 @@ export interface FactoryFormBlockNumbering {
 /** One quarry's code and opening numbering, so a block code needs no quarry list. */
 export interface FactoryFormQuarry {
   abbreviation: string;
+  /**
+   * The highest serial ever issued for the quarry across all years, deleted blocks included. Read
+   * only under the per-quarry rule; absent before the server sends it.
+   */
+  highestSerial?: number;
   /** The opening block number, as exact integer text; null while unset. */
   openingNumber: string | null;
   /** The opening marking year; null while unset. */
@@ -75,6 +81,11 @@ export interface FactoryFormContext {
    * stage the next entry continues (`stage`) or the first picker value a candidate read returns.
    */
   nextValues?: Record<string, string>;
+  /**
+   * The block numbering rule the server applies. Absent means `per_year`, the rule codes were
+   * issued under, so an older server response still predicts the right code.
+   */
+  numberingRule?: BlockNumberingRule;
   /** Every quarry's code and opening numbering, so a block code needs no quarry list. */
   quarries?: FactoryFormQuarry[];
   /** The rows this form reads. See the interface note for what each section supplies. */

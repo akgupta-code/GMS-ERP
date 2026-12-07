@@ -1332,12 +1332,11 @@ function validateBlockPurchase(
     return "Select a colour belonging to the selected quarry.";
   }
   const quarry = findMaster("quarries", draft.values.quarry, master);
-  const [abbreviation, serial, year] = draft.id.split("-");
+  const [abbreviation, serial] = draft.id.split("-");
   if (
     abbreviation !== quarry?.abbreviation ||
     !Number.isSafeInteger(Number(serial)) ||
-    Number(serial) <= 0 ||
-    year !== draft.values.marked.slice(2, 4)
+    Number(serial) <= 0
   ) {
     return "The block code must match its quarry, serial number, and marking year.";
   }
@@ -1401,8 +1400,9 @@ function validateNewBlockNumbering(
     const configuredYearCode = String(config.year % 100).padStart(2, "0");
     // A batch passes its generated codes one by one, so this must not require the
     // code to be the exact next number; it only rejects codes below the opening start.
+    // A code without a year belongs to the quarry, so the opening start applies to it too.
     if (
-      yearCode === configuredYearCode &&
+      (yearCode === undefined || yearCode === configuredYearCode) &&
       Number.isSafeInteger(serial) &&
       serial < config.startNumber
     ) {

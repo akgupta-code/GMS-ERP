@@ -15,6 +15,7 @@ const numberingSchema = z.object({
 
 const quarrySchema = z.object({
   abbreviation: z.string(),
+  highest_serial: z.number().int().nonnegative().nullable().optional(),
   opening_number: z.number().int().positive().nullable(),
   opening_year: z.number().int().nullable(),
   quarry_id: z.uuid(),
@@ -23,6 +24,7 @@ const quarrySchema = z.object({
 const formContextSchema = z.object({
   next_purchase_id: z.string(),
   numbering: z.array(numberingSchema),
+  numbering_rule: z.enum(["per_year", "per_quarry"]).optional(),
   quarries: z.array(quarrySchema),
 });
 
@@ -97,8 +99,12 @@ export async function GET(request: Request) {
         year: numbering.year,
       })),
       nextPurchaseId: parsed.data.next_purchase_id,
+      numberingRule: parsed.data.numbering_rule ?? "per_year",
       quarries: parsed.data.quarries.map((quarry) => ({
         abbreviation: quarry.abbreviation,
+        ...(quarry.highest_serial === undefined || quarry.highest_serial === null
+          ? {}
+          : { highestSerial: quarry.highest_serial }),
         openingNumber: quarry.opening_number === null ? null : String(quarry.opening_number),
         openingYear: quarry.opening_year,
         quarryId: quarry.quarry_id,

@@ -78,6 +78,20 @@ export function newFactoryDraftFromContext(
   });
 }
 
+function perYearHighestSerial(
+  context: FactoryFormContext,
+  quarryId: string,
+  marked: string
+): number | undefined {
+  const year = Number(marked.match(markedYearPattern)?.[1]);
+  if (!Number.isInteger(year)) {
+    return undefined;
+  }
+  return context.blockNumbering?.find(
+    (entry) => (entry.quarryId === quarryId || entry.quarry === quarryId) && entry.year === year
+  )?.highestSerial;
+}
+
 /**
  * The next block code from the context's per-quarry serials and quarry metadata, keyed by id. The
  * read carries every quarry's code and opening numbering, so the form needs no quarry list; the
@@ -93,16 +107,21 @@ export function nextBlockCodeFromContext(
   if (!quarry) {
     return "";
   }
-  const year = Number(marked.match(markedYearPattern)?.[1]);
-  const highestSerial = Number.isInteger(year)
-    ? context.blockNumbering?.find(
-        (entry) => (entry.quarryId === quarryId || entry.quarry === quarryId) && entry.year === year
-      )?.highestSerial
-    : undefined;
+  const numbering = context.numberingRule ?? "per_year";
+  // Under the quarry-wide rule the loaded blocks cannot show every issued serial, so no
+  // prediction is better than one that may repeat a code.
+  if (numbering === "per_quarry" && quarry.highestSerial === undefined) {
+    return "";
+  }
+  const highestSerial =
+    numbering === "per_quarry"
+      ? quarry.highestSerial
+      : perYearHighestSerial(context, quarryId, marked);
   return getNextBlockCodeForQuarry({
     abbreviation: quarry.abbreviation,
     highestSerial,
     marked,
+    numbering,
     offset,
     records: context.records,
     values: {

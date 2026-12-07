@@ -3,7 +3,8 @@ import { FACTORY_VEHICLE_NO_MAX_LENGTH } from "@/constants/factory-form";
 import { DIMENSION_PATTERN, MAX_DECIMAL_LENGTH } from "@/lib/validations/decimal";
 
 const RECEIVED_AT_PATTERN = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/;
-const BLOCK_CODE_PATTERN = /^[A-Za-z0-9]{2,8}-\d+-\d{2}$/;
+// `ABBR-n`, or the legacy `ABBR-n-YY` that codes carry until the numbering change lands.
+const BLOCK_CODE_PATTERN = /^[A-Za-z0-9]{2,8}-\d+(?:-\d{2})?$/;
 const MAX_LINES = 1000;
 
 const uuid = z.string().regex(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i);

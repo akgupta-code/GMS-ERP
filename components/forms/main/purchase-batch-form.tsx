@@ -272,14 +272,6 @@ function PurchaseBatchFields({
         setError(message);
         return;
       }
-      // The block codes carry the marking year, so an edit cannot move the date to another year.
-      if (
-        initialDraft &&
-        draft.values.marked.slice(0, 4) !== initialDraft.values.marked.slice(0, 4)
-      ) {
-        setError("The block code must match its quarry, serial number, and marking year.");
-        return;
-      }
       // A pricing-method change reprices every block, so the amounts are shown before the save.
       if (initialDraft && draft.values.unit !== initialDraft.values.unit) {
         setUnitChangeOpen(true);
