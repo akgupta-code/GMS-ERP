@@ -10,8 +10,8 @@ export default async function SettingsPage() {
   }
 
   return (
-    <div className="erp-workspace-scroll min-h-0 flex-1 overflow-y-auto bg-muted/40">
-      <div className="erp-workspace-content mx-auto flex min-h-full w-full flex-col gap-8 p-5 sm:p-6 lg:p-8">
+    <div className="erp-workspace-scroll min-h-0 flex-1 overflow-y-auto bg-background dark:bg-muted/40">
+      <div className="erp-workspace-content mx-auto flex min-h-full w-full flex-col gap-4 p-5 sm:p-6 lg:p-8">
         <h1 className="font-heading font-semibold text-3xl tracking-tight">Settings</h1>
         <SettingsView
           currentUserId={session.userId}

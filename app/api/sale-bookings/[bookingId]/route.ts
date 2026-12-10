@@ -2,6 +2,7 @@ import { after } from "next/server";
 import { z } from "zod";
 import { logDatabaseFailure } from "@/lib/api/log-database-error";
 import { authorizeMasterWrite } from "@/lib/api/master-request";
+import { noStore } from "@/lib/api/no-store";
 import { readBody } from "@/lib/api/read-body";
 import {
   saleBookingNotFoundError,
@@ -28,11 +29,6 @@ interface SaleBookingRouteContext {
 
 // A save carries the whole draft, so the cap is 4 MiB.
 const MAX_BODY_BYTES = 4_194_304;
-
-function noStore<T extends Response>(response: T): T {
-  response.headers.set("Cache-Control", "private, no-store");
-  return response;
-}
 
 function isSameOriginRead(request: Request): boolean {
   if (request.headers.get("origin") !== null) return hasSameOrigin(request);

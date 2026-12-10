@@ -1,11 +1,13 @@
 "use client";
 
-import { Handle, type NodeProps, Position } from "@xyflow/react";
+import { Handle, type NodeProps, Position, useReactFlow } from "@xyflow/react";
+import { type FocusEvent, useCallback } from "react";
 import { RecordStatusBadge } from "@/components/shared/record-status-badge";
 import { TRACE_KIND_APPEARANCE } from "@/constants/trace";
 import { asRecordStatus, formatTraceMetric, formatTraceNodeTitle } from "@/lib/trace/format";
-import { TRACE_METRIC_ROWS, type TraceFlowNode } from "@/lib/trace/layout";
+import { hiddenMetricCount, TRACE_METRIC_ROWS, type TraceFlowNode } from "@/lib/trace/layout";
 import { cn } from "@/lib/utils";
+import { formatDisplayDate } from "@/utils/format-date";
 
 /** The card's frame: a selected node rings, the focus is tinted, and any other node hovers. */
 function frameClass(selected: boolean, focused: boolean): string {
@@ -14,13 +16,31 @@ function frameClass(selected: boolean, focused: boolean): string {
   return "border-border hover:border-primary/60";
 }
 
+const PAN_DURATION_MS = 200;
+
 export function TraceNode({ data, selected }: NodeProps<TraceFlowNode>) {
-  const { direction, focused, node } = data;
+  const { centre, direction, focused, node } = data;
+  const { getZoom, setCenter } = useReactFlow();
   const horizontal = direction === "LR";
   const status = asRecordStatus(node.status);
   const title = formatTraceNodeTitle(node);
   const { icon: Icon, label } = TRACE_KIND_APPEARANCE[node.kind];
   const showKindLabel = label !== title;
+  const hidden = hiddenMetricCount(node, direction);
+  const date = node.date ? formatDisplayDate(node.date) : null;
+
+  // Keyboard focus pans the graph to the card, so a tabbed-to card stays on screen. A pointer
+  // press also focuses the card, and it must not move the graph under the pointer.
+  const focusPan = useCallback(
+    (event: FocusEvent<HTMLButtonElement>) => {
+      if (!event.currentTarget.matches(":focus-visible")) return;
+      setCenter(centre.x, centre.y, { duration: PAN_DURATION_MS, zoom: getZoom() }).catch(
+        () => undefined
+      );
+    },
+    [centre.x, centre.y, getZoom, setCenter]
+  );
+
   return (
     <div className="relative h-full w-full">
       <Handle
@@ -31,10 +51,10 @@ export function TraceNode({ data, selected }: NodeProps<TraceFlowNode>) {
       <button
         aria-label={showKindLabel ? `${label} ${title}` : title}
         className={cn(
-          "trace-node flex h-full w-full flex-col gap-1 border bg-card px-3 py-2.5 text-left text-xs shadow-sm transition-colors",
+          "trace-node flex h-full w-full cursor-pointer flex-col gap-1 border bg-card px-3 py-2.5 text-left text-xs shadow-sm transition-colors",
           frameClass(selected, focused)
         )}
-        onClick={data.onSelect}
+        onFocus={focusPan}
         type="button"
       >
         <span className="flex min-w-0 items-center justify-between gap-2">
@@ -60,6 +80,7 @@ export function TraceNode({ data, selected }: NodeProps<TraceFlowNode>) {
             {node.subtitle}
           </span>
         ) : null}
+        {date ? <span className="truncate text-muted-foreground">{date}</span> : null}
         {node.metrics.length > 0 ? (
           <span className="mt-1 flex flex-col gap-0.5">
             {node.metrics.slice(0, TRACE_METRIC_ROWS[direction]).map((metric) => (
@@ -70,6 +91,9 @@ export function TraceNode({ data, selected }: NodeProps<TraceFlowNode>) {
                 <span className="shrink-0 tabular-nums">{formatTraceMetric(metric)}</span>
               </span>
             ))}
+            {hidden > 0 ? (
+              <span className="text-right text-muted-foreground tabular-nums">+{hidden}</span>
+            ) : null}
           </span>
         ) : null}
       </button>

@@ -3,7 +3,7 @@ import { z } from "zod";
 import type { MasterRateScheduleQuery } from "@/types/master-rate";
 
 const MAX_IDS = 200;
-const ALLOWED_KEYS = new Set(["carrier", "consumable", "dressing", "quarry", "sawing"]);
+const ALLOWED_KEYS = new Set(["carrier", "consumable", "dressing", "power", "quarry", "sawing"]);
 
 /** A single id: an absent or empty parameter is `null`; a repeated or malformed one is refused. */
 function singleId(params: URLSearchParams, key: string): string | null | undefined {
@@ -35,8 +35,9 @@ function idList(params: URLSearchParams, key: string): string[] | null {
 }
 
 /**
- * `GET /api/master-rate-schedules?dressing=&sawing=&consumable=&carrier=&quarry=`. A carrier and a
- * quarry come together. Unknown parameters are refused.
+ * `GET /api/master-rate-schedules?dressing=&sawing=&consumable=&carrier=&quarry=&power=1`. A carrier
+ * and a quarry come together. `power=1` adds the factory-wide power rows. Unknown parameters are
+ * refused.
  */
 export function parseMasterRateScheduleQuery(
   params: URLSearchParams
@@ -60,5 +61,9 @@ export function parseMasterRateScheduleQuery(
   if (dressingIds === null || sawingIds === null || consumableIds === null) {
     return null;
   }
-  return { carrierId, consumableIds, dressingIds, quarryId, sawingIds };
+  const power = params.get("power");
+  if (power !== null && power !== "1") {
+    return null;
+  }
+  return { carrierId, consumableIds, dressingIds, power: power === "1", quarryId, sawingIds };
 }

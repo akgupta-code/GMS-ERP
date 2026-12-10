@@ -22,10 +22,7 @@ interface AlertSwitchRowProps {
 
 function AlertSwitchRow({ checked, disabled, id, label, onCheckedChange }: AlertSwitchRowProps) {
   return (
-    <div className="flex items-center justify-between gap-3">
-      <Label className="font-normal text-muted-foreground text-sm" htmlFor={id}>
-        {label}
-      </Label>
+    <div className="flex min-h-10 items-center gap-3">
       <Switch
         aria-label={label}
         checked={checked}
@@ -33,6 +30,9 @@ function AlertSwitchRow({ checked, disabled, id, label, onCheckedChange }: Alert
         id={id}
         onCheckedChange={onCheckedChange}
       />
+      <Label className="font-normal text-xs leading-snug" htmlFor={id}>
+        {label}
+      </Label>
     </div>
   );
 }

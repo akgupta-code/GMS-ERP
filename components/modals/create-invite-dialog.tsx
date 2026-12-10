@@ -15,6 +15,7 @@ interface CreateInviteDialogProps {
 
 export function CreateInviteDialog({ onOpenChange, open }: CreateInviteDialogProps) {
   const handleCreated = useCallback(() => onOpenChange(false), [onOpenChange]);
+  const handleCancel = useCallback(() => onOpenChange(false), [onOpenChange]);
 
   return (
     <BackDismissibleDialog onOpenChange={onOpenChange} open={open}>
@@ -22,7 +23,7 @@ export function CreateInviteDialog({ onOpenChange, open }: CreateInviteDialogPro
         <DialogHeader>
           <DialogTitle>Create invite link</DialogTitle>
         </DialogHeader>
-        <TeamAccessForm onCreated={handleCreated} />
+        <TeamAccessForm onCancel={handleCancel} onCreated={handleCreated} />
       </BackDismissibleDialogContent>
     </BackDismissibleDialog>
   );

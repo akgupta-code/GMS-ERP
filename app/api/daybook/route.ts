@@ -1,12 +1,13 @@
 import { after } from "next/server";
 import { daybookRpcError, daybookUnavailableError } from "@/lib/api/daybook-errors";
-import { noStore, searchParamsObject, signResponsePhotos } from "@/lib/api/daybook-request";
+import { searchParamsObject, signResponsePhotos } from "@/lib/api/daybook-request";
 import { logDatabaseFailure } from "@/lib/api/log-database-error";
 import {
   authorizeMemberRead,
   authorizeMemberWrite,
   confirmMemberRead,
 } from "@/lib/api/master-request";
+import { noStore } from "@/lib/api/no-store";
 import { readBody } from "@/lib/api/read-body";
 import { createErrorResponse, createSuccessResponse } from "@/lib/api-utils";
 import { hasSameOriginRead } from "@/lib/auth/require-same-origin";
@@ -17,6 +18,7 @@ import {
   toDaybookCreated,
   toDaybookEntry,
 } from "@/lib/mappers/daybook";
+import { entryAuthorAvatarUrls } from "@/lib/profiles/author-avatars";
 import { sendDaybookNotification } from "@/lib/push/send-daybook-notification";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { daybookCreateSchema, daybookFeedQuerySchema } from "@/lib/validations/daybook";
@@ -73,7 +75,12 @@ export async function GET(request: Request) {
   });
   if (urls instanceof Response) return urls;
 
-  const mapped = pageRows.map((row) => toDaybookEntry(row, urls));
+  const avatars = await entryAuthorAvatarUrls(
+    supabase,
+    pageRows.map((row) => row.entry_id),
+    { method: request.method, route: ROUTE, userId: authorization.session.userId }
+  );
+  const mapped = pageRows.map((row) => toDaybookEntry(row, urls, avatars));
   const entries = mapped.filter((entry): entry is DaybookEntry => entry !== null);
   if (entries.length !== mapped.length) {
     return logDatabaseFailure(noStore(daybookUnavailableError("feed")), {

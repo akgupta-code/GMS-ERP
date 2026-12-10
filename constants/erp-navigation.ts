@@ -151,6 +151,7 @@ export const MASTER_CATEGORIES = [
   "transport",
   "dressing",
   "sawing",
+  "power",
   "processing",
   "stock",
   "customers",

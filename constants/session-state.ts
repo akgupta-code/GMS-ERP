@@ -8,6 +8,7 @@ export const SESSION_STATE_KEYS = {
   contractorsHistory: "contractors.history",
   contractorsMonth: "contractors.month",
   contractorsTab: "contractors.tab",
+  inviteExpiredOpen: "invites.expiredOpen",
   processingRecentRange: "processing.recentRange",
   settingsTab: "settings.tab",
   traceBlock: "trace.block",
@@ -15,4 +16,5 @@ export const SESSION_STATE_KEYS = {
   traceMode: "trace.mode",
   traceQuarry: "trace.quarry",
   traceStage: "trace.stage",
+  traceTrail: "trace.trail",
 } as const;

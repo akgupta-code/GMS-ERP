@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { logDatabaseError, logDatabaseFailure } from "@/lib/api/log-database-error";
 import { lotRpcError } from "@/lib/api/lot-errors";
+import { noStore } from "@/lib/api/no-store";
 import { readBody } from "@/lib/api/read-body";
 import { createErrorResponse, createSuccessResponse } from "@/lib/api-utils";
 import { authorizeMember } from "@/lib/auth/require-member";
@@ -14,11 +15,6 @@ interface LotTransferRouteContext {
 
 // Slab codes and a destination id only, so the add/move bodies keep the smaller cap.
 const MAX_BODY_BYTES = 1_048_576;
-
-function noStore<T extends Response>(response: T): T {
-  response.headers.set("Cache-Control", "private, no-store");
-  return response;
-}
 
 /** `lotId` is the source lot; the destination travels in the body. */
 export async function POST(request: Request, { params }: LotTransferRouteContext) {

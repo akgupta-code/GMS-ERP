@@ -41,13 +41,15 @@ const POPOVER_CLASS =
  */
 export function TracePicker({ config, fetcher, onChange, queryKey, value }: TracePickerProps) {
   const [open, setOpen] = useState(false);
+  // Each close starts a new search box, so its typed draft never outlives the list it was typed for.
+  const [session, setSession] = useState(0);
   const options = usePagedOptionSearch<TracePickerOption>({
     enabled: open,
     fetcher,
     queryKey,
     searchDelayMs: 0,
   });
-  const { rows, search, setSearch } = options;
+  const { refetch, rows, search, setSearch } = options;
   const chosenLabel = value === "" ? null : config.getOptionLabel({ code: value });
 
   const changeOpen = useCallback(
@@ -56,10 +58,14 @@ export function TracePicker({ config, fetcher, onChange, queryKey, value }: Trac
       if (!next) {
         // A fresh open starts from the first page of an empty search.
         setSearch("");
+        setSession((current) => current + 1);
       }
     },
     [setSearch]
   );
+  const retry = useCallback(() => {
+    refetch().catch(() => undefined);
+  }, [refetch]);
   const choose = useCallback(
     (event: MouseEvent<HTMLButtonElement>) => {
       const optionValue = event.currentTarget.dataset.option;
@@ -79,6 +85,9 @@ export function TracePicker({ config, fetcher, onChange, queryKey, value }: Trac
     empty = (
       <EmptyHeader>
         <EmptyTitle>Results could not be loaded. Search again.</EmptyTitle>
+        <Button onClick={retry} size="sm" type="button" variant="outline">
+          Retry
+        </Button>
       </EmptyHeader>
     );
   } else {
@@ -106,7 +115,12 @@ export function TracePicker({ config, fetcher, onChange, queryKey, value }: Trac
       </PopoverTrigger>
       <PopoverContent align="start" className={POPOVER_CLASS}>
         <PopoverTitle className="sr-only">{config.ariaLabel}</PopoverTitle>
-        <OptionSearchInput label={config.ariaLabel} onSearch={setSearch} value={search} />
+        <OptionSearchInput
+          key={session}
+          label={config.ariaLabel}
+          onSearch={setSearch}
+          value={search}
+        />
         {rows.length > 0 ? (
           <ul aria-label={config.ariaLabel} className="max-h-72 divide-y overflow-y-auto border">
             {rows.map((option) => {

@@ -1,5 +1,6 @@
 import { endOfMonth, format, isValid, parseISO, startOfMonth, subDays, subMonths } from "date-fns";
 import { BLOCK_ACTIVITY_PERIOD_OPTIONS, MONTH_PATTERN } from "@/constants/production-reports";
+import { factoryDayKey } from "@/lib/daybook/factory-time";
 import type {
   ActivityDateRange,
   BlockActivityPeriod,
@@ -9,6 +10,11 @@ import type {
 export function parseActivityDate(value: string): Date | undefined {
   const date = parseISO(value);
   return isValid(date) && format(date, "yyyy-MM-dd") === value ? date : undefined;
+}
+
+/** Today's factory day (Asia/Kolkata) as a calendar date, so presets never follow the device clock. */
+export function factoryToday(): Date {
+  return parseActivityDate(factoryDayKey()) ?? new Date();
 }
 
 export function getMonthActivityRange(month: string): ActivityDateRange | null {
@@ -21,7 +27,7 @@ export function getMonthActivityRange(month: string): ActivityDateRange | null {
 
 export function getBlockActivityPeriod(
   preset: BlockActivityPreset,
-  today = new Date()
+  today = factoryToday()
 ): BlockActivityPeriod {
   if (preset === "all-time") return { preset, range: null };
   let from = startOfMonth(today);

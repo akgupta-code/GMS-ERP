@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { logDatabaseError, logDatabaseFailure } from "@/lib/api/log-database-error";
+import { noStore } from "@/lib/api/no-store";
 import { createErrorResponse, createSuccessResponse } from "@/lib/api-utils";
 import { authorizeAdmin } from "@/lib/auth/require-admin";
 import { purchaseEditFromRow } from "@/lib/mappers/purchase";
@@ -9,11 +10,6 @@ const blockCodeSchema = z.string().regex(/^[A-Z0-9]{2,8}-\d{1,16}(?:-\d{2})?$/);
 
 interface PurchaseEditByBlockRouteContext {
   params: Promise<{ blockCode: string }>;
-}
-
-function noStore<T extends Response>(response: T): T {
-  response.headers.set("Cache-Control", "private, no-store");
-  return response;
 }
 
 /** Administrator only: the purchase a block belongs to, with every block, in one read. */

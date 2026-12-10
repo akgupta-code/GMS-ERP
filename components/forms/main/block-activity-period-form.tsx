@@ -12,6 +12,7 @@ import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field
 import { BLOCK_ACTIVITY_PERIOD_OPTIONS } from "@/constants/production-reports";
 import type { BlockActivityPeriod, BlockActivityPreset } from "@/types/production-reports";
 import {
+  factoryToday,
   getBlockActivityPeriod,
   getMonthActivityRange,
   isValidActivityPeriod,
@@ -96,7 +97,7 @@ export function BlockActivityPeriodForm({
   const reversed = Boolean(selectedFrom && selectedTo && from > to);
   const valid = isValidActivityPeriod(draft);
   const editorTitle = EDITOR_OPTIONS.find((option) => option.value === view)?.label;
-  const currentMonth = format(new Date(), "yyyy-MM");
+  const currentMonth = format(factoryToday(), "yyyy-MM");
   const appliedMonth = value.preset === "month" ? (value.range?.from ?? "").slice(0, 7) : "";
 
   // A layout effect runs inside the same commit as the view swap. Focus lands before Base UI's

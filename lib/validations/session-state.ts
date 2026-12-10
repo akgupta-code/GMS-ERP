@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { MONTH_PATTERN } from "@/constants/production-reports";
 import { SESSION_STATE_STORAGE_VERSION } from "@/constants/session-state";
-import { TRACE_RECORD_KINDS, TRACE_STAGE_KINDS } from "@/lib/trace/record-kinds";
+import { TRACE_RECORD_KINDS, TRACE_STAGE_KINDS, TRACE_TRAIL_LIMIT } from "@/lib/trace/record-kinds";
 import { traceRecordCodeSchema } from "@/lib/validations/trace-code";
 import type { ProcessingOverviewPeriod } from "@/types/processing-overview";
 import type { BlockActivityPeriod, BlockActivityPreset } from "@/types/production-reports";
@@ -62,6 +62,8 @@ export const contractorMonthSchema: z.ZodType<string | null> = z
 
 export const contractorHistoryOpenSchema: z.ZodType<boolean> = z.boolean();
 
+export const inviteExpiredOpenSchema: z.ZodType<boolean> = z.boolean();
+
 export const adminSettingsTabSchema: z.ZodType<SettingsTab> = z.enum([
   "profile",
   "people",
@@ -75,12 +77,20 @@ export const traceModeSchema: z.ZodType<TraceMode> = z.enum(["quarry", ...TRACE_
 /** A record code as the trace URL carries it; "" is a cleared selection. */
 export const traceCodeSchema: z.ZodType<string> = z.union([z.literal(""), traceRecordCodeSchema]);
 
-/** The last stage trace: its record, and the toggle view its chip's clear returns to. */
+/** One view the trace can return to: a toggle view (its code is its record, or "") or a stage record. */
+export const traceViewSchema = z.object({
+  code: traceCodeSchema,
+  kind: traceModeSchema,
+});
+
+/** The stage trace on screen: its record. */
 export const traceStageSchema = z.object({
   code: traceCodeSchema,
   kind: z.enum(TRACE_STAGE_KINDS),
-  returnMode: z.enum(["quarry", "block", "lot"]),
 });
+
+/** The views the stage trace chain came from, oldest first; the stage's clear returns to the last. */
+export const traceTrailSchema = z.array(traceViewSchema).max(TRACE_TRAIL_LIMIT);
 
 export const traceQuarrySchema: z.ZodType<TraceQuarrySelection> = z.object({
   period: blockActivityPeriodSchema,

@@ -60,6 +60,8 @@ interface SlabRow {
 
 export interface SawingReadRow {
   applied_area_rate: string | null;
+  /** Present when the read supplies the job's frozen power rate; the list read does not yet. */
+  applied_power_rate?: string | null;
   colour_name: string;
   created_at: string;
   cut_axis: string;
@@ -180,6 +182,9 @@ export function groupSawingJobs(rows: SawingReadRow[]): SawingPage {
     hasMore = hasMore || row.has_more;
     return {
       appliedAreaRate: row.applied_area_rate,
+      ...(row.applied_power_rate === undefined || row.applied_power_rate === null
+        ? {}
+        : { appliedPowerRate: row.applied_power_rate }),
       colourName: row.colour_name,
       createdAt: row.created_at,
       cutAxis: row.cut_axis === "height" ? "height" : "width",

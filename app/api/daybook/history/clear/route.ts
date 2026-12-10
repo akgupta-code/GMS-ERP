@@ -1,7 +1,7 @@
 import { daybookRpcError, daybookUnavailableError } from "@/lib/api/daybook-errors";
-import { noStore } from "@/lib/api/daybook-request";
 import { logDatabaseFailure } from "@/lib/api/log-database-error";
 import { authorizeMasterWrite } from "@/lib/api/master-request";
+import { noStore } from "@/lib/api/no-store";
 import { createSuccessResponse } from "@/lib/api-utils";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import type { DaybookHistoryCleared } from "@/types/daybook";

@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { logDatabaseError, logDatabaseFailure } from "@/lib/api/log-database-error";
 import { lotRpcError } from "@/lib/api/lot-errors";
+import { noStore } from "@/lib/api/no-store";
 import { readBody } from "@/lib/api/read-body";
 import { createErrorResponse, createSuccessResponse } from "@/lib/api-utils";
 import { authorizeMember } from "@/lib/auth/require-member";
@@ -11,11 +12,6 @@ import { lotCreateSchema } from "@/lib/validations/lot-input";
 
 // A lot write carries up to five 400,000-character data URLs, so the cap is 4 MiB.
 const MAX_BODY_BYTES = 4_194_304;
-
-function noStore<T extends Response>(response: T): T {
-  response.headers.set("Cache-Control", "private, no-store");
-  return response;
-}
 
 function hasExpectedUser(request: Request, userId: string): boolean {
   return request.headers.get("X-Expected-User-Id") === userId;

@@ -2,6 +2,7 @@ import { z } from "zod";
 import { logDatabaseError, logDatabaseFailure } from "@/lib/api/log-database-error";
 import { type MasterErrorSpec, masterRpcError } from "@/lib/api/master-errors";
 import { authorizeMasterWrite } from "@/lib/api/master-request";
+import { noStore } from "@/lib/api/no-store";
 import { readBody } from "@/lib/api/read-body";
 import { receiptRpcError } from "@/lib/api/receipt-errors";
 import { createErrorResponse, createSuccessResponse } from "@/lib/api-utils";
@@ -26,11 +27,6 @@ const deleteErrorSpec: MasterErrorSpec = {
   noun: "receipt",
   unavailableMessage: "Receipt could not be deleted.",
 };
-
-function noStore<T extends Response>(response: T): T {
-  response.headers.set("Cache-Control", "private, no-store");
-  return response;
-}
 
 export async function PATCH(request: Request, { params }: ReceiptRouteContext) {
   if (!hasSameOrigin(request) || request.headers.get("origin") !== new URL(request.url).origin) {

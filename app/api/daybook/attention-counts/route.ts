@@ -1,7 +1,7 @@
 import { daybookRpcError, daybookUnavailableError } from "@/lib/api/daybook-errors";
-import { noStore } from "@/lib/api/daybook-request";
 import { logDatabaseFailure } from "@/lib/api/log-database-error";
 import { authorizeMasterRead, confirmMasterRead } from "@/lib/api/master-request";
+import { noStore } from "@/lib/api/no-store";
 import { createErrorResponse, createSuccessResponse } from "@/lib/api-utils";
 import { hasSameOriginRead } from "@/lib/auth/require-same-origin";
 import { type DaybookAttentionRow, toDaybookAttentionCounts } from "@/lib/mappers/daybook";

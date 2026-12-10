@@ -139,7 +139,7 @@ export const TRACE_MODES: Record<TraceMode, TraceModeConfig> = {
     icon: MountainIcon,
     kind: "scope",
     label: "Quarry",
-    loadingMetrics: metrics(["Blocks", "Received", "Slabs", "Sold"]),
+    loadingMetrics: metrics(["Purchased blocks", "Received", "Slab volume", "Sold"]),
   },
   receipt: stageMode(STAGE_MODE_SPECS.receipt),
   sale: stageMode(STAGE_MODE_SPECS.sale),
@@ -152,7 +152,9 @@ interface SearchReader {
   get: (key: string) => string | null;
 }
 
-/** The URL's mode and record code; `?mode=` opens a toggle view without a record. */
+const LEADING_HASH = /^#/;
+
+/** The URL's mode and record code; `?mode=` opens a toggle view without a record. A leading `#` (the display form) is dropped. */
 export function traceModeFromParams(search: SearchReader): { code: string; mode: TraceMode } {
   const explicit = search.get("mode");
   const mode: TraceMode =
@@ -162,10 +164,8 @@ export function traceModeFromParams(search: SearchReader): { code: string; mode:
     ) ??
     DEFAULT_TRACE_MODE;
   const config = TRACE_MODES[mode];
-  return {
-    code: config.kind === "record" ? (search.get(config.param) ?? "").trim() : "",
-    mode,
-  };
+  const code = config.kind === "record" ? (search.get(config.param) ?? "").trim() : "";
+  return { code: code.replace(LEADING_HASH, ""), mode };
 }
 
 /** The toggle's views and the quarry scope; a stage record is not a mode the toggle selects. */

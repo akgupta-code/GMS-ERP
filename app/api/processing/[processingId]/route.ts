@@ -2,6 +2,7 @@ import { z } from "zod";
 import { logDatabaseError, logDatabaseFailure } from "@/lib/api/log-database-error";
 import { type MasterErrorSpec, masterRpcError } from "@/lib/api/master-errors";
 import { authorizeMasterWrite } from "@/lib/api/master-request";
+import { noStore } from "@/lib/api/no-store";
 import { processingRpcError } from "@/lib/api/processing-errors";
 import { createErrorResponse, createSuccessResponse } from "@/lib/api-utils";
 import { authorizeMember } from "@/lib/auth/require-member";
@@ -16,11 +17,6 @@ interface ProcessingRouteContext {
 }
 
 const MAX_BODY_BYTES = 1_048_576;
-
-function noStore<T extends Response>(response: T): T {
-  response.headers.set("Cache-Control", "private, no-store");
-  return response;
-}
 
 async function readBody(request: Request): Promise<{ body: unknown; tooLarge: boolean }> {
   if (!request.body) return { body: null, tooLarge: false };

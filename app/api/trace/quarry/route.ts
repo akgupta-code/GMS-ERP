@@ -51,6 +51,16 @@ export function GET(request: Request) {
     route: "/api/trace/quarry",
     schema: traceQuarryFlowSchema,
     success: (data) => ({
+      blocks: data.blocks?.map((block) => ({
+        code: block.code,
+        dressedM3: block.dressed_m3,
+        quarry: block.quarry,
+        receivedM3: block.received_m3,
+        slabsM3: block.slabs_m3,
+        soldSqft: block.sold_sqft,
+        status: block.status,
+        yieldPct: block.yield_pct,
+      })),
       flow: {
         links: data.flow.links,
         nodes: data.flow.nodes.map((node) => ({

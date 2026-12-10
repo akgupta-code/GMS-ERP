@@ -127,6 +127,9 @@ function photosFor(
   return photos;
 }
 
+/** The signed profile-picture links for one response, keyed by entry id. Missing ids show initials. */
+export type DaybookAuthorAvatars = ReadonlyMap<string, string>;
+
 /** The paths a list read's rows name, so one signing call covers the whole response. */
 export function daybookListPaths(rows: readonly DaybookListRow[]): string[] {
   return rows.flatMap((row) => row.photo_paths ?? []);
@@ -141,11 +144,16 @@ export function daybookDetailPaths(detail: DaybookDetailJson): string[] {
   ];
 }
 
-function baseEntry(row: DaybookListRow, urls: DaybookSignedUrls): DaybookEntry | null {
+function baseEntry(
+  row: DaybookListRow,
+  urls: DaybookSignedUrls,
+  avatars: DaybookAuthorAvatars
+): DaybookEntry | null {
   const photos = photosFor(row.photo_paths, urls);
   if (photos === null) return null;
   return {
     accountingNote: row.accounting_note,
+    authorAvatarUrl: avatars.get(row.entry_id) ?? null,
     authorName: row.author_name,
     changedSinceView: row.changed_since_view,
     code: row.entry_code,
@@ -167,16 +175,21 @@ function baseEntry(row: DaybookListRow, urls: DaybookSignedUrls): DaybookEntry |
 }
 
 /** A pending feed row. `null` when a row is unusable or a photo has no link. */
-export function toDaybookEntry(row: DaybookListRow, urls: DaybookSignedUrls): DaybookEntry | null {
-  return baseEntry(row, urls);
+export function toDaybookEntry(
+  row: DaybookListRow,
+  urls: DaybookSignedUrls,
+  avatars: DaybookAuthorAvatars
+): DaybookEntry | null {
+  return baseEntry(row, urls, avatars);
 }
 
 /** A done row as History shows it. */
 export function toDaybookHistoryRow(
   row: DaybookListRow,
-  urls: DaybookSignedUrls
+  urls: DaybookSignedUrls,
+  avatars: DaybookAuthorAvatars
 ): DaybookHistoryRow | null {
-  const entry = baseEntry(row, urls);
+  const entry = baseEntry(row, urls, avatars);
   if (entry === null || typeof row.done_at !== "string") return null;
   return { ...entry, doneAt: row.done_at };
 }
@@ -237,7 +250,8 @@ function toRevision(json: DaybookRevisionJson, urls: DaybookSignedUrls): Daybook
 /** The entry detail. `null` when a photo has no link or a revision is unusable. */
 export function toDaybookEntryDetail(
   json: DaybookDetailJson,
-  urls: DaybookSignedUrls
+  urls: DaybookSignedUrls,
+  avatars: DaybookAuthorAvatars
 ): DaybookEntryDetail | null {
   const photos = photosFor(json.photo_paths, urls);
   if (photos === null) return null;
@@ -257,6 +271,7 @@ export function toDaybookEntryDetail(
 
   return {
     accountingNote: json.accounting_note ?? null,
+    authorAvatarUrl: avatars.get(json.id) ?? null,
     authorName: json.author_name,
     changedSinceView: json.changed_since_view ?? null,
     code: json.code,

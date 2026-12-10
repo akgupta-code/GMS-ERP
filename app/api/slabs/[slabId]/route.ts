@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { logDatabaseError, logDatabaseFailure } from "@/lib/api/log-database-error";
+import { noStore } from "@/lib/api/no-store";
 import { readBody } from "@/lib/api/read-body";
 import { sawingRpcError } from "@/lib/api/sawing-errors";
 import { createErrorResponse, createSuccessResponse } from "@/lib/api-utils";
@@ -13,11 +14,6 @@ const MAX_BODY_BYTES = 1_048_576;
 
 interface SlabRouteContext {
   params: Promise<{ slabId: string }>;
-}
-
-function noStore<T extends Response>(response: T): T {
-  response.headers.set("Cache-Control", "private, no-store");
-  return response;
 }
 
 export async function PATCH(request: Request, { params }: SlabRouteContext) {

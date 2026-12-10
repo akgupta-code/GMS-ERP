@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { logDatabaseFailure } from "@/lib/api/log-database-error";
+import { noStore } from "@/lib/api/no-store";
 import { readBody } from "@/lib/api/read-body";
 import {
   saleBookingNotFoundError,
@@ -18,11 +19,6 @@ interface SaleBookingDispatchRouteContext {
 }
 
 const MAX_BODY_BYTES = 1_048_576;
-
-function noStore<T extends Response>(response: T): T {
-  response.headers.set("Cache-Control", "private, no-store");
-  return response;
-}
 
 function hasExpectedUser(request: Request, userId: string): boolean {
   return request.headers.get("X-Expected-User-Id") === userId;

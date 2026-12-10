@@ -16,6 +16,8 @@ export interface DaybookPhoto {
  */
 export interface DaybookEntry {
   accountingNote: string | null;
+  /** A signed link for the author's profile picture; `null` when there is none, so the row shows initials. */
+  authorAvatarUrl: string | null;
   authorName: string;
   changedSinceView: boolean | null;
   code: string;
@@ -118,6 +120,7 @@ export interface DaybookEntryLookup {
 
 export interface DaybookEntryDetail {
   accountingNote: string | null;
+  authorAvatarUrl: string | null;
   authorName: string;
   changedSinceView: boolean | null;
   code: string;

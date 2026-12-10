@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { logDatabaseFailure } from "@/lib/api/log-database-error";
+import { noStore } from "@/lib/api/no-store";
 import {
   saleBookingNotFoundError,
   saleBookingRpcError,
@@ -22,11 +23,6 @@ const BOOKING_CODE = z
   .string()
   .regex(/^#?BKG-(0*[1-9]\d*)$/)
   .transform((value) => Number(value.replace(BOOKING_PREFIX, "")));
-
-function noStore<T extends Response>(response: T): T {
-  response.headers.set("Cache-Control", "private, no-store");
-  return response;
-}
 
 function isSameOriginRead(request: Request): boolean {
   if (request.headers.get("origin") !== null) return hasSameOrigin(request);

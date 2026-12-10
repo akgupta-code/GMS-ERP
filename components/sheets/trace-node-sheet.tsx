@@ -20,7 +20,8 @@ import { SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { TRACE_KIND_APPEARANCE, TRACE_SCRAP_LINK } from "@/constants/trace";
 import { asRecordStatus, formatTraceMetric, formatTraceNodeTitle } from "@/lib/trace/format";
 import { traceRecordHref } from "@/lib/trace/modes";
-import type { TraceEdge, TraceNode, TraceNodeRecord } from "@/types/trace";
+import type { TraceNode, TraceNodeRecord } from "@/types/trace";
+import { formatDisplayDate } from "@/utils/format-date";
 
 interface TraceCrossLink {
   href: string;
@@ -33,31 +34,24 @@ function receiptBlockCount(node: TraceNode): number {
   return blocks ? Number(blocks.value) : 0;
 }
 
-/** How many blocks or pieces feed a sawing node, counted from the trace's own edges. */
-function sawingInputCount(node: TraceNode, edges: TraceEdge[]): number {
-  return edges.filter(
-    (edge) =>
-      edge.target === node.id &&
-      (edge.source.startsWith("piece:") || edge.source.startsWith("block:"))
-  ).length;
-}
-
 /**
- * The record a module sheet's "Trace from here" starts from, or null where a trace from the node
- * would not change the graph. An available node starts from its lot, not from its one slab.
+ * The record a node's "Trace from here" starts from, or null where a trace from the node would not
+ * change the graph. An available node starts from its lot, not from its one slab. A processing node
+ * starts from its entry only when all its slabs belong to that one entry.
  */
-function traceFromRecord(node: TraceNode, edges: TraceEdge[]): TraceNodeRecord | null {
+function traceFromRecord(node: TraceNode): TraceNodeRecord | null {
   switch (node.kind) {
     case "available":
       return node.query === null ? null : { code: node.query, kind: "lot" };
+    case "block":
     case "lot":
     case "booking":
     case "sale":
       return node.record;
+    case "processing":
+      return node.detailRecord ?? null;
     case "receipt":
       return receiptBlockCount(node) > 1 ? node.record : null;
-    case "sawing":
-      return sawingInputCount(node, edges) > 1 ? node.record : null;
     default:
       return null;
   }
@@ -96,7 +90,11 @@ interface TraceNodeSummarySheetProps {
 function TraceNodeSummarySheet({ crossLink, node }: TraceNodeSummarySheetProps) {
   const status = asRecordStatus(node.status);
   const appearance = TRACE_KIND_APPEARANCE[node.kind];
-  const rows: DetailRow[] = node.metrics.map((metric) => [metric.label, formatTraceMetric(metric)]);
+  const dateRows: DetailRow[] = node.date ? [["Date", formatDisplayDate(node.date)]] : [];
+  const rows: DetailRow[] = [
+    ...dateRows,
+    ...node.metrics.map((metric): DetailRow => [metric.label, formatTraceMetric(metric)]),
+  ];
   return (
     <BackDismissibleSheetContent className="erp-mobile-overlay erp-details-sheet">
       <SheetHeader>
@@ -147,20 +145,19 @@ function TraceNodeSummarySheet({ crossLink, node }: TraceNodeSummarySheetProps) 
 }
 
 interface TraceNodeSheetProps {
-  edges: TraceEdge[];
   focusId: string | null;
   node: TraceNode | null;
   onOpenChange: (open: boolean) => void;
   open: boolean;
 }
 
-export function TraceNodeSheet({ edges, focusId, node, onOpenChange, open }: TraceNodeSheetProps) {
+export function TraceNodeSheet({ focusId, node, onOpenChange, open }: TraceNodeSheetProps) {
   const { role } = useRole();
   let content: ReactNode = null;
   if (node) {
     if (hasTraceRecordDetails(node)) {
       const crossLink =
-        role === "admin" ? traceCrossLink(node, focusId, traceFromRecord(node, edges)) : null;
+        role === "admin" ? traceCrossLink(node, focusId, traceFromRecord(node)) : null;
       content = (
         <TraceRecordDetails
           extraActions={crossLink ? <TraceCrossLinkButton link={crossLink} /> : null}

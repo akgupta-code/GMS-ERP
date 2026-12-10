@@ -6,7 +6,7 @@ import { useSessionUserId } from "@/components/providers/session-user-provider";
 import { TraceNodeSheet } from "@/components/sheets/trace-node-sheet";
 import { WorkspaceContent } from "@/components/shell/workspace-content";
 import { TraceContent } from "@/components/workspaces/trace/trace-content";
-import { TraceHeader } from "@/components/workspaces/trace/trace-header";
+import { TraceHeader, type TraceRefresh } from "@/components/workspaces/trace/trace-header";
 import { TraceMetricsStrip } from "@/components/workspaces/trace/trace-metrics-strip";
 import { TraceQuarryContent } from "@/components/workspaces/trace/trace-quarry-content";
 import { TraceQuarryControls } from "@/components/workspaces/trace/trace-quarry-controls";
@@ -19,7 +19,13 @@ import {
   recordModeConfig,
   traceModeFromParams,
 } from "@/lib/trace/modes";
-import { quarryPeriodFromParams, quarryPeriodHref } from "@/lib/trace/quarry-period";
+import {
+  DEFAULT_QUARRY_PERIOD,
+  hasPartialQuarryRange,
+  quarryIdFromParams,
+  quarryPeriodFromParams,
+  quarryPeriodHref,
+} from "@/lib/trace/quarry-period";
 import { cn } from "@/lib/utils";
 import { useQuarryFlow } from "@/queries/trace/use-quarry-flow";
 import { useTrace } from "@/queries/trace/use-trace";
@@ -36,18 +42,57 @@ function allQuarriesHref(
   return flow.data.quarry === null ? quarryPeriodHref("", period) : null;
 }
 
+/**
+ * The address a quarry URL corrects to: a range with only one date falls back to the default
+ * period, and a quarry id that is not one reads as all quarries.
+ */
+function quarryRepairHref(
+  search: URLSearchParams,
+  period: BlockActivityPeriod,
+  quarryId: string,
+  flow: { data: TraceQuarryFlow | undefined; isPlaceholderData: boolean }
+): string | null {
+  if (hasPartialQuarryRange(search)) return quarryPeriodHref(quarryId, DEFAULT_QUARRY_PERIOD);
+  if ((search.get("quarry") ?? "").trim() !== quarryId) return quarryPeriodHref(quarryId, period);
+  return allQuarriesHref(quarryId, period, flow);
+}
+
+interface TraceRestoringProps {
+  onRetry: () => void;
+  /** A remembered quarry view shows its skeleton; a remembered record view shows nothing until its URL is set. */
+  quarry: boolean;
+}
+
+function TraceRestoring({ onRetry, quarry }: TraceRestoringProps) {
+  return (
+    <WorkspaceContent>
+      <section className="erp-trace-workspace flex min-w-0 flex-col gap-6">
+        {quarry ? (
+          <TraceQuarryContent
+            error={null}
+            flow={undefined}
+            isPending
+            isPlaceholderData={false}
+            onRetry={onRetry}
+          />
+        ) : null}
+      </section>
+    </WorkspaceContent>
+  );
+}
+
 export function TraceWorkspace() {
   const userId = useSessionUserId();
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { clearStage, hrefFor, restoring, stageReturnMode } = useTraceMemory(
+  const { clearStage, hrefFor, restoring, restoringQuarry } = useTraceMemory(
     searchParams.toString()
   );
   const { code, mode } = traceModeFromParams(searchParams);
   const record = isRecordTraceMode(mode);
   const hasCode = record && code !== "" && !restoring;
   const recordKind: TraceRecordMode = isRecordTraceMode(mode) ? mode : "block";
-  const quarryId = searchParams.get("quarry")?.trim() ?? "";
+  const quarryId = quarryIdFromParams(searchParams);
   const quarryPeriod = quarryPeriodFromParams(searchParams);
   const trace = useTrace(recordKind, userId, hasCode ? code : undefined);
   const quarryFlow = useQuarryFlow(
@@ -71,28 +116,29 @@ export function TraceWorkspace() {
     },
     [hrefFor, router]
   );
-  const selectCode = useCallback(
+  // A picked record is a choice the user made, so it is a history entry.
+  const pickCode = useCallback(
     (next: string) => {
       setSelectedId(null);
-      router.replace(recordHref?.(next) ?? TRACE_PATH, { scroll: false });
+      router.push(recordHref?.(next) ?? TRACE_PATH, { scroll: false });
     },
     [recordHref, router]
   );
-  const selectNode = useCallback((node: TraceNode) => setSelectedId(node.id), []);
   const clearCode = useCallback(() => {
-    selectCode("");
-  }, [selectCode]);
+    setSelectedId(null);
+    router.replace(recordHref?.("") ?? TRACE_PATH, { scroll: false });
+  }, [recordHref, router]);
+  const selectNode = useCallback((node: TraceNode) => setSelectedId(node.id), []);
   const clearStageRecord = useCallback(() => {
-    const target = hrefFor(stageReturnMode);
-    clearStage();
+    const target = clearStage();
     setSelectedId(null);
     router.replace(target, { scroll: false });
-  }, [clearStage, hrefFor, router, stageReturnMode]);
+  }, [clearStage, router]);
   const closeSheet = useCallback((open: boolean) => {
     if (!open) setSelectedId(null);
   }, []);
-  const retry = useCallback(async () => {
-    await refetch();
+  const refetchTrace = useCallback(() => {
+    refetch().catch(() => undefined);
   }, [refetch]);
   const updateQuarry = useCallback(
     (nextQuarry: string, nextPeriod: BlockActivityPeriod) => {
@@ -111,30 +157,34 @@ export function TraceWorkspace() {
     (period: BlockActivityPeriod) => updateQuarry(quarryId, period),
     [quarryId, updateQuarry]
   );
-  const retryQuarry = useCallback(async () => {
-    await quarryFlow.refetch();
+  const refetchQuarry = useCallback(() => {
+    quarryFlow.refetch().catch(() => undefined);
   }, [quarryFlow.refetch]);
 
-  const allQuarriesTarget = allQuarriesHref(quarryId, quarryPeriod.period, quarryFlow);
+  const repairHref = record
+    ? null
+    : quarryRepairHref(searchParams, quarryPeriod.period, quarryId, quarryFlow);
 
   useEffect(() => {
-    if (allQuarriesTarget !== null) router.replace(allQuarriesTarget, { scroll: false });
-  }, [allQuarriesTarget, router]);
+    if (repairHref !== null) router.replace(repairHref, { scroll: false });
+  }, [repairHref, router]);
+
+  const refresh: TraceRefresh = record
+    ? {
+        disabled: !hasCode,
+        label: "trace",
+        onRefresh: refetchTrace,
+        pending: trace.isFetching,
+      }
+    : {
+        disabled: false,
+        label: "quarry flow",
+        onRefresh: refetchQuarry,
+        pending: quarryFlow.isFetching,
+      };
 
   if (restoring) {
-    return (
-      <WorkspaceContent>
-        <section className="erp-trace-workspace flex min-w-0 flex-col gap-6">
-          <TraceQuarryContent
-            error={null}
-            flow={undefined}
-            isPending
-            isPlaceholderData={false}
-            onRetry={retryQuarry}
-          />
-        </section>
-      </WorkspaceContent>
-    );
+    return <TraceRestoring onRetry={refetchQuarry} quarry={restoringQuarry} />;
   }
 
   const selectedNode = hasCode
@@ -150,13 +200,13 @@ export function TraceWorkspace() {
             record && "erp-trace-workspace-record min-h-0 flex-1"
           )}
         >
-          <TraceHeader mode={mode} onModeChange={selectMode}>
+          <TraceHeader mode={mode} onModeChange={selectMode} refresh={refresh}>
             {record ? (
               <TraceRecordModeControls
                 code={code}
                 hasCode={hasCode}
                 mode={mode}
-                onChange={selectCode}
+                onChange={pickCode}
                 onClear={clearCode}
                 onClearStage={clearStageRecord}
                 userId={userId}
@@ -190,8 +240,9 @@ export function TraceWorkspace() {
                   isPending={isPending}
                   isPlaceholderData={isPlaceholderData}
                   mode={mode}
-                  onRetry={retry}
+                  onRetry={refetchTrace}
                   onSelectNode={selectNode}
+                  selectedId={selectedId}
                 />
               </div>
             </div>
@@ -201,13 +252,12 @@ export function TraceWorkspace() {
               flow={quarryFlow.data}
               isPending={quarryFlow.isPending}
               isPlaceholderData={quarryFlow.isPlaceholderData}
-              onRetry={retryQuarry}
+              onRetry={refetchQuarry}
             />
           )}
         </section>
       </WorkspaceContent>
       <TraceNodeSheet
-        edges={data?.edges ?? []}
         focusId={data?.focus ?? null}
         node={record ? selectedNode : null}
         onOpenChange={closeSheet}

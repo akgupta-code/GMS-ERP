@@ -1,15 +1,21 @@
 "use client";
 
 import { formatDistanceToNow } from "date-fns";
-import { CheckIcon, CopyIcon, Trash2Icon } from "lucide-react";
+import { CheckIcon, ChevronDownIcon, CopyIcon, Trash2Icon } from "lucide-react";
 import type { ReactNode } from "react";
 import { useCallback, useEffect, useState } from "react";
 import { DeleteInviteDialog } from "@/components/modals/delete-invite-dialog";
+import { SuspendMemberDialog } from "@/components/modals/suspend-member-dialog";
+import { UserAvatar } from "@/components/shared/user-avatar";
 import { getRoleLabel, RoleChip } from "@/components/tables/shared/role-chip";
 import { TableBodyError } from "@/components/tables/shared/table-body-error";
 import { TableBodySkeleton } from "@/components/tables/shared/table-body-skeleton";
 import { Button } from "@/components/ui/button";
+import { SESSION_STATE_KEYS } from "@/constants/session-state";
+import { useSessionState } from "@/hooks/use-session-state";
+import { effectiveDisplayName } from "@/lib/profiles/display-name";
 import { cn } from "@/lib/utils";
+import { inviteExpiredOpenSchema } from "@/lib/validations/session-state";
 import { useAccessSettings } from "@/queries/auth/use-access-settings";
 import type { AccessSettings, TeamInvite, TeamMember } from "@/types/auth";
 
@@ -26,6 +32,7 @@ interface TeamMemberRowProps {
   disabled: boolean;
   isCurrentUser: boolean;
   member: TeamMember;
+  onSuspend: (member: TeamMember) => void;
   onUpdate: (input: { status: "active" | "suspended"; userId: string }) => void;
 }
 
@@ -81,12 +88,50 @@ function describeExpiry(expiresAt: string | null): { absolute: string | null; re
   return { absolute, relative: formatDistanceToNow(expires, { addSuffix: true }) };
 }
 
-function creatorLabel(invite: TeamInvite): string {
-  if (invite.created_by_me) return "You";
-  return invite.created_by_email ?? "Unavailable";
+/** Splits invites into live and expired, each newest first. Expiry uses the browser's clock, as the state labels do. */
+function groupInvites(invites: TeamInvite[]): { active: TeamInvite[]; expired: TeamInvite[] } {
+  const newestFirst = [...invites].sort(
+    (a, b) => Date.parse(b.created_at) - Date.parse(a.created_at)
+  );
+  return {
+    active: newestFirst.filter((invite) => inviteState(invite) !== "Expired"),
+    expired: newestFirst.filter((invite) => inviteState(invite) === "Expired"),
+  };
+}
+
+function inviteLink(invite: TeamInvite, origin: string): string | null {
+  return origin && invite.token ? `${origin}/invite/${invite.token}` : null;
+}
+
+/** The creator's picture and name. The creator's own invites read "You" beside their own picture. */
+function CreatorIdentity({ invite }: { invite: TeamInvite }) {
+  const saved = effectiveDisplayName(invite.created_by_display_name, invite.created_by_email);
+  const label = invite.created_by_me ? "You" : saved || "Unavailable";
+  return (
+    <span className="flex min-w-0 items-center gap-2">
+      <UserAvatar name={saved} photoUrl={invite.created_by_avatar_url} size="sm" />
+      <span className="truncate" title={label}>
+        {label}
+      </span>
+    </span>
+  );
+}
+
+/** The row's suspend or reactivate action. Suspending asks first; reactivating happens at once. */
+function useMemberAction({
+  member,
+  onSuspend,
+  onUpdate,
+}: Pick<TeamMemberRowProps, "member" | "onSuspend" | "onUpdate">) {
+  return useCallback(() => {
+    if (member.status === "active") onSuspend(member);
+    else onUpdate({ status: "active", userId: member.userId });
+  }, [member, onSuspend, onUpdate]);
 }
 
 function ExpiryLine({ relative, state }: { relative: string; state: InviteState }) {
+  // An expired link has no status dot, so it does not compete with live ones.
+  if (state === "Expired") return <span>{relative}</span>;
   return (
     <span className="inline-flex items-center gap-1.5">
       <span
@@ -154,27 +199,46 @@ function useBrowserOrigin(): string {
 function SuspendedLabel() {
   return (
     <span className="inline-flex items-center gap-1.5 text-muted-foreground text-xs">
-      <span aria-hidden="true" className="size-1.5 rounded-full bg-amber-500 dark:bg-amber-400" />
+      <span aria-hidden="true" className="size-1.5 rounded-full bg-amber-700 dark:bg-amber-400" />
       Suspended
     </span>
   );
 }
 
-function TeamMemberRow({ disabled, isCurrentUser, member, onUpdate }: TeamMemberRowProps) {
-  const update = useCallback(() => {
-    onUpdate({
-      status: member.status === "active" ? "suspended" : "active",
-      userId: member.userId,
-    });
-  }, [member.status, member.userId, onUpdate]);
+/** A member's picture and name, with the email beneath the name. The name falls back to the email's local part. */
+function MemberIdentity({ member }: { member: TeamMember }) {
+  const name = effectiveDisplayName(member.displayName, member.email);
+  return (
+    <span className="flex min-w-0 items-center gap-3">
+      <UserAvatar name={name} photoUrl={member.avatarUrl} />
+      <span className="flex min-w-0 flex-col">
+        <span className="truncate font-medium" title={name}>
+          {name}
+        </span>
+        <span className="truncate text-muted-foreground text-xs" title={member.email}>
+          {member.email}
+        </span>
+      </span>
+    </span>
+  );
+}
+
+function TeamMemberRow({
+  disabled,
+  isCurrentUser,
+  member,
+  onSuspend,
+  onUpdate,
+}: TeamMemberRowProps) {
+  const update = useMemberAction({ member, onSuspend, onUpdate });
   const suspended = member.status === "suspended";
 
   return (
     <tr className={cn("border-b last:border-0", suspended && "bg-muted/20 text-muted-foreground")}>
       <td className="px-4 py-3">
-        <span className="block max-w-64 truncate" title={member.email}>
-          {member.email}
-        </span>
+        <div className="max-w-64">
+          <MemberIdentity member={member} />
+        </div>
       </td>
       <td className="px-4 py-3">
         <RoleChip role={member.role} />
@@ -187,7 +251,7 @@ function TeamMemberRow({ disabled, isCurrentUser, member, onUpdate }: TeamMember
           <div className="flex items-center justify-end gap-2">
             {suspended && <SuspendedLabel />}
             <Button
-              className="text-foreground"
+              className={suspended ? "text-foreground" : "text-destructive"}
               disabled={disabled}
               onClick={update}
               size="sm"
@@ -202,13 +266,14 @@ function TeamMemberRow({ disabled, isCurrentUser, member, onUpdate }: TeamMember
   );
 }
 
-function TeamMemberCard({ disabled, isCurrentUser, member, onUpdate }: TeamMemberRowProps) {
-  const update = useCallback(() => {
-    onUpdate({
-      status: member.status === "active" ? "suspended" : "active",
-      userId: member.userId,
-    });
-  }, [member.status, member.userId, onUpdate]);
+function TeamMemberCard({
+  disabled,
+  isCurrentUser,
+  member,
+  onSuspend,
+  onUpdate,
+}: TeamMemberRowProps) {
+  const update = useMemberAction({ member, onSuspend, onUpdate });
   const suspended = member.status === "suspended";
 
   return (
@@ -218,9 +283,7 @@ function TeamMemberCard({ disabled, isCurrentUser, member, onUpdate }: TeamMembe
         suspended && "bg-muted/20 text-muted-foreground"
       )}
     >
-      <span className="min-w-0 truncate font-medium" title={member.email}>
-        {member.email}
-      </span>
+      <MemberIdentity member={member} />
       <div className="flex items-center gap-2">
         <RoleChip role={member.role} />
       </div>
@@ -235,7 +298,7 @@ function TeamMemberCard({ disabled, isCurrentUser, member, onUpdate }: TeamMembe
           <div className="flex items-center gap-2">
             {suspended && <SuspendedLabel />}
             <Button
-              className="text-foreground"
+              className={suspended ? "text-foreground" : "text-destructive"}
               disabled={disabled}
               onClick={update}
               size="sm"
@@ -254,14 +317,15 @@ function TeamInviteRow({ deleteDisabled, invite, link, onDelete }: TeamInviteRow
   const state = inviteState(invite);
   const unavailable = state !== "Active";
   const expiry = describeExpiry(invite.expires_at);
-  const creator = creatorLabel(invite);
 
   return (
     <tr
       className={cn("border-b last:border-0", unavailable && "bg-muted/20 text-muted-foreground")}
     >
       <td className="px-4 py-3">
-        <RoleChip role={invite.role} />
+        <span className={cn(state === "Expired" && "opacity-60")}>
+          <RoleChip role={invite.role} />
+        </span>
       </td>
       <td className="px-4 py-3">
         <div className="flex flex-col gap-0.5">
@@ -276,10 +340,10 @@ function TeamInviteRow({ deleteDisabled, invite, link, onDelete }: TeamInviteRow
       <td className="whitespace-nowrap px-4 py-3 text-muted-foreground text-xs">
         {formatDate(invite.created_at)}
       </td>
-      <td className="px-4 py-3 text-muted-foreground text-xs">
-        <span className="block max-w-48 truncate" title={creator}>
-          {creator}
-        </span>
+      <td className="px-4 py-3">
+        <div className="min-w-0">
+          <CreatorIdentity invite={invite} />
+        </div>
       </td>
       <td className="px-4 py-3">
         <div className="flex items-center justify-end gap-1">
@@ -319,7 +383,6 @@ function TeamInviteCard({ deleteDisabled, invite, link, onDelete }: TeamInviteRo
   const state = inviteState(invite);
   const unavailable = state !== "Active";
   const expiry = describeExpiry(invite.expires_at);
-  const creator = creatorLabel(invite);
 
   return (
     <li
@@ -329,7 +392,9 @@ function TeamInviteCard({ deleteDisabled, invite, link, onDelete }: TeamInviteRo
       )}
     >
       <div className="flex items-center justify-between gap-3">
-        <RoleChip role={invite.role} />
+        <span className={cn(state === "Expired" && "opacity-60")}>
+          <RoleChip role={invite.role} />
+        </span>
         <div className="flex items-center gap-1">
           {!unavailable && link ? <CopyInviteLinkButton link={link} /> : null}
           <DeleteInviteButton disabled={deleteDisabled} invite={invite} onDelete={onDelete} />
@@ -349,13 +414,220 @@ function TeamInviteCard({ deleteDisabled, invite, link, onDelete }: TeamInviteRo
         </div>
         <div className="col-span-2 flex min-w-0 flex-col gap-0.5">
           <dt className="text-muted-foreground">Created by</dt>
-          <dd className="truncate text-muted-foreground" title={creator}>
-            {creator}
+          <dd className="min-w-0 text-muted-foreground">
+            <CreatorIdentity invite={invite} />
           </dd>
         </div>
       </dl>
     </li>
   );
+}
+
+const GROUP_HEADING_CLASS = "px-4 py-2 text-left font-medium text-muted-foreground text-xs";
+
+interface InviteGroupsProps {
+  active: TeamInvite[];
+  deleteDisabled: boolean;
+  expired: TeamInvite[];
+  expiredOpen: boolean;
+  onDelete: (invite: TeamInvite) => void;
+  onToggleExpired: () => void;
+  origin: string;
+}
+
+/** A group's heading. Expired is a toggle; Active is a plain label. */
+function InviteGroupLabel({
+  count,
+  expanded,
+  onToggle,
+  title,
+}: {
+  count: number;
+  expanded?: boolean;
+  onToggle?: () => void;
+  title: string;
+}) {
+  const label = `${title} (${count})`;
+  if (!onToggle) return <span>{label}</span>;
+  return (
+    <button
+      aria-expanded={expanded}
+      className="inline-flex items-center gap-1.5 outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+      onClick={onToggle}
+      type="button"
+    >
+      {label}
+      <ChevronDownIcon
+        aria-hidden="true"
+        className={cn("size-3.5 transition-transform", expanded && "rotate-180")}
+      />
+    </button>
+  );
+}
+
+/** The Active and Expired groups in the desktop table. Both share its columns, so they line up. */
+function InviteTableRows({
+  active,
+  deleteDisabled,
+  expired,
+  expiredOpen,
+  onDelete,
+  onToggleExpired,
+  origin,
+}: InviteGroupsProps) {
+  return (
+    <>
+      <tr>
+        <th className={GROUP_HEADING_CLASS} colSpan={5} scope="rowgroup">
+          <InviteGroupLabel count={active.length} title="Active" />
+        </th>
+      </tr>
+      {active.length === 0 ? (
+        <tr>
+          <td className="px-4 py-6 text-muted-foreground" colSpan={5}>
+            No active invite links.
+          </td>
+        </tr>
+      ) : (
+        active.map((invite) => (
+          <TeamInviteRow
+            deleteDisabled={deleteDisabled}
+            invite={invite}
+            key={invite.id}
+            link={inviteLink(invite, origin)}
+            onDelete={onDelete}
+          />
+        ))
+      )}
+      {expired.length > 0 && (
+        <>
+          <tr>
+            <th className={cn("border-t", GROUP_HEADING_CLASS)} colSpan={5} scope="rowgroup">
+              <InviteGroupLabel
+                count={expired.length}
+                expanded={expiredOpen}
+                onToggle={onToggleExpired}
+                title="Expired"
+              />
+            </th>
+          </tr>
+          {expiredOpen
+            ? expired.map((invite) => (
+                <TeamInviteRow
+                  deleteDisabled={deleteDisabled}
+                  invite={invite}
+                  key={invite.id}
+                  link={inviteLink(invite, origin)}
+                  onDelete={onDelete}
+                />
+              ))
+            : null}
+        </>
+      )}
+    </>
+  );
+}
+
+/** The same two groups for the mobile list, each under its heading. */
+function InviteCardGroups({
+  active,
+  deleteDisabled,
+  expired,
+  expiredOpen,
+  onDelete,
+  onToggleExpired,
+  origin,
+}: InviteGroupsProps) {
+  return (
+    <>
+      <div className={GROUP_HEADING_CLASS}>
+        <InviteGroupLabel count={active.length} title="Active" />
+      </div>
+      <ul aria-label="Active invite links" className="flex flex-col divide-y">
+        {active.length === 0 ? (
+          <li className="px-4 py-6 text-muted-foreground text-sm">No active invite links.</li>
+        ) : (
+          active.map((invite) => (
+            <TeamInviteCard
+              deleteDisabled={deleteDisabled}
+              invite={invite}
+              key={invite.id}
+              link={inviteLink(invite, origin)}
+              onDelete={onDelete}
+            />
+          ))
+        )}
+      </ul>
+      {expired.length > 0 && (
+        <>
+          <div className={cn("border-t", GROUP_HEADING_CLASS)}>
+            <InviteGroupLabel
+              count={expired.length}
+              expanded={expiredOpen}
+              onToggle={onToggleExpired}
+              title="Expired"
+            />
+          </div>
+          {expiredOpen ? (
+            <ul aria-label="Expired invite links" className="flex flex-col divide-y">
+              {expired.map((invite) => (
+                <TeamInviteCard
+                  deleteDisabled={deleteDisabled}
+                  invite={invite}
+                  key={invite.id}
+                  link={inviteLink(invite, origin)}
+                  onDelete={onDelete}
+                />
+              ))}
+            </ul>
+          ) : null}
+        </>
+      )}
+    </>
+  );
+}
+
+type UpdateMembershipMutation = ReturnType<typeof useAccessSettings>["updateMembershipMutation"];
+
+/** The suspend confirmation: the member waiting for it, and the write that suspends them once confirmed. */
+function useSuspendConfirm(updateMembershipMutation: UpdateMembershipMutation) {
+  // The target outlives the dialog's close, so the title does not change while it animates out.
+  const [suspendTarget, setSuspendTarget] = useState<TeamMember | null>(null);
+  const [suspendOpen, setSuspendOpen] = useState(false);
+  const requestSuspend = useCallback(
+    (member: TeamMember) => {
+      updateMembershipMutation.reset();
+      setSuspendTarget(member);
+      setSuspendOpen(true);
+    },
+    [updateMembershipMutation]
+  );
+  const changeOpen = useCallback(
+    (open: boolean) => {
+      if (open || updateMembershipMutation.isPending) return;
+      updateMembershipMutation.reset();
+      setSuspendOpen(false);
+    },
+    [updateMembershipMutation]
+  );
+  const confirm = useCallback(() => {
+    if (!suspendTarget) return;
+    updateMembershipMutation.mutate(
+      { status: "suspended", userId: suspendTarget.userId },
+      { onSuccess: () => setSuspendOpen(false) }
+    );
+  }, [suspendTarget, updateMembershipMutation]);
+  const suspendDialog = {
+    error: suspendOpen ? (updateMembershipMutation.error?.message ?? null) : null,
+    name: suspendTarget
+      ? effectiveDisplayName(suspendTarget.displayName, suspendTarget.email)
+      : null,
+    onConfirm: confirm,
+    onOpenChange: changeOpen,
+    open: suspendOpen,
+    pending: updateMembershipMutation.isPending,
+  };
+  return { requestSuspend, suspendDialog };
 }
 
 export function TeamAccessTable({
@@ -367,7 +639,16 @@ export function TeamAccessTable({
   view,
 }: TeamAccessTableProps) {
   const { deleteInviteMutation, updateMembershipMutation } = useAccessSettings();
+  // The target outlives the dialog's close, so the role label does not change while it animates out.
   const [deleteTarget, setDeleteTarget] = useState<TeamInvite | null>(null);
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [expiredOpen, setExpiredOpen] = useSessionState(
+    SESSION_STATE_KEYS.inviteExpiredOpen,
+    inviteExpiredOpenSchema,
+    false
+  );
+  const toggleExpired = useCallback(() => setExpiredOpen((open) => !open), [setExpiredOpen]);
+  const { requestSuspend, suspendDialog } = useSuspendConfirm(updateMembershipMutation);
   const origin = useBrowserOrigin();
   const {
     isPending: deletePending,
@@ -383,6 +664,7 @@ export function TeamAccessTable({
     (invite: TeamInvite) => {
       resetDelete();
       setDeleteTarget(invite);
+      setDeleteOpen(true);
     },
     [resetDelete]
   );
@@ -390,27 +672,42 @@ export function TeamAccessTable({
     (open: boolean) => {
       if (open || deletePending) return;
       resetDelete();
-      setDeleteTarget(null);
+      setDeleteOpen(false);
     },
     [deletePending, resetDelete]
   );
   const confirmDelete = useCallback(() => {
     if (!deleteTarget) return;
-    deleteMutate(deleteTarget.id, { onSuccess: () => setDeleteTarget(null) });
+    deleteMutate(deleteTarget.id, { onSuccess: () => setDeleteOpen(false) });
   }, [deleteMutate, deleteTarget]);
   const otherMembers =
     accessSettings?.employees.filter((member) => member.userId !== currentUserId) ?? [];
-  const invites = accessSettings?.invites ?? [];
+  const { active, expired } = groupInvites(accessSettings?.invites ?? []);
+  const inviteGroups: InviteGroupsProps = {
+    active,
+    deleteDisabled: deletePending,
+    expired,
+    expiredOpen,
+    onDelete: requestDelete,
+    onToggleExpired: toggleExpired,
+    origin,
+  };
 
   return (
     <>
       {view === "people" && (
         <div className="min-w-0">
           <div className={cn("overflow-x-auto", !(loading || loadError) && "hidden sm:block")}>
-            <table className="w-full min-w-[640px] text-left text-sm">
+            <table className="w-full min-w-[640px] table-fixed text-left text-sm">
+              <colgroup>
+                <col />
+                <col className="w-36" />
+                <col className="w-32" />
+                <col className="w-56" />
+              </colgroup>
               <thead className="border-b">
                 <tr className="text-muted-foreground text-xs">
-                  <th className="px-4 py-2.5 font-normal">Email</th>
+                  <th className="px-4 py-2.5 font-normal">Member</th>
                   <th className="px-4 py-2.5 font-normal">Role</th>
                   <th className="px-4 py-2.5 font-normal">Joined</th>
                   <th className="px-4 py-2.5 text-right font-normal">
@@ -431,6 +728,7 @@ export function TeamAccessTable({
                     isCurrentUser={member.userId === currentUserId}
                     key={member.userId}
                     member={member}
+                    onSuspend={requestSuspend}
                     onUpdate={updateMember}
                   />
                 ))}
@@ -452,6 +750,7 @@ export function TeamAccessTable({
                   isCurrentUser={member.userId === currentUserId}
                   key={member.userId}
                   member={member}
+                  onSuspend={requestSuspend}
                   onUpdate={updateMember}
                 />
               ))}
@@ -466,7 +765,14 @@ export function TeamAccessTable({
       {view === "invites" && (
         <div className="min-w-0">
           <div className={cn("overflow-x-auto", !(loading || loadError) && "hidden sm:block")}>
-            <table className="w-full min-w-[680px] text-left text-sm">
+            <table className="w-full min-w-[752px] table-fixed text-left text-sm">
+              <colgroup>
+                <col className="w-32" />
+                <col className="w-48" />
+                <col className="w-28" />
+                <col />
+                <col className="w-40" />
+              </colgroup>
               <thead className="border-b">
                 <tr className="text-muted-foreground text-xs">
                   <th className="px-4 py-2.5 font-normal">Role</th>
@@ -485,40 +791,14 @@ export function TeamAccessTable({
                 loading={loading}
                 onRetry={onRetry}
               >
-                {invites.map((invite) => (
-                  <TeamInviteRow
-                    deleteDisabled={deletePending}
-                    invite={invite}
-                    key={invite.id}
-                    link={origin && invite.token ? `${origin}/invite/${invite.token}` : null}
-                    onDelete={requestDelete}
-                  />
-                ))}
-                {invites.length === 0 && (
-                  <tr>
-                    <td className="px-4 py-6 text-muted-foreground" colSpan={5}>
-                      No invite links.
-                    </td>
-                  </tr>
-                )}
+                <InviteTableRows {...inviteGroups} />
               </TeamAccessBody>
             </table>
           </div>
           {!(loading || loadError) && (
-            <ul aria-label="Invite links" className="flex flex-col divide-y sm:hidden">
-              {invites.map((invite) => (
-                <TeamInviteCard
-                  deleteDisabled={deletePending}
-                  invite={invite}
-                  key={invite.id}
-                  link={origin && invite.token ? `${origin}/invite/${invite.token}` : null}
-                  onDelete={requestDelete}
-                />
-              ))}
-              {invites.length === 0 && (
-                <li className="px-4 py-6 text-muted-foreground text-sm">No invite links.</li>
-              )}
-            </ul>
+            <div className="sm:hidden">
+              <InviteCardGroups {...inviteGroups} />
+            </div>
           )}
         </div>
       )}
@@ -526,11 +806,12 @@ export function TeamAccessTable({
         error={deleteInviteMutation.error?.message ?? null}
         onConfirm={confirmDelete}
         onOpenChange={changeDeleteOpen}
-        open={deleteTarget !== null}
+        open={deleteOpen}
         pending={deletePending}
         role={deleteTarget?.role ?? null}
       />
-      {Boolean(updateMembershipMutation.error) && (
+      <SuspendMemberDialog {...suspendDialog} />
+      {!suspendDialog.open && Boolean(updateMembershipMutation.error) && (
         <p className="border-t px-4 py-3 text-destructive text-sm" role="alert">
           {updateMembershipMutation.error?.message}
         </p>

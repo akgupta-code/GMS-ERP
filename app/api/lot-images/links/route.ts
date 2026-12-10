@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { LOT_IMAGE_MAX_COUNT, LOT_IMAGE_PATH_PATTERN } from "@/constants/lot-images";
 import { logDatabaseError } from "@/lib/api/log-database-error";
+import { noStore } from "@/lib/api/no-store";
 import { createErrorResponse, createSuccessResponse } from "@/lib/api-utils";
 import { authorizeMember } from "@/lib/auth/require-member";
 import { hasSameOrigin } from "@/lib/auth/require-same-origin";
@@ -11,11 +12,6 @@ const ROUTE = "/api/lot-images/links";
 const linksRequestSchema = z.strictObject({
   storagePaths: z.array(z.string().regex(LOT_IMAGE_PATH_PATTERN)).max(LOT_IMAGE_MAX_COUNT),
 });
-
-function noStore<T extends Response>(response: T): T {
-  response.headers.set("Cache-Control", "private, no-store");
-  return response;
-}
 
 /**
  * Signed links for the stored images a draft names. A draft keeps only their paths, so a resumed

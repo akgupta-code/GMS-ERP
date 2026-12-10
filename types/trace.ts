@@ -41,6 +41,8 @@ export interface TraceNodeRecord {
 }
 
 export interface TraceNode {
+  /** The record's own date as `YYYY-MM-DD`, when the record carries one. */
+  date?: string | null;
   /** The processing entry a grouped processing node's details sheet opens; absent or null otherwise. */
   detailRecord?: TraceNodeRecord | null;
   id: string;
@@ -122,8 +124,22 @@ export interface TraceQuarryMetrics {
   soldSqft: number;
 }
 
-/** One quarry flow read: the four metrics and the m³ flow from receiving to the stockyard. */
+/** One purchased block's volume chain in a quarry flow read; volumes are m³, sold area is sq ft. */
+export interface TraceQuarryBlock {
+  code: string;
+  dressedM3: number;
+  quarry: string;
+  receivedM3: number;
+  slabsM3: number;
+  soldSqft: number;
+  status: string;
+  /** Slab volume as a percentage of received volume; null when nothing was received. */
+  yieldPct: number | null;
+}
+
+/** One quarry flow read: the four metrics, the m³ flow from receiving to the stockyard, and the blocks when the read carries them. */
 export interface TraceQuarryFlow {
+  blocks?: TraceQuarryBlock[];
   flow: TraceFlowPanel;
   metrics: TraceQuarryMetrics;
   quarry: string | null;

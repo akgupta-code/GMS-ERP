@@ -3,13 +3,14 @@ import {
   daybookRpcError,
   daybookUnavailableError,
 } from "@/lib/api/daybook-errors";
-import { noStore, searchParamsObject, signResponsePhotos } from "@/lib/api/daybook-request";
+import { searchParamsObject, signResponsePhotos } from "@/lib/api/daybook-request";
 import { logDatabaseFailure } from "@/lib/api/log-database-error";
 import {
   authorizeMemberRead,
   authorizeMemberWrite,
   confirmMemberRead,
 } from "@/lib/api/master-request";
+import { noStore } from "@/lib/api/no-store";
 import { readBody } from "@/lib/api/read-body";
 import { createErrorResponse, createSuccessResponse } from "@/lib/api-utils";
 import { hasSameOriginRead } from "@/lib/auth/require-same-origin";
@@ -20,6 +21,7 @@ import {
   toDaybookEntryDetail,
   toDaybookUpdated,
 } from "@/lib/mappers/daybook";
+import { entryAuthorAvatarUrls } from "@/lib/profiles/author-avatars";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import {
   daybookEntryIdSchema,
@@ -69,7 +71,12 @@ export async function GET(request: Request, { params }: DaybookEntryRouteContext
   });
   if (urls instanceof Response) return urls;
 
-  const detail = toDaybookEntryDetail(json, urls);
+  const avatars = await entryAuthorAvatarUrls(supabase, [json.id], {
+    method: request.method,
+    route: ROUTE,
+    userId: authorization.session.userId,
+  });
+  const detail = toDaybookEntryDetail(json, urls, avatars);
   if (detail === null) {
     return logDatabaseFailure(noStore(daybookUnavailableError("detail")), {
       error: { message: "get_daybook_entry returned no usable entry" },

@@ -8,6 +8,7 @@ const ISO_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 const RATE_BASE_PATHS: Record<RatedMasterKind, string> = {
   consumable: "/api/consumables",
   dressing: "/api/dressing-machines",
+  power: "/api/power-cost",
   sawing: "/api/sawing-machines",
   transport: "/api/transport-rates",
 };
@@ -35,6 +36,10 @@ export function rateOn<T extends { effectiveOn: string }>(
 
 /** The `/api` path of one master's rate endpoints; `preview` and `apply` are suffixes of it. */
 export function masterRatePath(kind: RatedMasterKind, ownerId: string): string {
+  // Power is one factory-wide master, so its route names no owner.
+  if (kind === "power") {
+    return `${RATE_BASE_PATHS.power}/rates`;
+  }
   return `${RATE_BASE_PATHS[kind]}/${ownerId}/rates`;
 }
 
@@ -49,7 +54,8 @@ type MasterRatePreviewFigures = Pick<
  */
 export function formatMasterRepriceSentence(figures: MasterRatePreviewFigures): string {
   const { entries } = figures;
-  const repriced = entries.dressing + entries.sawing + entries.processing + entries.receipts;
+  const repriced =
+    entries.dressing + entries.sawing + entries.power + entries.processing + entries.receipts;
   return repriceSentence(repriced, figures.from, figures.to);
 }
 

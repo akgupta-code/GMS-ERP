@@ -129,19 +129,9 @@ function FlowHoverTarget({
   return (
     <Tooltip>
       <TooltipTrigger
-        render={
-          // biome-ignore lint/a11y/useSemanticElements: An SVG group carries the focusable flow item; no button element exists in SVG.
-          <g
-            aria-label={description}
-            className="outline-none"
-            onBlur={clearActive}
-            onFocus={focus}
-            onPointerEnter={focus}
-            onPointerLeave={clearActive}
-            role="button"
-            tabIndex={0}
-          />
-        }
+        onPointerEnter={focus}
+        onPointerLeave={clearActive}
+        render={<g aria-label={description} />}
       >
         {children}
       </TooltipTrigger>
@@ -193,6 +183,7 @@ function FlowNodeLabel({ labelY, lastColumn, node, valueText }: FlowNodeLabelPro
   const x = lastColumn ? x0 - 4 : x1 + 6;
   const chipWidth = Math.max(name.length * 6.6, valueText.length * 5.8) + 8;
 
+  // The painted labels repeat the item's aria-label; the chart's role="img" hides them from assistive tech.
   return (
     <>
       {lastColumn ? null : (
@@ -200,7 +191,6 @@ function FlowNodeLabel({ labelY, lastColumn, node, valueText }: FlowNodeLabelPro
       )}
       <text className="fill-foreground text-xs" textAnchor={anchor} x={x} y={labelY - 5}>
         {name}
-        {name === node.label ? null : <title>{node.label}</title>}
       </text>
       <text className="fill-muted-foreground text-[10px]" textAnchor={anchor} x={x} y={labelY + 7}>
         {valueText}
@@ -238,29 +228,31 @@ function FlowNodeShape({
   const x1 = node.x1 ?? 0;
 
   return (
-    <FlowHoverTarget
-      activate={activate}
-      clearActive={clearActive}
-      description={description}
-      focusId={node.id}
-    >
-      <rect
-        fill={fillFor(node.id)}
-        height={Math.max(1, (node.y1 ?? 0) - (node.y0 ?? 0))}
-        opacity={highlighted || active === null ? 1 : 0.5}
-        stroke={highlighted ? "var(--ring)" : undefined}
-        strokeWidth={highlighted ? 2 : 0}
-        width={Math.max(1, x1 - x0)}
-        x={x0}
-        y={node.y0 ?? 0}
-      />
+    <>
+      <FlowHoverTarget
+        activate={activate}
+        clearActive={clearActive}
+        description={description}
+        focusId={node.id}
+      >
+        <rect
+          fill={fillFor(node.id)}
+          height={Math.max(1, (node.y1 ?? 0) - (node.y0 ?? 0))}
+          opacity={highlighted || active === null ? 1 : 0.5}
+          stroke={highlighted ? "var(--ring)" : undefined}
+          strokeWidth={highlighted ? 2 : 0}
+          width={Math.max(1, x1 - x0)}
+          x={x0}
+          y={node.y0 ?? 0}
+        />
+      </FlowHoverTarget>
       <FlowNodeLabel
         labelY={labelY}
         lastColumn={lastColumn}
         node={node}
         valueText={`${value} ${unit}`}
       />
-    </FlowHoverTarget>
+    </>
   );
 }
 
@@ -319,17 +311,13 @@ export default function FlowSankey({ digits, label, panel, unit }: FlowSankeyPro
 
   return (
     <div className="h-full w-full overflow-x-auto" ref={wrapperRef}>
-      {panel.nodes.length === 0 ? (
-        <div className="flex h-full items-center justify-center text-muted-foreground text-xs">
-          No data in this period.
-        </div>
-      ) : null}
-      {panel.nodes.length > 0 && graph ? (
+      {graph ? (
         <TooltipProvider>
           <svg
             aria-label={`${label} flow`}
             className="block overflow-visible"
             height={size.height}
+            role="img"
             viewBox={`0 0 ${layoutWidth} ${size.height}`}
             width={layoutWidth}
           >

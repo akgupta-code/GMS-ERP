@@ -29,6 +29,7 @@ const recordSchema = z.object({
 });
 
 const nodeSchema = z.object({
+  date: z.string().nullable().optional(),
   detailRecord: recordSchema.nullable().optional(),
   id: z.string().min(1),
   kind: z.enum(NODE_KINDS),
@@ -88,7 +89,19 @@ const flowPanelSchema = z.object({
   nodes: z.array(flowNodeSchema),
 });
 
+const quarryBlockSchema = z.object({
+  code: z.string(),
+  dressed_m3: z.number().nonnegative(),
+  quarry: z.string(),
+  received_m3: z.number().nonnegative(),
+  slabs_m3: z.number().nonnegative(),
+  sold_sqft: z.number().nonnegative(),
+  status: z.string(),
+  yield_pct: z.number().nonnegative().nullable(),
+});
+
 export const traceQuarryFlowSchema = z.object({
+  blocks: z.array(quarryBlockSchema).optional(),
   flow: flowPanelSchema,
   metrics: z.object({
     blocks: z.number().int().nonnegative(),

@@ -26,6 +26,7 @@ export function sheetEntryFromDetail(
 ): DaybookSheetEntry {
   return {
     accountingNote: detail.accountingNote,
+    authorAvatarUrl: detail.authorAvatarUrl,
     authorName: detail.authorName,
     changedSinceView: detail.changedSinceView,
     code: detail.code,

@@ -52,6 +52,7 @@ const writeNoun: Record<MasterCategory, string> = {
   contractors: "Contractor",
   customers: "Customer",
   dressing: "Dressing machine",
+  power: "Power cost",
   processing: "Processing line",
   quarries: "Quarry",
   sawing: "Sawing machine",

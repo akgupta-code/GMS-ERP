@@ -12,6 +12,7 @@ import {
   ScissorsIcon,
   TruckIcon,
   UsersIcon,
+  ZapIcon,
 } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useMemo, useState } from "react";
@@ -20,6 +21,7 @@ import { DataAreaError } from "@/components/shared/data-area-error";
 import { LoadingAction } from "@/components/shared/loading-action";
 import { MetricValueSkeleton } from "@/components/shared/metric-value-skeleton";
 import { MasterRecordSheet } from "@/components/sheets/master-record-sheet";
+import { PowerCostUpdateSheet } from "@/components/sheets/power-cost-update-sheet";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "@/components/ui/toast";
 import { MASTERS_BASE_PATH } from "@/constants/erp-navigation";
@@ -32,6 +34,7 @@ const categoryIcons: Record<MasterCategory, LucideIcon> = {
   contractors: HardHatIcon,
   customers: UsersIcon,
   dressing: HammerIcon,
+  power: ZapIcon,
   processing: FactoryIcon,
   quarries: MountainIcon,
   sawing: ScissorsIcon,
@@ -71,8 +74,10 @@ function MasterCategoryCard({
             <Icon aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
             <span className="truncate font-heading font-semibold text-sm">{config.label}</span>
           </span>
-          {loading ? <MetricValueSkeleton className="mt-0 h-5 w-8 shrink-0" /> : null}
-          {loading || loadError ? null : (
+          {!config.singleton && loading ? (
+            <MetricValueSkeleton className="mt-0 h-5 w-8 shrink-0" />
+          ) : null}
+          {config.singleton || loading || loadError ? null : (
             <Badge className="shrink-0 font-mono tabular-nums" variant="secondary">
               {count}
             </Badge>
@@ -123,7 +128,14 @@ export function MasterDataDirectory({
   const loading = counts.isPending;
   const [categoryToAdd, setCategoryToAdd] = useState<MasterCategory | null>(null);
   const [editorOpen, setEditorOpen] = useState(false);
+  const [powerOpen, setPowerOpen] = useState(false);
   const addRecord = useCallback((category: MasterCategory) => {
+    // Power is one factory-wide master, so its card opens the rate sheet from today instead of a
+    // master record form that has no row to create.
+    if (masterConfig[category].singleton) {
+      setPowerOpen(true);
+      return;
+    }
     setCategoryToAdd(category);
     setEditorOpen(true);
   }, []);
@@ -143,6 +155,11 @@ export function MasterDataDirectory({
     toast.add({ title: `${masterConfig[categoryToAdd].label} updated`, type: "success" });
     setEditorOpen(false);
   }, [categoryToAdd]);
+  const closePower = useCallback(() => setPowerOpen(false), []);
+  const savePower = useCallback(() => {
+    toast.add({ title: "Power cost updated", type: "success" });
+    setPowerOpen(false);
+  }, []);
   return (
     <div className="min-h-0 flex-1">
       <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
@@ -168,6 +185,7 @@ export function MasterDataDirectory({
           open={editorOpen}
         />
       ) : null}
+      <PowerCostUpdateSheet onClose={closePower} onSaved={savePower} open={powerOpen} />
     </div>
   );
 }

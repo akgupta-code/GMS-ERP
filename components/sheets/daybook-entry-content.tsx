@@ -3,16 +3,15 @@
 import { cn } from "cn";
 import { HistoryIcon } from "lucide-react";
 import { type ReactNode, useId } from "react";
+import { UserAvatar } from "@/components/shared/user-avatar";
 import { DaybookChangeRows } from "@/components/sheets/daybook-change-rows";
 import { DaybookEntryBody } from "@/components/sheets/daybook-entry-body";
 import { DaybookPhotoStrip } from "@/components/sheets/daybook-photo-strip";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatFactoryDateTime } from "@/lib/daybook/factory-time";
-import { initialsOf } from "@/lib/daybook/initials";
 import type { DaybookSheetEntry } from "@/lib/daybook/sheet-entry";
 import type { DaybookRevision } from "@/types/daybook";
 
@@ -37,9 +36,7 @@ interface DaybookEntryContentProps {
 function EntryAuthor({ entry }: { entry: DaybookSheetEntry }) {
   return (
     <div className="flex min-w-0 items-start gap-3">
-      <Avatar aria-hidden="true">
-        <AvatarFallback>{initialsOf(entry.authorName)}</AvatarFallback>
-      </Avatar>
+      <UserAvatar name={entry.authorName} photoUrl={entry.authorAvatarUrl} />
       <div className="flex min-w-0 flex-1 flex-col">
         <p className="font-medium text-sm [overflow-wrap:anywhere]">{entry.authorName}</p>
       </div>

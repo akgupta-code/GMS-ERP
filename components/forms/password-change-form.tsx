@@ -8,8 +8,12 @@ import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field
 import { createBrowserSupabaseClient } from "@/lib/supabase/client";
 import { useChangePassword } from "@/queries/auth/use-change-password";
 
+interface PasswordChangeFormProps {
+  onCancel?: () => void;
+}
+
 /** Changes the signed-in member's password. The server checks the current password before it updates. */
-export function PasswordChangeForm() {
+export function PasswordChangeForm({ onCancel }: PasswordChangeFormProps) {
   const router = useRouter();
   const passwordChange = useChangePassword();
   const [supabase] = useState(createBrowserSupabaseClient);
@@ -60,7 +64,7 @@ export function PasswordChangeForm() {
 
   return (
     <form aria-busy={pending} className="w-full" onSubmit={submit}>
-      <FieldGroup className="gap-5">
+      <FieldGroup className="max-w-sm gap-5">
         <Field>
           <FieldLabel htmlFor="current-password">Current password</FieldLabel>
           <PasswordInput
@@ -92,9 +96,20 @@ export function PasswordChangeForm() {
           />
         </Field>
         {Boolean(error) && <FieldError>{error}</FieldError>}
-        <Button disabled={pending} type="submit">
-          Change password
-        </Button>
+        <div className="flex justify-end gap-2">
+          {onCancel ? (
+            <Button disabled={pending} onClick={onCancel} type="button" variant="outline">
+              Cancel
+            </Button>
+          ) : null}
+          <Button
+            className="disabled:bg-muted disabled:text-muted-foreground disabled:opacity-100"
+            disabled={pending || !currentPassword || !password || !confirmation}
+            type="submit"
+          >
+            Change password
+          </Button>
+        </div>
       </FieldGroup>
     </form>
   );

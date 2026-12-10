@@ -191,9 +191,8 @@ export function TraceRecordDetails({ extraActions, node }: TraceRecordDetailsPro
       );
     case "booking":
       return <SaleBookingDetailsSheet extraActions={actions} readOnly reference={reference} />;
-    case "sale":
-      return <SalesDetailsSheet extraActions={actions} reference={reference} />;
     default:
-      return null;
+      // The last kind: `rowKindOf` covers every kind above, so a sale is the remaining one.
+      return <SalesDetailsSheet extraActions={actions} reference={reference} />;
   }
 }

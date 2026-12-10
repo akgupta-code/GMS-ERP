@@ -25,6 +25,7 @@ const NO_SCHEDULE: MasterRateScheduleQuery = {
   carrierId: null,
   consumableIds: [],
   dressingIds: [],
+  power: false,
   quarryId: null,
   sawingIds: [],
 };

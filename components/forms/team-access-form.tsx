@@ -15,14 +15,17 @@ import { useAccessSettings } from "@/queries/auth/use-access-settings";
 import { pluralize } from "@/utils/pluralize";
 
 interface TeamAccessFormProps {
+  /** When set, a Cancel button sits beside the create button. */
+  onCancel?: () => void;
   onCreated: () => void;
 }
 
-export function TeamAccessForm({ onCreated }: TeamAccessFormProps) {
+export function TeamAccessForm({ onCancel, onCreated }: TeamAccessFormProps) {
   const { createInviteMutation } = useAccessSettings();
   const [role, setRole] = useState<"admin" | "employee">("employee");
   const [validityDays, setValidityDays] = useState("3");
   const [transitionPending, startTransition] = useTransition();
+  const pending = createInviteMutation.isPending || transitionPending;
 
   const create = useCallback(
     (event: FormEvent<HTMLFormElement>) => {
@@ -89,9 +92,20 @@ export function TeamAccessForm({ onCreated }: TeamAccessFormProps) {
             </SelectContent>
           </Select>
         </Field>
-        <Button disabled={createInviteMutation.isPending || transitionPending} type="submit">
-          Create link
-        </Button>
+        {onCancel ? (
+          <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+            <Button disabled={pending} onClick={onCancel} type="button" variant="outline">
+              Cancel
+            </Button>
+            <Button disabled={pending} type="submit">
+              Create link
+            </Button>
+          </div>
+        ) : (
+          <Button disabled={pending} type="submit">
+            Create link
+          </Button>
+        )}
       </FieldGroup>
       {Boolean(createInviteMutation.isError) && (
         <p className="mt-4 text-destructive text-sm">

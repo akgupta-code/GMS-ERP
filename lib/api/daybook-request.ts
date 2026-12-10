@@ -1,15 +1,10 @@
 import "server-only";
 import type { NextResponse } from "next/server";
 import { logDatabaseError } from "@/lib/api/log-database-error";
+import { noStore } from "@/lib/api/no-store";
 import { createErrorResponse } from "@/lib/api-utils";
 import { signDaybookPhotoPaths } from "@/lib/daybook/storage";
 import type { ApiResponse } from "@/types/api";
-
-/** Every day book answer is per-account, so no shared cache may store it, refusals included. */
-export function noStore<T extends Response>(response: T): T {
-  response.headers.set("Cache-Control", "private, no-store");
-  return response;
-}
 
 /** The query string as an object, for a strict Zod parse. Repeated keys keep their last value. */
 export function searchParamsObject(request: Request): Record<string, string> {

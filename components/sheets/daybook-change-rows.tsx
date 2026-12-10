@@ -18,11 +18,12 @@ import type { DaybookPhoto } from "@/types/daybook";
 
 /** Removed words: struck through on the destructive tint. */
 const REMOVED_MARK =
-  "rounded-sm bg-destructive/15 px-0.5 text-destructive line-through decoration-destructive/50";
+  "rounded-sm bg-destructive/10 px-0.5 text-destructive line-through decoration-destructive/50 dark:bg-destructive/15";
 /** Added words: the app's success tint, with no underline, so the highlight carries the change. */
 const ADDED_MARK = "rounded-sm bg-success/20 px-0.5 text-foreground no-underline";
 /** A removed type, as the entry's type badge, struck through on the destructive tint. */
-const REMOVED_BADGE = "bg-destructive/15 text-destructive line-through decoration-destructive/50";
+const REMOVED_BADGE =
+  "bg-destructive/10 text-destructive line-through decoration-destructive/50 dark:bg-destructive/15";
 /** An added type, as the entry's type badge, on the success tint. */
 const ADDED_BADGE = "bg-success/20 text-foreground";
 const PHOTO_MARK_CLASS: Record<DaybookPhotoMark, string> = {

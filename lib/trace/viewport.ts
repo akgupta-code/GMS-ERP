@@ -18,6 +18,11 @@ export interface TraceViewport {
   zoom: number;
 }
 
+/** The lowest zoom the trace canvas allows; a fit never goes below it, so a wide graph fits within it. */
+export const TRACE_MIN_ZOOM = 0.05;
+/** The largest zoom the trace canvas allows. */
+export const TRACE_MAX_ZOOM = 1.5;
+
 const DESKTOP_PADDING = 32;
 const COMPACT_PADDING = { bottom: 40, left: 24, right: 24, top: 24 };
 const COMPACT_MIN_ZOOM = 0.75;
@@ -83,7 +88,7 @@ export function traceViewport(
       right: DESKTOP_PADDING,
       top: DESKTOP_PADDING,
     };
-    const zoom = Math.min(1, fitZoom(container, bounds, padding));
+    const zoom = Math.min(1, Math.max(TRACE_MIN_ZOOM, fitZoom(container, bounds, padding)));
     const scaledWidth = bounds.width * zoom;
     const scaledHeight = bounds.height * zoom;
     return {

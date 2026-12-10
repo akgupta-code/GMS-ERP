@@ -3,6 +3,7 @@
 import dynamic from "next/dynamic";
 import type { ReactNode } from "react";
 import { DataAreaError } from "@/components/shared/data-area-error";
+import { TraceQuarryBlocksTable } from "@/components/tables/trace-quarry-blocks-table";
 import { Empty, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
@@ -72,17 +73,17 @@ export function TraceQuarryContent({
   if (!flow) return null;
 
   const slabsDetail = formatTraceMetric({
-    label: "Slabs",
+    label: "Slab volume",
     unit: "sq ft",
     value: flow.metrics.slabsSqft,
   });
   const metrics = [
-    { label: "Blocks", unit: null, value: flow.metrics.blocks },
+    { label: "Purchased blocks", unit: null, value: flow.metrics.blocks },
     { label: "Received", unit: "m³", value: flow.metrics.receivedM3 },
-    { label: "Slabs", unit: "m³", value: flow.metrics.slabsM3 },
+    { label: "Slab volume", unit: "m³", value: flow.metrics.slabsM3 },
     { label: "Sold", unit: "sq ft", value: flow.metrics.soldSqft },
   ].map((metric) => ({
-    detail: metric.label === "Slabs" ? slabsDetail : undefined,
+    detail: metric.label === "Slab volume" ? slabsDetail : undefined,
     label: metric.label,
     value: formatTraceMetric(metric),
   }));
@@ -100,13 +101,21 @@ export function TraceQuarryContent({
       ) : (
         <>
           <ProductionMetrics items={metrics} loading={isPlaceholderData} />
-          <div className={cn(isPlaceholderData && "pointer-events-none opacity-60")}>
+          <div
+            className={cn(
+              "flex flex-col gap-6",
+              isPlaceholderData && "pointer-events-none opacity-60"
+            )}
+          >
             <QuarryPanel
               emptyLabel={flow.flow.nodes.length === 0 ? "No volume in this period" : null}
               title="Flow (m³)"
             >
               <FlowSankey digits={3} label="Flow" panel={flow.flow} unit="m³" />
             </QuarryPanel>
+            {flow.blocks && flow.blocks.length > 0 ? (
+              <TraceQuarryBlocksTable blocks={flow.blocks} />
+            ) : null}
           </div>
         </>
       )}

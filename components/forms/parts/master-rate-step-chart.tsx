@@ -1,6 +1,6 @@
 "use client";
 
-import { Trash2Icon } from "lucide-react";
+import { PencilIcon, Trash2Icon } from "lucide-react";
 import {
   type FocusEvent,
   type KeyboardEvent,
@@ -16,11 +16,14 @@ import { isFirstRateDate, periodSpan } from "@/lib/masters/master-rates";
 import { cn } from "@/lib/utils";
 import type { MasterRatePeriod, MasterRatePeriodStatus } from "@/types/master-rate";
 import { formatDisplayDate } from "@/utils/format-date";
+import { formatDecimal } from "@/utils/format-decimal";
 
 interface MasterRateStepChartProps {
   /** Older periods exist beyond the loaded ones; the list offers them as "Show older". */
   hasOlder: boolean;
   loadingOlder: boolean;
+  /** Adds an edit control to every period, the starting rate included. Omitted, no edit is offered. */
+  onEdit?: (period: MasterRatePeriod) => void;
   onRemove: (period: MasterRatePeriod) => void;
   onShowOlder: () => void;
   /** The loaded periods, in any order. */
@@ -379,24 +382,41 @@ function ScrubChart({ ascending, label, paths, scale }: ScrubChartProps) {
 }
 
 interface PeriodRowProps {
+  onEdit?: (period: MasterRatePeriod) => void;
   onRemove: (period: MasterRatePeriod) => void;
   period: MasterRatePeriod;
 }
 
-/** One period as a list row: its span on the left, its amount right-aligned, and the remove control. */
-function PeriodRow({ onRemove, period }: PeriodRowProps) {
+/** One period as a list row: its span and inputs on the left, its amount and controls on the right. */
+function PeriodRow({ onEdit, onRemove, period }: PeriodRowProps) {
   const current = period.status === "current";
   const amount = formatMasterRateAmount(period.rate);
+  const edit = useCallback(() => onEdit?.(period), [onEdit, period]);
   const remove = useCallback(() => onRemove(period), [onRemove, period]);
+  const inputs =
+    period.fixedAmount === null ||
+    period.productionEstimate === null ||
+    period.variableRate === null
+      ? null
+      : `${formatMasterRateAmount(period.fixedAmount)} / month · ${formatDecimal(
+          Number(period.productionEstimate)
+        )} sq. ft. / month · ${formatMasterRateAmount(period.variableRate)} / sq. ft.`;
   return (
     <li className="flex items-center justify-between gap-3 py-2.5">
-      <span
-        className={cn(
-          "wrap-break-word min-w-0 text-sm tabular-nums",
-          current ? "font-medium text-foreground" : "text-muted-foreground"
+      <span className="flex min-w-0 flex-col gap-0.5">
+        <span
+          className={cn(
+            "wrap-break-word text-sm tabular-nums",
+            current ? "font-medium text-foreground" : "text-muted-foreground"
+          )}
+        >
+          {periodSpan(period)}
+        </span>
+        {inputs === null ? null : (
+          <span className="wrap-break-word text-muted-foreground text-xs tabular-nums">
+            {inputs}
+          </span>
         )}
-      >
-        {periodSpan(period)}
       </span>
       <span className="flex shrink-0 items-center gap-2">
         <span
@@ -407,7 +427,24 @@ function PeriodRow({ onRemove, period }: PeriodRowProps) {
         >
           {amount}
         </span>
-        <span className="flex w-11 justify-end sm:w-7">
+        <span
+          className={cn(
+            "flex justify-end",
+            onEdit === undefined ? "w-11 sm:w-7" : "w-16 gap-1 sm:w-14"
+          )}
+        >
+          {onEdit === undefined ? null : (
+            <Button
+              aria-label={`Edit ${amount} rate from ${formatDisplayDate(period.effectiveOn)}`}
+              className="text-muted-foreground max-sm:size-11"
+              onClick={edit}
+              size="icon-sm"
+              type="button"
+              variant="ghost"
+            >
+              <PencilIcon aria-hidden="true" />
+            </Button>
+          )}
           {period.isFloor ? null : (
             <Button
               aria-label={`Remove ${amount} rate from ${formatDisplayDate(period.effectiveOn)}`}
@@ -434,6 +471,7 @@ function PeriodRow({ onRemove, period }: PeriodRowProps) {
 export function MasterRateStepChart({
   hasOlder,
   loadingOlder,
+  onEdit,
   onRemove,
   onShowOlder,
   periods,
@@ -451,7 +489,7 @@ export function MasterRateStepChart({
       ) : null}
       <ol aria-label="Price periods" className="flex flex-col divide-y divide-border">
         {newestFirst(periods).map((period) => (
-          <PeriodRow key={period.id} onRemove={onRemove} period={period} />
+          <PeriodRow key={period.id} onEdit={onEdit} onRemove={onRemove} period={period} />
         ))}
       </ol>
       {hasOlder ? (

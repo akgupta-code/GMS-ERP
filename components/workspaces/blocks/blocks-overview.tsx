@@ -1,5 +1,6 @@
 "use client";
 
+import { ChevronDownIcon } from "lucide-react";
 import { useCallback, useMemo } from "react";
 import { useRole } from "@/components/providers/role-provider";
 import { useSessionUserId } from "@/components/providers/session-user-provider";
@@ -170,9 +171,13 @@ export function BlocksOverview({ loading = false }: BlocksOverviewProps) {
         </div>
       </div>
       {role === "admin" && (
-        <details className="border bg-card">
-          <summary className="cursor-pointer p-4 font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+        <details className="group/costs border bg-card">
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-3 p-4 font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
             Purchase and transport cost breakdown
+            <ChevronDownIcon
+              aria-hidden="true"
+              className="size-4 shrink-0 group-open/costs:rotate-180"
+            />
           </summary>
           <div className="grid min-w-0 gap-5 px-4 pb-4 xl:grid-cols-2">
             <div className="min-w-0">

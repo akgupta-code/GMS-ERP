@@ -2,6 +2,7 @@ import { z } from "zod";
 import { logDatabaseError, logDatabaseFailure } from "@/lib/api/log-database-error";
 import { type MasterErrorSpec, masterRpcError } from "@/lib/api/master-errors";
 import { authorizeMasterWrite } from "@/lib/api/master-request";
+import { noStore } from "@/lib/api/no-store";
 import { readBody } from "@/lib/api/read-body";
 import { createErrorResponse, createSuccessResponse } from "@/lib/api-utils";
 import { authorizeAdmin } from "@/lib/auth/require-admin";
@@ -25,11 +26,6 @@ const deleteErrorSpec: MasterErrorSpec = {
   noun: "purchase",
   unavailableMessage: "Purchase could not be deleted.",
 };
-
-function noStore<T extends Response>(response: T): T {
-  response.headers.set("Cache-Control", "private, no-store");
-  return response;
-}
 
 function mapUpdateError(code: string, message: string | undefined) {
   if (code === "42501")

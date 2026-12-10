@@ -8,7 +8,7 @@ function Brand() {
     <div className="flex items-center gap-3 font-heading font-semibold text-[19px] text-foreground tracking-[-0.04em]">
       <span
         aria-hidden="true"
-        className="grid size-9 place-items-center bg-[#343a32] text-background dark:bg-[#e4e4e7] dark:text-[#18181b]"
+        className="grid size-9 place-items-center bg-foreground text-background dark:bg-[#e4e4e7] dark:text-[#18181b]"
       >
         <Layers3 className="size-[21px] stroke-[1.5]" />
       </span>
@@ -34,7 +34,7 @@ export function AuthScreen({ startAtMfa = false }: AuthScreenProps) {
     >
       <aside
         aria-label="About Granite ERP"
-        className="hidden flex-col overflow-hidden bg-[#f1f0ec] px-12 pt-11 pb-[30px] text-[#343a32] lg:flex dark:border-white/[0.06] dark:border-r dark:bg-[radial-gradient(ellipse_at_52%_40%,rgb(212_212_216_/_4%),transparent_37%),linear-gradient(145deg,#1a1a1d_0%,#18181b_52%,#151518_100%)] dark:text-[#e4e4e7]"
+        className="hidden flex-col overflow-hidden bg-muted px-12 pt-11 pb-[30px] text-foreground lg:flex dark:border-white/[0.06] dark:border-r dark:bg-[radial-gradient(ellipse_at_52%_40%,rgb(212_212_216_/_4%),transparent_37%),linear-gradient(145deg,#1a1a1d_0%,#18181b_52%,#151518_100%)] dark:text-[#e4e4e7]"
       >
         <Brand />
         <div className="relative isolate mx-[-32px] flex min-h-[280px] flex-1 flex-col items-center justify-center before:absolute before:inset-[13%_10%_24%] before:-z-10 before:bg-[radial-gradient(ellipse,rgb(212_212_216_/_8%),transparent_68%)] before:content-['']">
@@ -47,13 +47,13 @@ export function AuthScreen({ startAtMfa = false }: AuthScreenProps) {
             unoptimized
             width={640}
           />
-          <div className="-mt-2.5 flex items-center gap-2.5 text-[#62675e] text-xs tracking-[0.02em] dark:text-[#a1a1aa]">
-            <span className="h-px w-[22px] bg-[#62675e] opacity-50 dark:bg-[#a1a1aa]" />
+          <div className="-mt-2.5 flex items-center gap-2.5 text-muted-foreground text-xs tracking-[0.02em] dark:text-[#a1a1aa]">
+            <span className="h-px w-[22px] bg-muted-foreground opacity-50 dark:bg-[#a1a1aa]" />
             <span>Natural materials. Connected operations.</span>
           </div>
         </div>
         <div className="mt-[42px] flex flex-col gap-[18px]">
-          <p className="font-medium text-[#62675e] text-xs leading-4 tracking-[0.15em] dark:text-[#a1a1aa]">
+          <p className="font-medium text-muted-foreground text-xs leading-4 tracking-[0.15em] dark:text-[#a1a1aa]">
             FROM BLOCK TO BUSINESS
           </p>
           <h2 className="font-[450] font-heading text-[clamp(30px,2.8vw,42px)] leading-[1.15] tracking-[-0.045em]">
@@ -61,13 +61,13 @@ export function AuthScreen({ startAtMfa = false }: AuthScreenProps) {
             <br />
             for your everyday.
           </h2>
-          <p className="text-[#62675e] text-[13px] leading-[22px] dark:text-[#a1a1aa]">
+          <p className="text-[13px] text-muted-foreground leading-[22px] dark:text-[#a1a1aa]">
             Inventory, production, and people.
             <br />
             One workspace, built for your stone business.
           </p>
         </div>
-        <p className="mt-[54px] text-[#62675e] text-xs leading-4 dark:text-[#a1a1aa]">
+        <p className="mt-[54px] text-muted-foreground text-xs leading-4 dark:text-[#a1a1aa]">
           Purpose-built for the natural stone industry.
         </p>
       </aside>

@@ -18,6 +18,39 @@ import type { SawingJob, Slab } from "@/types/sawing";
 import type { ScrapEntry } from "@/types/scrap";
 import type { SlabScrapEntry } from "@/types/slab-scrap";
 
+/** The frozen tariffs a job carries, as form values: the machine's rate and the factory's power rate. */
+function jobRateValues(job: SawingJob): Record<string, string> {
+  return {
+    ...(job.appliedAreaRate === null ? {} : { appliedAreaRate: job.appliedAreaRate }),
+    ...(job.appliedPowerRate === null || job.appliedPowerRate === undefined
+      ? {}
+      : { appliedPowerRate: job.appliedPowerRate }),
+  };
+}
+
+/** A sawing job's flat values: identity, dates, dimensions and the two frozen tariffs. */
+function jobValues(
+  job: SawingJob,
+  range: { length: string; width: string } | undefined,
+  count: string
+): Record<string, string> {
+  return {
+    count,
+    cutAxis: job.cutAxis,
+    dimensionUnit: "in",
+    in: job.sawedIn,
+    kerf: job.kerf,
+    length: range?.length ?? "",
+    machine: job.machineId,
+    notes: job.notes,
+    out: job.sawedOut,
+    piece: job.pieceCode,
+    thickness: job.thickness,
+    width: range?.width ?? "",
+    ...jobRateValues(job),
+  };
+}
+
 /** The rows one factory read produces, in the shapes the workspaces and forms consume. */
 export interface FactoryRecordMaps {
   allRecords: FactoryRecords;
@@ -633,21 +666,7 @@ export function mapFactoryRecords(
         width: range.width,
       })),
       selectedIds: [],
-      values: {
-        count,
-        cutAxis: job.cutAxis,
-        dimensionUnit: "in",
-        in: job.sawedIn,
-        kerf: job.kerf,
-        length: firstRange?.length ?? "",
-        machine: job.machineId,
-        notes: job.notes,
-        out: job.sawedOut,
-        piece: job.pieceCode,
-        thickness: job.thickness,
-        width: firstRange?.width ?? "",
-        ...(job.appliedAreaRate === null ? {} : { appliedAreaRate: job.appliedAreaRate }),
-      },
+      values: jobValues(job, firstRange, count),
     };
     // Slabs keep the newest job first; inside a job they follow their ascending serial.
     for (const slab of [...job.slabs].sort((left, right) => left.serial - right.serial)) {

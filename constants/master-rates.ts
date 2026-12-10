@@ -7,6 +7,7 @@ export const FIRST_RATE_DATE = "2000-01-01";
 export const MASTER_RATE_EMPTY_MESSAGES: Record<RatedMasterKind, string> = {
   consumable: "Enter a cost per sq. ft.",
   dressing: "Enter a cost per cut.",
+  power: "Enter a cost per sq. ft.",
   sawing: "Enter a cost per sq. ft.",
   transport: "Enter a delivery charge.",
 };

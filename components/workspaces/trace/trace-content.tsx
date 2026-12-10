@@ -30,6 +30,7 @@ interface TraceContentProps {
   mode: TraceRecordMode;
   onRetry: () => void;
   onSelectNode: (node: TraceNode) => void;
+  selectedId: string | null;
 }
 
 export function TraceContent({
@@ -41,6 +42,7 @@ export function TraceContent({
   mode,
   onRetry,
   onSelectNode,
+  selectedId,
 }: TraceContentProps) {
   const config = recordModeConfig(mode);
   if (!hasCode) {
@@ -83,7 +85,7 @@ export function TraceContent({
           aria-busy={isPlaceholderData}
           className={cn("h-full", isPlaceholderData && "pointer-events-none opacity-60")}
         >
-          <TraceCanvas graph={data} onSelectNode={onSelectNode} />
+          <TraceCanvas graph={data} onSelectNode={onSelectNode} selectedId={selectedId} />
         </div>
         {isPlaceholderData ? (
           <div className="absolute top-3 right-3 z-10">

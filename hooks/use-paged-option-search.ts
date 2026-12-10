@@ -81,6 +81,7 @@ export function usePagedOptionSearch<T>({
     isLoading: enabled && (query.isPending || query.isPlaceholderData),
     /** The current search's first page is not here yet; its rows are withheld. */
     isPlaceholderData: query.isPlaceholderData,
+    refetch: query.refetch,
     rows,
     search,
     setSearch,

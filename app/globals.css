@@ -7,49 +7,51 @@
 
 :root {
   --erp-dvh: 1vh;
-  --background-rgb: 255 255 255;
-  --foreground-rgb: 9 9 11;
-  --card-rgb: 255 255 255;
-  --card-foreground-rgb: 9 9 11;
-  --popover-rgb: 255 255 255;
-  --popover-foreground-rgb: 9 9 11;
+  --background-rgb: 240 239 236;
+  --foreground-rgb: 28 25 23;
+  --card-rgb: 248 247 245;
+  --card-foreground-rgb: 28 25 23;
+  --popover-rgb: 250 249 247;
+  --popover-foreground-rgb: 28 25 23;
   --primary-rgb: 20 71 230;
   --primary-foreground-rgb: 239 246 255;
-  --secondary-rgb: 244 244 245;
-  --secondary-foreground-rgb: 24 24 27;
-  --muted-rgb: 244 244 245;
-  --muted-foreground-rgb: 111 111 121;
-  --accent-rgb: 244 244 245;
-  --accent-foreground-rgb: 24 24 27;
-  --destructive-rgb: 231 0 11;
-  --success-rgb: 0 130 54;
-  --border-rgb: 228 228 231;
-  --border-alpha: 1;
-  --input-rgb: 148 148 156;
-  --input-alpha: 1;
-  --ring-rgb: 159 159 169;
+  --secondary-rgb: 233 231 228;
+  --secondary-foreground-rgb: 28 25 23;
+  --muted-rgb: 233 231 228;
+  --muted-foreground-rgb: 98 92 87;
+  --accent-rgb: 233 231 228;
+  --accent-foreground-rgb: 28 25 23;
+  --destructive-rgb: 199 0 9;
+  --success-rgb: 0 114 48;
+  --border-rgb: 28 25 23;
+  --border-alpha: 0.11;
+  --input-rgb: 28 25 23;
+  --input-alpha: 0.45;
+  --ring-rgb: 120 113 106;
   --chart-1-rgb: 163 179 255;
   --chart-2-rgb: 97 95 255;
   --chart-3-rgb: 79 57 246;
   --chart-4-rgb: 67 45 215;
   --chart-5-rgb: 55 42 172;
   --radius: 0;
-  --sidebar-rgb: 250 250 250;
-  --sidebar-foreground-rgb: 9 9 11;
+  --sidebar-rgb: 248 247 245;
+  --sidebar-foreground-rgb: 28 25 23;
   --sidebar-primary-rgb: 21 93 252;
   --sidebar-primary-text-rgb: 20 71 230;
   --sidebar-primary-foreground-rgb: 239 246 255;
-  --sidebar-accent-rgb: 244 244 245;
-  --sidebar-accent-foreground-rgb: 24 24 27;
-  --sidebar-border-rgb: 228 228 231;
-  --sidebar-border-alpha: 1;
-  --sidebar-ring-rgb: 113 113 123;
-  --erp-hover: rgb(250 250 250);
-  --erp-strip: rgb(251 251 252);
-  --erp-divider: rgb(173 173 176);
-  --erp-secondary-hover: rgb(229 229 231);
-  --erp-selection: rgb(239 243 255);
-  --erp-sidebar-selection-rgb: 221 230 255;
+  --sidebar-accent-rgb: 233 231 228;
+  --sidebar-accent-foreground-rgb: 28 25 23;
+  --sidebar-border-rgb: 28 25 23;
+  --sidebar-border-alpha: 0.11;
+  --sidebar-ring-rgb: 120 113 106;
+  --erp-shell-sidebar-rgb: 248 247 245;
+  --erp-shell-hover-rgb: 236 234 230;
+  --erp-hover: rgb(241 240 237);
+  --erp-strip: rgb(244 243 240);
+  --erp-divider: rgb(208 203 196);
+  --erp-secondary-hover: rgb(226 224 220);
+  --erp-selection: rgb(228 234 250);
+  --erp-sidebar-selection-rgb: 218 228 250;
   color-scheme: light;
 }
 
@@ -57,6 +59,35 @@
   :root {
     --erp-dvh: 1dvh;
   }
+}
+
+/* Light surfaces. Dark is untouched: these selectors only match when <html> is not .dark. */
+:root:not(.dark) [class~="group/button"][class~="bg-background"] {
+  background-color: rgb(var(--card-rgb));
+  border-color: var(--input);
+  box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+}
+
+:root:not(.dark) [class~="group/button"][class~="bg-background"]:hover,
+:root:not(.dark)
+  [class~="group/button"][class~="bg-background"][aria-expanded="true"] {
+  background-color: var(--muted);
+}
+
+:root:not(.dark) [data-slot="input-group"],
+:root:not(.dark) [data-slot="input"]:not(:disabled) {
+  background-color: rgb(var(--card-rgb));
+}
+
+:root:not(.dark)
+  [data-slot="table-header"][class~="sticky"]:not([class~="bg-card"]) {
+  background-color: var(--erp-strip);
+  box-shadow: none;
+}
+
+/* Pinned header cells carry bg-muted; in light they take the same strip fill as the sticky header row. */
+:root:not(.dark) [data-slot="table-header"] [class~="bg-muted"] {
+  background-color: var(--erp-strip);
 }
 
 html {
@@ -84,7 +115,7 @@ html {
   --border-alpha: 0.1;
   --input-rgb: 255 255 255;
   --input-alpha: 0.15;
-  --ring-rgb: 113 113 123;
+  --ring-rgb: 161 161 170;
   --sidebar-rgb: 24 24 27;
   --sidebar-foreground-rgb: 250 250 250;
   --sidebar-primary-rgb: 43 127 255;
@@ -101,6 +132,8 @@ html {
   --erp-secondary-hover: rgb(47 47 50);
   --erp-selection: rgb(24 27 36);
   --erp-sidebar-selection-rgb: 38 48 66;
+  --erp-shell-sidebar-rgb: 39 39 42;
+  --erp-shell-hover-rgb: 47 47 50;
   color-scheme: dark;
 }
 
@@ -172,12 +205,25 @@ html {
   --erp-z-sticky-header: 20;
   --erp-z-floating-actions: 30;
   --erp-z-mobile-navigation: 40;
-  --sidebar: var(--muted);
-  --sidebar-rgb: var(--muted-rgb);
-  --sidebar-accent-rgb: var(--erp-sidebar-selection-rgb);
+  --sidebar: rgb(var(--erp-shell-sidebar-rgb));
+  --sidebar-rgb: var(--erp-shell-sidebar-rgb);
+  /* Hover and focus use a neutral tint. The blue selection tint is reserved for the active item (below). */
+  --sidebar-accent-rgb: var(--erp-shell-hover-rgb);
   --sidebar-accent: rgb(var(--sidebar-accent-rgb));
-  --sidebar-accent-foreground-rgb: var(--sidebar-primary-text-rgb);
-  --sidebar-accent-foreground: var(--sidebar-primary-text);
+  --sidebar-accent-foreground-rgb: var(--sidebar-foreground-rgb);
+  --sidebar-accent-foreground: var(--sidebar-foreground);
+}
+
+/* The active sidebar item keeps the blue tint and blue text. The attribute selector outranks the shadcn hover and data-active utilities, so the item still reads as active while hovered. */
+.erp-shell [class~="group/menu-button"][data-active] {
+  color: var(--sidebar-primary-text);
+  background-color: rgb(var(--erp-sidebar-selection-rgb));
+}
+
+.erp-shell
+  [class~="group/menu-button"][data-active]
+  ~ [data-slot="sidebar-menu-badge"] {
+  color: var(--sidebar-primary-text);
 }
 
 .erp-purchase-table,
@@ -784,7 +830,7 @@ html {
   }
 
   .erp-record-row[data-state="selected"] {
-    background: var(--sidebar-accent);
+    background: rgb(var(--erp-sidebar-selection-rgb));
     box-shadow: inset 2px 0 0 var(--primary);
   }
 
@@ -1072,16 +1118,18 @@ html {
     content: "";
   }
 
+  /* Underline tabs scroll sideways rather than wrap when they do not fit. */
   .erp-shell [data-slot="tabs"] [data-slot="tabs-list"].erp-settings-tabs {
     height: auto;
-    min-height: var(--erp-mobile-control-height);
+    overflow-x: auto;
+    overflow-y: hidden;
   }
 
   .erp-shell
     [data-slot="tabs"]
     [data-slot="tabs-list"].erp-settings-tabs
     [data-slot="tabs-trigger"] {
-    height: auto;
+    height: var(--erp-mobile-control-height);
     min-height: var(--erp-mobile-control-height);
     padding-inline: 8px;
     font-size: 14px;
@@ -1092,6 +1140,14 @@ html {
     align-items: center;
     min-height: var(--erp-mobile-control-height);
   }
+}
+
+/* The variant's underline sits 1px above the list's 1px bottom border. Drop it 1px so its bottom edge meets the border's bottom edge; the mobile list clips at that same edge. */
+.erp-shell
+  [data-slot="tabs"]
+  [data-slot="tabs-list"].erp-settings-tabs
+  [data-slot="tabs-trigger"]::after {
+  bottom: -6px;
 }
 
 /* Toasts (components/providers/app-toaster.tsx mounts components/ui/toast.tsx, which is shadcn-owned). The toast is portalled outside .erp-shell, so selectors start at :root to outrank the component's utility classes. Desktop follows the popover and dropdown surfaces: 12px text, 10px padding, shadow-md, bottom-right. Mobile follows the mobile controls: 14px/22px text, 44px touch targets, 16px gutter, stacked from the top below the 60px header and its safe-area inset. The viewport sits above sheets and dialogs (z-index 60), so a toast raised inside one stays visible. */
@@ -1240,6 +1296,13 @@ html {
 :root [data-slot="button"]:active:not([aria-haspopup]),
 :root [data-slot="calendar"] nav > button:active:not([aria-haspopup]) {
   --tw-translate-y: 0px;
+}
+
+/* Keyboard focus on buttons gets a foreground outline, since the ring token alone reads weakly on a filled or outlined button. :focus-visible keeps mouse clicks outline-free. */
+:root [data-slot="button"]:focus-visible,
+:root [data-slot="switch"]:focus-visible {
+  outline: 2px solid var(--foreground);
+  outline-offset: 2px;
 }
 
 /* Trace canvas: React Flow's own look replaced with the app's card, border and status tokens. */

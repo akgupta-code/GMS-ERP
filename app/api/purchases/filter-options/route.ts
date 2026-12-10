@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { logDatabaseError } from "@/lib/api/log-database-error";
+import { noStore } from "@/lib/api/no-store";
 import { createErrorResponse, createSuccessResponse } from "@/lib/api-utils";
 import { authorizeMember } from "@/lib/auth/require-member";
 import { hasSameOrigin } from "@/lib/auth/require-same-origin";
@@ -10,11 +11,6 @@ const blockPurchaseFilterOptionsRowSchema = z.object({
   quarries: z.array(z.string()),
   units: z.array(z.string()),
 });
-
-function noStore<T extends Response>(response: T): T {
-  response.headers.set("Cache-Control", "private, no-store");
-  return response;
-}
 
 function isSameOriginRead(request: Request): boolean {
   const origin = request.headers.get("origin");

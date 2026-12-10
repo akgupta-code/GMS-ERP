@@ -2,9 +2,9 @@ import "server-only";
 import type { NextResponse } from "next/server";
 import type { ZodType } from "zod";
 import { logDatabaseError } from "@/lib/api/log-database-error";
+import { authorizeMasterRead, confirmMasterRead } from "@/lib/api/master-request";
 import { createErrorResponse, createSuccessResponse } from "@/lib/api-utils";
-import { authorizeAdmin } from "@/lib/auth/require-admin";
-import { hasSameOrigin } from "@/lib/auth/require-same-origin";
+import { hasSameOriginRead } from "@/lib/auth/require-same-origin";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { traceGraphSchema } from "@/lib/validations/trace";
 import type { TraceRecordMode } from "@/types/trace";
@@ -28,12 +28,6 @@ interface TraceReadInput<P, T> {
   success?: (data: T) => unknown;
 }
 
-function isSameOriginRead(request: Request): boolean {
-  const origin = request.headers.get("origin");
-  if (origin !== null) return origin === new URL(request.url).origin && hasSameOrigin(request);
-  return request.headers.get("sec-fetch-site") === "same-origin";
-}
-
 /** The shared trace route body: same-origin, then administrator and account pin, then parse, then the read with an administrator recheck before any data is returned, then graph/schema validation and the one error mapping every trace route uses. Trace is administrator-only, so every trace route refuses an employee with the masters' 403. */
 export async function readTrace<P, T>({
   request,
@@ -45,19 +39,13 @@ export async function readTrace<P, T>({
   notFoundMessage,
   success,
 }: TraceReadInput<P, T>): Promise<NextResponse> {
-  if (!isSameOriginRead(request)) {
+  if (!hasSameOriginRead(request)) {
     return createErrorResponse("FORBIDDEN", "Not authorized.", 403);
   }
 
-  const [parsed, authorization] = await Promise.all([parse(), authorizeAdmin()]);
+  // The master guard is the administrator check with the second factor and the account pin.
+  const [parsed, authorization] = await Promise.all([parse(), authorizeMasterRead(request)]);
   if (authorization.error) return authorization.error;
-  if (request.headers.get("X-Expected-User-Id") !== authorization.session.userId) {
-    return createErrorResponse(
-      "FORBIDDEN",
-      "The active account changed. Reload and try again.",
-      403
-    );
-  }
 
   if (!parsed.ok) {
     return createErrorResponse(
@@ -68,14 +56,11 @@ export async function readTrace<P, T>({
   }
 
   const supabase = await createServerSupabaseClient();
-  const [{ data, error }, recheck] = await Promise.all([
+  const [{ data, error }, recheckError] = await Promise.all([
     read(supabase, parsed.value),
-    authorizeAdmin(),
+    confirmMasterRead(authorization.session.userId),
   ]);
-  if (recheck.error) return recheck.error;
-  if (recheck.session.userId !== authorization.session.userId) {
-    return createErrorResponse("FORBIDDEN", "Not authorized.", 403);
-  }
+  if (recheckError) return recheckError;
 
   if (error) {
     logDatabaseError({

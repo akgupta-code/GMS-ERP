@@ -2,17 +2,13 @@ import { z } from "zod";
 import { logDatabaseFailure } from "@/lib/api/log-database-error";
 import { type MasterErrorSpec, masterRpcError } from "@/lib/api/master-errors";
 import { authorizeMasterWrite } from "@/lib/api/master-request";
+import { noStore } from "@/lib/api/no-store";
 import { createErrorResponse, createSuccessResponse } from "@/lib/api-utils";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { versionSchema } from "@/lib/validations/version";
 
 interface ScrapRouteContext {
   params: Promise<{ scrapId: string }>;
-}
-
-function noStore<T extends Response>(response: T): T {
-  response.headers.set("Cache-Control", "private, no-store");
-  return response;
 }
 
 const deleteErrorSpec: MasterErrorSpec = {

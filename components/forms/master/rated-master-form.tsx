@@ -304,19 +304,24 @@ interface RatedStepsProps {
 
 /** The review that replaces the rate area while a change is previewed. */
 function RatedSteps({ editing, flow, identityChanged, identityRows }: RatedStepsProps) {
-  if (!editing || flow.viewing) {
+  if (!editing || flow.viewing || flow.summary === null) {
     return null;
   }
+  const namedPeriod = flow.mode !== null && flow.mode.action !== "add" ? flow.mode.period : null;
   if (flow.formReview) {
     return (
       <MasterRateReview
         changes={identityRows}
-        flow={flow}
+        namedPeriod={namedPeriod}
+        periods={flow.periods}
+        summary={flow.summary}
         title={identityChanged ? "Confirm changes" : "Confirm rate change"}
       />
     );
   }
-  return <MasterRateReview flow={flow} />;
+  return (
+    <MasterRateReview namedPeriod={namedPeriod} periods={flow.periods} summary={flow.summary} />
+  );
 }
 
 interface RatedFooterProps {

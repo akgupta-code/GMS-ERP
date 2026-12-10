@@ -5,6 +5,7 @@ import type { MasterRateSchedulePeriod, MasterRateScheduleQuery } from "@/types/
 
 function hasScheduleMaster(query: MasterRateScheduleQuery): boolean {
   return (
+    query.power ||
     query.dressingIds.length > 0 ||
     query.sawingIds.length > 0 ||
     query.consumableIds.length > 0 ||

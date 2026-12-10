@@ -1,7 +1,7 @@
 import { DAYBOOK_PHOTO_BUCKET, DAYBOOK_PHOTO_MAX_BYTES } from "@/constants/daybook";
-import { noStore } from "@/lib/api/daybook-request";
 import { logDatabaseError } from "@/lib/api/log-database-error";
 import { authorizeMemberWrite } from "@/lib/api/master-request";
+import { noStore } from "@/lib/api/no-store";
 import { readBodyBytes } from "@/lib/api/read-body";
 import { createErrorResponse, createSuccessResponse } from "@/lib/api-utils";
 import {

@@ -738,8 +738,8 @@ export function getTransportShare(
   return blocks > 0 ? getTransportCharge(receipt, records, data) / blocks : 0;
 }
 /**
- * Sawing figures for a draft: output area (sq. ft., unrounded), sawing cost (₹ = area × the
- * job's per-sq-ft tariffs, unrounded), slab count, elapsed hours (null while IN/OUT are not a
+ * Sawing figures for a draft: output area (sq. ft., unrounded), sawing cost and power cost (₹ = area ×
+ * the job's per-sq-ft tariffs, unrounded), slab count, elapsed hours (null while IN/OUT are not a
  * positive interval) and the ideal slab count the count is validated against.
  */
 export function getSawingTotals(draft: FactoryDraft, records: FactoryRecords, data: MasterData) {
@@ -756,7 +756,14 @@ export function getSawingTotals(draft: FactoryDraft, records: FactoryRecords, da
   const count = sawingSlabCount(draft);
   const area = sawingOutputArea(draft);
   const rates = sawingRates(draft.values, data);
-  return { area, cost: area * rates.area, count, hours, ideal };
+  return {
+    area,
+    cost: area * rates.area,
+    count,
+    hours,
+    ideal,
+    powerCost: area * rates.power,
+  };
 }
 /**
  * Processing cost in ₹ = Σ consumable rate × consumed area over the entry's rows. Unrounded;
@@ -770,7 +777,7 @@ export function absorptionCost(draft: FactoryDraft, data: MasterData) {
 }
 
 /**
- * Per-slab shares of the dressing, purchase, sawing and transport costs of a sawing job, in ₹.
+ * Per-slab shares of the dressing, purchase, sawing, power and transport costs of a sawing job, in ₹.
  * Each source cost is divided by the job's slab count (the agreed V1 rule). Unrounded, so the
  * per-slab shares add back to the job costs.
  */
@@ -783,6 +790,7 @@ export function getSawingSlabCosts(draft: FactoryDraft, records: FactoryRecords,
   const costs = getDressedPieceCosts(records, piece.dressingId, piece.id, data);
   return {
     dressing: costs.dressing / totals.count,
+    power: totals.powerCost / totals.count,
     purchase: costs.purchase / totals.count,
     sawing: totals.cost / totals.count,
     transport: costs.transport / totals.count,

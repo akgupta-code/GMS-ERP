@@ -16,6 +16,7 @@ export interface LotDetailStages {
   dressing: string;
   grinding: string;
   polishing: string;
+  power: string;
   purchase: string;
   sawing: string;
   scrap: string;

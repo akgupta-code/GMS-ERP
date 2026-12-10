@@ -31,6 +31,8 @@ import {
   isCalendarDay,
   masterRateApplySchema,
   masterRateChangeSchema,
+  powerCostApplySchema,
+  powerCostChangeSchema,
 } from "@/lib/validations/master-rate";
 import type { MasterRatePeriod, RatedMasterKind } from "@/types/master-rate";
 
@@ -57,6 +59,10 @@ const OWNER_ROUTES: Record<RatedMasterKind, OwnerRoute> = {
   dressing: {
     notFoundMessage: "Dressing machine not found.",
     route: "/api/dressing-machines/[dressingMachineId]/rates",
+  },
+  power: {
+    notFoundMessage: "Power cost not found.",
+    route: "/api/power-cost/rates",
   },
   sawing: {
     notFoundMessage: "Sawing machine not found.",
@@ -194,7 +200,50 @@ export async function readMasterRateHistory(
   if (!isUuid(ownerId)) {
     return createErrorResponse("NOT_FOUND", notFoundMessage, 404);
   }
+  const { userId } = authorization.session;
+  const spec = specFor(kind, "The rates could not be loaded.");
+  return historyResponse(request, kind, ownerId, route, spec, userId);
+}
 
+/** The power master's one row, as `master_rates(p_power => true)` returns it. */
+const powerRowSchema = z.object({ id: z.uuid(), kind: z.literal("power") });
+
+/**
+ * `GET /api/power-cost/rates`: the factory-wide power master's dated rows. The route resolves the
+ * singleton's id itself, so the browser names no owner. Administrators only, as the four masters.
+ */
+export async function readPowerCostHistory(request: Request): Promise<Response> {
+  if (!isSameOriginRead(request)) return forbidden();
+  const authorization = await authorizeMasterRead(request);
+  if (authorization.error) return authorization.error;
+  const { userId } = authorization.session;
+  const { route } = OWNER_ROUTES.power;
+  const spec = specFor("power", "The rates could not be loaded.");
+
+  const supabase = await createServerSupabaseClient();
+  const owner = await supabase.rpc("master_rates", { p_power: true });
+  if (owner.error) return failure(owner.error, spec, route, request.method, userId);
+
+  const rows = z.array(powerRowSchema).safeParse(owner.data);
+  if (!rows.success) {
+    return unexpectedShape(spec, route, request.method, userId, "master_rates");
+  }
+  const [power] = rows.data;
+  if (!power) {
+    return createErrorResponse("NOT_FOUND", spec.notFoundMessage, 404);
+  }
+  return historyResponse(request, "power", power.id, route, spec, userId);
+}
+
+/** The page of a master's dated rows both history reads answer with. */
+async function historyResponse(
+  request: Request,
+  kind: RatedMasterKind,
+  ownerId: string,
+  route: string,
+  spec: MasterRateErrorSpec,
+  userId: string
+): Promise<Response> {
   const params = new URL(request.url).searchParams;
   const before = params.get("before");
   const startsOn = params.get("startsOn");
@@ -208,8 +257,6 @@ export async function readMasterRateHistory(
   }
   const withChanges = params.get("include") === "changes" && before === null && startsOn === null;
 
-  const { userId } = authorization.session;
-  const spec = specFor(kind, "The rates could not be loaded.");
   const supabase = await createServerSupabaseClient();
   const [periods, changes, recheck] = await Promise.all([
     supabase.rpc("master_rate_history", { p_kind: kind, p_owner_id: ownerId }),
@@ -357,11 +404,94 @@ export async function applyMasterRate(
   return createSuccessResponse(mapMasterRateSummary(summary.data));
 }
 
+/** `POST /api/power-cost/rates/preview`: the figures a power change would produce. Nothing is kept. */
+export async function previewPowerCost(request: Request): Promise<Response> {
+  const authorization = await authorizeMasterWrite(request);
+  if (authorization.error) return authorization.error;
+
+  const { body, tooLarge } = await readBody(request, MAX_BODY_BYTES);
+  if (tooLarge) {
+    return createErrorResponse("VALIDATION_ERROR", "Rate change request is too large.", 413);
+  }
+  const parsed = powerCostChangeSchema().safeParse(body);
+  if (!parsed.success) {
+    return createErrorResponse(
+      "VALIDATION_ERROR",
+      parsed.error.issues[0]?.message ?? "Invalid rate change."
+    );
+  }
+
+  const { userId } = authorization.session;
+  const change = parsed.data;
+  const route = `${OWNER_ROUTES.power.route}/preview`;
+  const spec = specFor("power", "The rate change could not be previewed.");
+  const supabase = await createServerSupabaseClient();
+  const { data, error } = await supabase.rpc("preview_power_cost_change", {
+    p_action: change.action,
+    p_effective_on: change.effectiveOn,
+    p_expected_version: change.expectedVersion,
+    p_fixed_amount: change.fixedAmount,
+    p_period_id: change.periodId,
+    p_production_estimate: change.productionEstimate,
+    p_variable_rate: change.variableRate,
+  });
+  if (error) return failure(error, spec, route, request.method, userId);
+
+  const summary = summaryRowSchema.safeParse(data);
+  if (!summary.success) {
+    return unexpectedShape(spec, route, request.method, userId, "preview_power_cost_change");
+  }
+  return createSuccessResponse(mapMasterRateSummary(summary.data));
+}
+
+/**
+ * `POST /api/power-cost/rates/apply`: the same power change, kept. The body carries the preview's
+ * summary as `guard`; the database refuses the whole change if the figures no longer match it.
+ */
+export async function applyPowerCost(request: Request): Promise<Response> {
+  const authorization = await authorizeMasterWrite(request);
+  if (authorization.error) return authorization.error;
+
+  const { body, tooLarge } = await readBody(request, MAX_BODY_BYTES);
+  if (tooLarge) {
+    return createErrorResponse("VALIDATION_ERROR", "Rate change request is too large.", 413);
+  }
+  const parsed = powerCostApplySchema().safeParse(body);
+  if (!parsed.success) {
+    return createErrorResponse(
+      "VALIDATION_ERROR",
+      parsed.error.issues[0]?.message ?? "Invalid rate change."
+    );
+  }
+
+  const { userId } = authorization.session;
+  const change = parsed.data;
+  const route = `${OWNER_ROUTES.power.route}/apply`;
+  const spec = specFor("power", "The rate change could not be saved.");
+  const supabase = await createServerSupabaseClient();
+  const { data, error } = await supabase.rpc("apply_power_cost_change", {
+    p_action: change.action,
+    p_effective_on: change.effectiveOn,
+    p_expected_version: change.expectedVersion,
+    p_fixed_amount: change.fixedAmount,
+    p_guard: toMasterRateGuard(change.guard),
+    p_period_id: change.periodId,
+    p_production_estimate: change.productionEstimate,
+    p_variable_rate: change.variableRate,
+  });
+  if (error) return failure(error, spec, route, request.method, userId);
+
+  const summary = summaryRowSchema.safeParse(data);
+  if (!summary.success) {
+    return unexpectedShape(spec, route, request.method, userId, "apply_power_cost_change");
+  }
+  return createSuccessResponse(mapMasterRateSummary(summary.data));
+}
+
 /**
  * `GET /api/master-rate-schedules`: the dated rows of the masters a draft names. Any active member
  * may read it; the database returns no rows to anyone but an administrator.
- */
-export async function readMasterRateSchedules(request: Request): Promise<Response> {
+ */ export async function readMasterRateSchedules(request: Request): Promise<Response> {
   if (!isSameOriginRead(request)) return forbidden();
   const authorization = await authorizeMemberRead(request);
   if (authorization.error) return authorization.error;
@@ -382,6 +512,7 @@ export async function readMasterRateSchedules(request: Request): Promise<Respons
       p_carrier: query.carrierId,
       p_consumables: query.consumableIds,
       p_dressing: query.dressingIds,
+      p_power: query.power,
       p_quarry: query.quarryId,
       p_sawing: query.sawingIds,
     }),

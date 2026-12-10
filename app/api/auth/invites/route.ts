@@ -4,12 +4,20 @@ import { readBody } from "@/lib/api/read-body";
 import { createErrorResponse } from "@/lib/api-utils";
 import { requireMembership } from "@/lib/auth/require-membership";
 import { hasSameOrigin } from "@/lib/auth/require-same-origin";
+import { signProfileAvatars } from "@/lib/profiles/storage";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { inviteCreateSchema } from "@/lib/validations/auth";
 
 const MAX_BODY_BYTES = 65_536;
 const AUTH_USERS_PAGE_SIZE = 1000;
+
+/** The part of a member's profile the People tab shows. */
+interface MemberProfileRow {
+  avatar_path: string | null;
+  display_name: string | null;
+  user_id: string;
+}
 
 /** Reads Auth user emails page by page, so the load costs one call per 1,000 accounts, not one per member. */
 async function listAuthEmailsByUserId(): Promise<
@@ -76,22 +84,57 @@ export async function GET() {
       .map((member) => member.user_id)
   );
 
-  const employees = (members ?? []).map((member) => ({
-    createdAt: member.created_at,
-    email: authEmails.emails.get(member.user_id) ?? "Unavailable",
-    role: member.role,
-    status: member.status,
-    updatedAt: member.updated_at,
-    userId: member.user_id,
-  }));
+  // Names and pictures are the members' own, set on their profile. A read that fails leaves every
+  // member on their email, so the table still loads. Invite creators are read too, so a creator
+  // who is no longer a member still shows their name.
+  const profileLog = { method: "GET", route: "/api/auth/invites", userId: membership.userId };
+  const profileIds = [
+    ...new Set([
+      ...(members ?? []).map((member) => member.user_id),
+      ...(invites ?? []).flatMap((invite) => (invite.created_by ? [invite.created_by] : [])),
+    ]),
+  ];
+  const profileRead =
+    profileIds.length > 0
+      ? await supabaseAdmin
+          .from("profiles")
+          .select("user_id, display_name, avatar_path")
+          .in("user_id", profileIds)
+      : null;
+  if (profileRead?.error) logDatabaseError({ error: profileRead.error, ...profileLog });
+  const profileRows = (profileRead?.data ?? []) as MemberProfileRow[];
+  const profiles = new Map(profileRows.map((row) => [row.user_id, row]));
+  const avatarPaths = [...profiles.values()].flatMap((row) =>
+    row.avatar_path ? [row.avatar_path] : []
+  );
+  const avatarUrls = await signProfileAvatars(avatarPaths, profileLog);
+
+  const employees = (members ?? []).map((member) => {
+    const profile = profiles.get(member.user_id);
+    return {
+      avatarUrl: profile?.avatar_path ? (avatarUrls.get(profile.avatar_path) ?? null) : null,
+      createdAt: member.created_at,
+      displayName: profile?.display_name ?? null,
+      email: authEmails.emails.get(member.user_id) ?? "Unavailable",
+      role: member.role,
+      status: member.status,
+      updatedAt: member.updated_at,
+      userId: member.user_id,
+    };
+  });
 
   return Response.json(
     {
       employees,
       invites: (invites ?? []).map((invite) => {
         const createdByMe = invite.created_by === membership.userId;
+        const creatorProfile = invite.created_by ? profiles.get(invite.created_by) : undefined;
         return {
           created_at: invite.created_at,
+          created_by_avatar_url: creatorProfile?.avatar_path
+            ? (avatarUrls.get(creatorProfile.avatar_path) ?? null)
+            : null,
+          created_by_display_name: creatorProfile?.display_name ?? null,
           created_by_email: invite.created_by
             ? (authEmails.emails.get(invite.created_by) ?? null)
             : null,

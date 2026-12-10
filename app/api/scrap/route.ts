@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { logDatabaseError, logDatabaseFailure } from "@/lib/api/log-database-error";
+import { noStore } from "@/lib/api/no-store";
 import { readBody } from "@/lib/api/read-body";
 import { scrapRpcError } from "@/lib/api/scrap-errors";
 import { createErrorResponse, createSuccessResponse } from "@/lib/api-utils";
@@ -12,11 +13,6 @@ import { scrapRecordSchema } from "@/lib/validations/scrap-input";
 // `app_private.parse_scrap_payload` refuses a payload above 1 MiB, so the route caps the body
 // at the same size and answers 413 before parsing.
 const MAX_BODY_BYTES = 1_048_576;
-
-function noStore<T extends Response>(response: T): T {
-  response.headers.set("Cache-Control", "private, no-store");
-  return response;
-}
 
 function hasExpectedUser(request: Request, userId: string): boolean {
   return request.headers.get("X-Expected-User-Id") === userId;

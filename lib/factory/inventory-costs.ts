@@ -15,6 +15,7 @@ export const productionCostStages = [
   { key: "transport", label: "Transport" },
   { key: "dressing", label: "Dressing" },
   { key: "sawing", label: "Sawing" },
+  { key: "power", label: "Power" },
   { key: "grinding", label: "Grinding" },
   { key: "curing", label: "Curing" },
   { key: "polishing", label: "Polishing" },
@@ -29,6 +30,7 @@ function emptyProductionCosts(): ProductionCosts {
     dressing: 0,
     grinding: 0,
     polishing: 0,
+    power: 0,
     purchase: 0,
     sawing: 0,
     scrap: 0,
@@ -37,7 +39,7 @@ function emptyProductionCosts(): ProductionCosts {
 }
 
 /**
- * A slab's cost breakdown in ₹: its sawing-job shares (purchase, transport, dressing, sawing)
+ * A slab's cost breakdown in ₹: its sawing-job shares (purchase, transport, dressing, sawing, power)
  * plus each later process's absorption, split equally over that entry's processed slabs (the
  * agreed V1 rule), plus the scrap cost it absorbed. `null` when a source log is missing.
  */

@@ -8,6 +8,8 @@ import type {
   MasterRateSchedulePeriod,
   MasterRateScheduleQuery,
   MasterRateSummary,
+  PowerCostApplyInput,
+  PowerCostChangeInput,
   RatedMasterKind,
   SaleCostNote,
 } from "@/types/master-rate";
@@ -71,6 +73,30 @@ export function applyMasterRateChange(
   });
 }
 
+/** The figures a proposed power change would produce. Nothing is saved. */
+export function previewPowerCostChange(
+  userId: string,
+  input: PowerCostChangeInput
+): Promise<MasterRateSummary> {
+  return fetchClient(`${masterRatePath("power", "")}/preview`, {
+    body: JSON.stringify(input),
+    headers: { "X-Expected-User-Id": userId },
+    method: "POST",
+  });
+}
+
+/** Saves the power change. The guard is the preview's summary; a changed figure refuses the change. */
+export function applyPowerCostChange(
+  userId: string,
+  input: PowerCostApplyInput
+): Promise<MasterRateSummary> {
+  return fetchClient(`${masterRatePath("power", "")}/apply`, {
+    body: JSON.stringify(input),
+    headers: { "X-Expected-User-Id": userId },
+    method: "POST",
+  });
+}
+
 /** The dated rows of the masters a draft names. Members receive none. */
 export async function fetchMasterRateSchedules(
   userId: string,
@@ -85,6 +111,7 @@ export async function fetchMasterRateSchedules(
     params.set("carrier", query.carrierId);
     params.set("quarry", query.quarryId);
   }
+  if (query.power) params.set("power", "1");
   const { rows } = await fetchClient<{ rows: MasterRateSchedulePeriod[] }>(
     `/api/master-rate-schedules?${params}`,
     {

@@ -6,6 +6,7 @@ function scheduleKeyPart(query: MasterRateScheduleQuery) {
     carrierId: query.carrierId,
     consumableIds: [...query.consumableIds].sort(),
     dressingIds: [...query.dressingIds].sort(),
+    power: query.power,
     quarryId: query.quarryId,
     sawingIds: [...query.sawingIds].sort(),
   };

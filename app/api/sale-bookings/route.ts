@@ -1,4 +1,5 @@
 import { logDatabaseFailure } from "@/lib/api/log-database-error";
+import { noStore } from "@/lib/api/no-store";
 import { readBody } from "@/lib/api/read-body";
 import { saleBookingRpcError, saleBookingUnavailableError } from "@/lib/api/sale-booking-errors";
 import { createErrorResponse, createSuccessResponse } from "@/lib/api-utils";
@@ -10,11 +11,6 @@ import { saleBookingCreateSchema } from "@/lib/validations/sale-booking-input";
 
 // A booking write carries up to 1,000 lines and lot prices, so the cap is 4 MiB.
 const MAX_BODY_BYTES = 4_194_304;
-
-function noStore<T extends Response>(response: T): T {
-  response.headers.set("Cache-Control", "private, no-store");
-  return response;
-}
 
 function hasExpectedUser(request: Request, userId: string): boolean {
   return request.headers.get("X-Expected-User-Id") === userId;

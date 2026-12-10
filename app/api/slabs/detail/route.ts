@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { logDatabaseError } from "@/lib/api/log-database-error";
+import { noStore } from "@/lib/api/no-store";
 import { createErrorResponse, createSuccessResponse } from "@/lib/api-utils";
 import { authorizeMember } from "@/lib/auth/require-member";
 import { hasSameOrigin } from "@/lib/auth/require-same-origin";
@@ -26,11 +27,6 @@ const slabDetailSchema = z.object({
 
 /** The code the details sheet holds, `#?<piece code>-S<n>`, the same shape `formatFactoryCode` reads. */
 const REFERENCE_PATTERN = /^#?[A-Z][A-Z0-9]*-[0-9]+(-[0-9]{2})?(\/[0-9]+)?(-S[0-9]+)?$/;
-
-function noStore<T extends Response>(response: T): T {
-  response.headers.set("Cache-Control", "private, no-store");
-  return response;
-}
 
 function isSameOriginRead(request: Request): boolean {
   const origin = request.headers.get("origin");

@@ -7,6 +7,7 @@ import { ContractorManager } from "@/components/admin/contractor-manager";
 import { CustomerCategoryView } from "@/components/admin/customer-category-view";
 import { DressingCategoryView } from "@/components/admin/dressing-category-view";
 import { MasterDataDirectory } from "@/components/admin/master-data-directory";
+import { PowerCostCategoryView } from "@/components/admin/power-cost-category-view";
 import { ProcessingCategoryView } from "@/components/admin/processing-category-view";
 import { QuarryCategoryView } from "@/components/admin/quarry-category-view";
 import { SawingCategoryView } from "@/components/admin/sawing-category-view";
@@ -28,6 +29,7 @@ const PAGED_CATEGORY_VIEWS: Partial<Record<MasterCategory, ComponentType>> = {
   carriers: CarrierCategoryView,
   customers: CustomerCategoryView,
   dressing: DressingCategoryView,
+  power: PowerCostCategoryView,
   processing: ProcessingCategoryView,
   quarries: QuarryCategoryView,
   sawing: SawingCategoryView,

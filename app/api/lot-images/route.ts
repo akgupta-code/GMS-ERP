@@ -1,5 +1,6 @@
 import { LOT_IMAGE_BUCKET, LOT_IMAGE_MAX_BYTES } from "@/constants/lot-images";
 import { logDatabaseError } from "@/lib/api/log-database-error";
+import { noStore } from "@/lib/api/no-store";
 import { createErrorResponse, createSuccessResponse } from "@/lib/api-utils";
 import { authorizeMember } from "@/lib/auth/require-member";
 import { hasSameOrigin } from "@/lib/auth/require-same-origin";
@@ -12,11 +13,6 @@ import {
 import { supabaseAdmin } from "@/lib/supabase/admin";
 
 const ROUTE = "/api/lot-images";
-
-function noStore<T extends Response>(response: T): T {
-  response.headers.set("Cache-Control", "private, no-store");
-  return response;
-}
 
 /**
  * Stores one compressed image before the lot write that names it. The body is the raw image

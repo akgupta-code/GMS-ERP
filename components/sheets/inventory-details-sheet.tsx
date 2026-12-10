@@ -85,6 +85,7 @@ function productionCostTotals(detail: LotDetail): InventoryProductionCostTotals 
             dressing: Number(stages.dressing),
             grinding: Number(stages.grinding),
             polishing: Number(stages.polishing),
+            power: Number(stages.power),
             purchase: Number(stages.purchase),
             sawing: Number(stages.sawing),
             scrap: Number(stages.scrap),

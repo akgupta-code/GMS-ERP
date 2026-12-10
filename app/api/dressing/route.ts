@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { dressingRpcError } from "@/lib/api/dressing-errors";
 import { logDatabaseError, logDatabaseFailure } from "@/lib/api/log-database-error";
+import { noStore } from "@/lib/api/no-store";
 import { createErrorResponse, createSuccessResponse } from "@/lib/api-utils";
 import { authorizeMember } from "@/lib/auth/require-member";
 import { hasSameOrigin } from "@/lib/auth/require-same-origin";
@@ -9,11 +10,6 @@ import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { dressingCreateSchema } from "@/lib/validations/dressing-input";
 
 const MAX_BODY_BYTES = 1_048_576;
-
-function noStore<T extends Response>(response: T): T {
-  response.headers.set("Cache-Control", "private, no-store");
-  return response;
-}
 
 function hasExpectedUser(request: Request, userId: string): boolean {
   return request.headers.get("X-Expected-User-Id") === userId;

@@ -81,7 +81,8 @@ function rateRecord(rate: MasterRate, rateOnDay: string | undefined): MasterReco
 
 /**
  * The dated rows of the masters one draft names, for its entry previews. Every master is priced on the
- * entry's own day, so changing the date needs no refetch. Members receive no rows.
+ * entry's own day, so changing the date needs no refetch. Members receive no rows. A lot's preview also
+ * needs the factory-wide power rows, which are dated and carry no owner id.
  */
 export function useDraftRateSchedule(section: FactorySectionId, draft: FactoryDraft | undefined) {
   const userId = useSessionUserId();
@@ -91,6 +92,7 @@ export function useDraftRateSchedule(section: FactorySectionId, draft: FactoryDr
     carrierId: receiving ? draft?.values.carrier || null : null,
     consumableIds: [...ids.consumables],
     dressingIds: [...ids.dressing],
+    power: section === "lots",
     quarryId: receiving ? draft?.values.quarry || null : null,
     sawingIds: [...ids.sawing],
   });
@@ -168,6 +170,23 @@ function addPickedRates(
 }
 
 /**
+ * The factory-wide power rows, each kept with its own start date. A sawing job is priced on the start
+ * of the job, not on the day the whole entry is dated, so `sawingRates` resolves the row that covers
+ * its own date.
+ */
+function addPowerRates(base: MasterData, rows: MasterRateSchedule): void {
+  for (const row of rows ?? []) {
+    if (row.kind !== "power") {
+      continue;
+    }
+    base.power.push({
+      id: row.ownerId,
+      values: { effectiveOn: row.effectiveOn, rate: row.rate },
+    });
+  }
+}
+
+/**
  * The small `MasterData` one draft needs, read on demand: the rows it already picked (a name and
  * an administrator-only rate), the delivery pair a receipt names, and the codes of every quarry a
  * block code may be computed for. The shared helpers (`stockRate`, `sawingRates`, `dressingRate`,
@@ -195,6 +214,7 @@ export function useDraftMasters(
   return useMemo(() => {
     const base = createEmptyMasterData();
     addPickedRates(base, rates.data ?? [], rows, day);
+    addPowerRates(base, rows);
 
     for (const quarry of quarries ?? []) {
       base.quarries.push(quarryRecord(quarry));

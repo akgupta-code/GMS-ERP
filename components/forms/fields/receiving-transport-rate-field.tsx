@@ -69,6 +69,7 @@ export function ReceivingTransportRateField({ labels, values }: ReceivingTranspo
     carrierId: values.carrier || null,
     consumableIds: [],
     dressingIds: [],
+    power: false,
     quarryId: values.quarry || null,
     sawingIds: [],
   });

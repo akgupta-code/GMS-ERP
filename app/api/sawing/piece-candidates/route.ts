@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { logDatabaseError } from "@/lib/api/log-database-error";
+import { noStore } from "@/lib/api/no-store";
 import { optionPage, parseOptionQuery } from "@/lib/api/option-query";
 import { createErrorResponse, createSuccessResponse } from "@/lib/api-utils";
 import { authorizeMember } from "@/lib/auth/require-member";
@@ -18,11 +19,6 @@ const candidateRowSchema = z.object({
   total_count: z.number().int().nonnegative(),
   width: z.string(),
 });
-
-function noStore<T extends Response>(response: T): T {
-  response.headers.set("Cache-Control", "private, no-store");
-  return response;
-}
 
 function isSameOriginRead(request: Request): boolean {
   const origin = request.headers.get("origin");

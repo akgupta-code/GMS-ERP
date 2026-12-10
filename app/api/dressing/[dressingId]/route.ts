@@ -3,6 +3,7 @@ import { dressingRpcError } from "@/lib/api/dressing-errors";
 import { logDatabaseError, logDatabaseFailure } from "@/lib/api/log-database-error";
 import { type MasterErrorSpec, masterRpcError } from "@/lib/api/master-errors";
 import { authorizeMasterWrite } from "@/lib/api/master-request";
+import { noStore } from "@/lib/api/no-store";
 import { readBody } from "@/lib/api/read-body";
 import { createErrorResponse, createSuccessResponse } from "@/lib/api-utils";
 import { authorizeMember } from "@/lib/auth/require-member";
@@ -26,11 +27,6 @@ const deleteErrorSpec: MasterErrorSpec = {
   noun: "dressing entry",
   unavailableMessage: "Dressing entry could not be deleted.",
 };
-
-function noStore<T extends Response>(response: T): T {
-  response.headers.set("Cache-Control", "private, no-store");
-  return response;
-}
 
 export async function PATCH(request: Request, { params }: DressingRouteContext) {
   if (!hasSameOrigin(request) || request.headers.get("origin") !== new URL(request.url).origin) {

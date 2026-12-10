@@ -10,7 +10,7 @@ import {
   useState,
   useTransition,
 } from "react";
-import { ModuleCard } from "@/components/shared/module-card";
+import { SettingsRow } from "@/components/shared/settings-row";
 import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -32,25 +32,25 @@ interface EmbeddedBodyProps {
   hasTotp: boolean;
 }
 
-/** The embedded card always draws its status row; the body adds only the open flow or a failure. */
+/** The embedded section always draws its status row; the body adds only the open flow or a failure. */
 function embeddedBody({ enableButton, error, form, hasTotp }: EmbeddedBodyProps): {
+  action: ReactNode;
   content: ReactNode;
-  footer: ReactNode;
 } {
   if (hasTotp) {
     return {
+      action: null,
       content: error ? (
         <p className="text-destructive text-sm" role="alert">
           {error}
         </p>
       ) : null,
-      footer: null,
     };
   }
-  if (form) return { content: form, footer: null };
+  if (form) return { action: null, content: form };
   return {
+    action: enableButton,
     content: error ? <p className="text-destructive text-sm">{error}</p> : null,
-    footer: enableButton,
   };
 }
 
@@ -165,15 +165,15 @@ export function MfaSettingsForm({ embedded = false, hasTotp, role }: MfaSettings
   );
 
   const enableButton = (
-    <Button disabled={pending || !cleanupReady} onClick={beginEnrollment} type="button">
+    <Button disabled={pending || !cleanupReady} onClick={beginEnrollment} size="sm" type="button">
       Enable 2FA
     </Button>
   );
 
-  // Shared by the settings card and the enrollment screen; only the presentation differs.
+  // Shared by the settings section and the enrollment screen; only the presentation differs.
   const verificationForm = factorId ? (
     <form aria-busy={pending} onSubmit={verifyEnrollment}>
-      <FieldGroup className="gap-5">
+      <FieldGroup className={embedded ? "max-w-sm gap-5" : "gap-5"}>
         {/* biome-ignore lint/performance/noImgElement: Supabase returns an inline TOTP QR SVG. */}
         <img
           alt="Scan this QR code with your authenticator app"
@@ -196,7 +196,15 @@ export function MfaSettingsForm({ embedded = false, hasTotp, role }: MfaSettings
           />
         </Field>
         {Boolean(error) && <FieldError>{error}</FieldError>}
-        <Button disabled={pending} type="submit">
+        <Button
+          className={
+            embedded
+              ? "self-end disabled:bg-muted disabled:text-muted-foreground disabled:opacity-100"
+              : undefined
+          }
+          disabled={pending}
+          type="submit"
+        >
           Verify authenticator
         </Button>
       </FieldGroup>
@@ -204,31 +212,28 @@ export function MfaSettingsForm({ embedded = false, hasTotp, role }: MfaSettings
   ) : null;
 
   if (embedded) {
-    const { content, footer } = embeddedBody({
+    const { action, content } = embeddedBody({
       enableButton,
       error,
       form: verificationForm,
       hasTotp,
     });
     return (
-      <ModuleCard footer={footer} title="Security">
-        <dl className="flex min-w-0 flex-col gap-1">
-          <dt className="text-muted-foreground text-sm">Two-factor authentication</dt>
-          <dd className="font-medium text-sm">
-            <span className="inline-flex items-center gap-1.5">
-              <span
-                aria-hidden="true"
-                className={cn(
-                  "size-1.5 rounded-full",
-                  hasTotp ? "bg-success" : "bg-muted-foreground"
-                )}
-              />
-              {hasTotp ? "Enabled" : "Not enabled"}
-            </span>
-          </dd>
-        </dl>
+      <>
+        <SettingsRow action={action} label="Two-factor authentication">
+          <span className="inline-flex items-center gap-1.5">
+            <span
+              aria-hidden="true"
+              className={cn(
+                "size-1.5 rounded-full",
+                hasTotp ? "bg-success" : "bg-muted-foreground"
+              )}
+            />
+            {hasTotp ? "Enabled" : "Not enabled"}
+          </span>
+        </SettingsRow>
         {content}
-      </ModuleCard>
+      </>
     );
   }
 

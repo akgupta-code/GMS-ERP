@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { logDatabaseError } from "@/lib/api/log-database-error";
 import { authorizeMemberTableRead } from "@/lib/api/member-table-read";
+import { noStore } from "@/lib/api/no-store";
 import { parseTableQuery, type TableQuerySpec } from "@/lib/api/table-query";
 import { createErrorResponse, createSuccessResponse } from "@/lib/api-utils";
 import { hasSameOrigin } from "@/lib/auth/require-same-origin";
@@ -45,11 +46,6 @@ const saleBookingTableRowSchema = z.object({
   total_count: z.number().int().nonnegative(),
   total_slabs: z.number().int().nonnegative(),
 });
-
-function noStore<T extends Response>(response: T): T {
-  response.headers.set("Cache-Control", "private, no-store");
-  return response;
-}
 
 function isSameOriginRead(request: Request): boolean {
   const origin = request.headers.get("origin");

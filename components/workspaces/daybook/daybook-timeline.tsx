@@ -2,8 +2,9 @@
 
 import { cn } from "cn";
 import { type ReactNode, useCallback } from "react";
+import { UserAvatar } from "@/components/shared/user-avatar";
 import { DaybookPhotoStrip } from "@/components/sheets/daybook-photo-strip";
-import { Avatar, AvatarBadge, AvatarFallback } from "@/components/ui/avatar";
+import { AvatarBadge } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { DaybookDayHeading } from "@/components/workspaces/daybook/daybook-day-heading";
 import {
@@ -14,7 +15,6 @@ import {
 } from "@/components/workspaces/daybook/daybook-entry-markers";
 import { formatFactoryTime } from "@/lib/daybook/factory-time";
 import type { DaybookDayGroup } from "@/lib/daybook/group-entries";
-import { initialsOf } from "@/lib/daybook/initials";
 import { daybookTypeIcon } from "@/lib/daybook/type-icons";
 import type { DaybookEntry } from "@/types/daybook";
 
@@ -38,20 +38,12 @@ export interface DaybookTimelineProps<T extends DaybookEntry = DaybookEntry> {
  */
 const NODE_CLASS = "absolute inset-0 rounded-full border bg-muted";
 
-/**
- * The text on an entry's card. Others' cards sit on the card colour, where muted text reaches 4.97:1
- * (light) and 6.75:1 (dark). The viewer's own cards carry a primary tint, where muted text drops to
- * 4.10:1, so their secondary text uses the foreground at 70% (7.06:1 and 8.71:1).
- */
+/** The text on an entry's card. Muted text clears 4.5:1 on the card (6.07:1 light), but on the own tint it drops to 5.18:1, so own cards use the foreground at 70% (5.99:1 light, 8.71:1 dark). */
 function secondaryText(isOwn: boolean): string {
   return isOwn ? "text-foreground/70" : "text-muted-foreground";
 }
 
-/**
- * A title's weight and colour follow its view state. Unread is the heaviest. Seen is regular weight
- * at the foreground at 80%, which reaches 11.3:1 (light) and 11.1:1 (dark) on the card, and 10.2:1
- * and 11.8:1 on the own tint, so it clears 4.5:1 on every surface. Neutral entries sit between.
- */
+/** A title's weight and colour follow its view state. Unread is the heaviest. Seen is regular weight at the foreground at 80%, which clears 4.5:1 on every surface (9.18:1 light and 11.1:1 dark on the card; 8.33:1 light and 11.8:1 dark on the own tint). Neutral entries sit between. */
 function titleClass(view: DaybookViewState): string {
   if (view.isUnread) return "font-semibold text-foreground";
   if (view.isSeen) return "font-normal text-foreground/80";
@@ -77,9 +69,7 @@ function EntryHeader({ entry, isSeen, time }: EntryHeaderProps) {
         <span className="sr-only">Your entry</span>
       ) : (
         <>
-          <Avatar aria-hidden="true" size="sm">
-            <AvatarFallback>{initialsOf(entry.authorName)}</AvatarFallback>
-          </Avatar>
+          <UserAvatar name={entry.authorName} photoUrl={entry.authorAvatarUrl} size="sm" />
           <span
             className={cn(
               "min-w-0 font-medium text-sm leading-5 [overflow-wrap:anywhere]",

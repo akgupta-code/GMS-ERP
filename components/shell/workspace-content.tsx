@@ -34,7 +34,7 @@ export function WorkspaceContent({
   return (
     <div
       className={cn(
-        "erp-workspace-scroll min-h-0 flex-1 overflow-y-auto bg-muted/40",
+        "erp-workspace-scroll min-h-0 flex-1 overflow-y-auto bg-background dark:bg-muted/40",
         fixedTable && "md:flex md:overflow-hidden"
       )}
       ref={scrollRef}

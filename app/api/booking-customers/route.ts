@@ -1,15 +1,11 @@
 import { logDatabaseFailure } from "@/lib/api/log-database-error";
+import { noStore } from "@/lib/api/no-store";
 import { saleBookingRpcError, saleBookingUnavailableError } from "@/lib/api/sale-booking-errors";
 import { createErrorResponse, createSuccessResponse } from "@/lib/api-utils";
 import { authorizeMember } from "@/lib/auth/require-member";
 import { hasSameOrigin } from "@/lib/auth/require-same-origin";
 import { type BookingCustomerRow, toBookingCustomers } from "@/lib/mappers/sale-booking";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
-
-function noStore<T extends Response>(response: T): T {
-  response.headers.set("Cache-Control", "private, no-store");
-  return response;
-}
 
 function isSameOriginRead(request: Request): boolean {
   if (request.headers.get("origin") !== null) return hasSameOrigin(request);

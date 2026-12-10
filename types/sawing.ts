@@ -51,6 +51,8 @@ export interface Slab {
 export interface SawingJob {
   /** Frozen cost per sq. ft. of output as exact decimal text; null for non-admins. */
   appliedAreaRate: string | null;
+  /** Frozen factory power cost per sq. ft. as exact decimal text, when the read supplies it. */
+  appliedPowerRate?: string | null;
   colourName: string;
   createdAt: string;
   cutAxis: "width" | "height";

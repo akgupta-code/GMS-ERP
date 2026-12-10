@@ -16,6 +16,7 @@ export const masterCategories = [
   "transport",
   "dressing",
   "sawing",
+  "power",
   "processing",
   "stock",
   "customers",
@@ -66,6 +67,8 @@ interface MasterConfig {
   description: string;
   fields: MasterField[];
   label: string;
+  /** A master with exactly one row: the directory links to it and offers no add. */
+  singleton?: boolean;
   singular: string;
 }
 const nameField: MasterField = { key: "name", label: "Name" };
@@ -99,6 +102,18 @@ export const masterConfig: Record<MasterCategory, MasterConfig> = {
     fields: [nameField, { key: "rate", label: "Cost / cut (₹)", rate: true, type: "number" }],
     label: "Dressing machines",
     singular: "dressing machine",
+  },
+  power: {
+    description:
+      "The factory's electricity cost per square foot, from a monthly bill, a production estimate and a variable rate.",
+    fields: [
+      { key: "fixedAmount", label: "Monthly fixed amount (₹)", type: "number" },
+      { key: "productionEstimate", label: "Production estimate (sq. ft. / month)", type: "number" },
+      { key: "variableRate", label: "Variable cost / sq. ft. (₹)", type: "number" },
+    ],
+    label: "Power cost",
+    singleton: true,
+    singular: "power cost",
   },
   processing: {
     description: "Factory lines available for grinding, curing, and polishing.",
@@ -165,6 +180,7 @@ export function createEmptyMasterData(): MasterData {
     contractors: [],
     customers: [],
     dressing: [],
+    power: [],
     processing: [],
     quarries: [],
     sawing: [],

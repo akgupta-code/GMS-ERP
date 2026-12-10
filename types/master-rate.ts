@@ -1,10 +1,21 @@
-/** The four money masters whose rates are dated. */
-export const MASTER_RATE_KINDS = ["dressing", "sawing", "consumable", "transport"] as const;
+/** The money masters whose rates are dated: the four with an owner row, and the factory-wide power. */
+export const MASTER_RATE_KINDS = [
+  "dressing",
+  "sawing",
+  "consumable",
+  "transport",
+  "power",
+] as const;
 /** The rated masters' kinds. Named apart from `MasterRateKind` in `types/master-value.ts`, which lists the masters a draft names. */
 export type RatedMasterKind = (typeof MASTER_RATE_KINDS)[number];
 
 /** The rate fields a validation message can name. */
-export type MasterRateField = "effectiveOn" | "rate";
+export type MasterRateField =
+  | "effectiveOn"
+  | "fixedAmount"
+  | "productionEstimate"
+  | "rate"
+  | "variableRate";
 
 /** A refused rate change. `field` names the input the message is about; null for a refusal of the whole change. */
 export interface MasterRateError {
@@ -24,19 +35,27 @@ export interface MasterRatePeriod {
   effectiveOn: string;
   /** The last day before the next later row; `null` for the newest row, which is open-ended. */
   effectiveTo: string | null;
+  /** A power period's monthly bill in ₹; null for the other kinds. */
+  fixedAmount: string | null;
   id: string;
   /** The first row of the master, dated 2000-01-01. Its date cannot change and it cannot be removed. */
   isFloor: boolean;
+  /** A power period's production estimate in sq. ft. per month; null for the other kinds. */
+  productionEstimate: string | null;
   rate: string;
   recordedAt: string;
   recordedByName: string | null;
   status: MasterRatePeriodStatus;
+  /** A power period's variable rate in ₹ per sq. ft.; null for the other kinds. */
+  variableRate: string | null;
   version: number;
 }
 
 /** Entries whose saved rate a change moved, per kind. */
 export interface MasterRateEntryCounts {
   dressing: number;
+  /** Sawing jobs a power change repriced. */
+  power: number;
   processing: number;
   receipts: number;
   sawing: number;
@@ -49,13 +68,20 @@ export interface MasterRateChange {
   effectiveBefore: string | null;
   entries: MasterRateEntryCounts;
   entriesInWindow: number;
+  /** A power change's inputs before and after; null for the other kinds. */
+  fixedAmountAfter: string | null;
+  fixedAmountBefore: string | null;
   id: string;
+  productionEstimateAfter: string | null;
+  productionEstimateBefore: string | null;
   rateAfter: string | null;
   rateBefore: string | null;
   recordedAt: string;
   recordedByName: string | null;
   soldSlabsAdjusted: number;
   totalDifference: string;
+  variableRateAfter: string | null;
+  variableRateBefore: string | null;
   windowFrom: string;
   windowTo: string | null;
 }
@@ -85,11 +111,17 @@ export interface MasterRateGuardInput {
   action: MasterRateAction;
   effectiveOn: string | null;
   expectedVersion: number | null;
+  /** A power change's monthly bill in ₹; null for the other kinds and for a removal. */
+  fixedAmount: number | null;
   kind: RatedMasterKind;
   ownerId: string;
   periodId: string | null;
+  /** A power change's production estimate in sq. ft. per month; null for the other kinds. */
+  productionEstimate: number | null;
   /** The rate as a JSON number, as the database returns it. */
   rate: number | null;
+  /** A power change's variable rate in ₹ per sq. ft.; null for the other kinds. */
+  variableRate: number | null;
 }
 
 /** What a preview computed. Apply takes this back unchanged as its guard. */
@@ -122,12 +154,34 @@ export interface MasterRateApplyInput extends MasterRateChangeInput {
   guard: MasterRateSummary;
 }
 
+/** What the admin entered for one power change. The rate is derived by the database, not typed. */
+export interface PowerCostChangeInput {
+  action: MasterRateAction;
+  effectiveOn: string | null;
+  expectedVersion: number | null;
+  /** Monthly fixed amount (₹) as typed; null for a removal. */
+  fixedAmount: string | null;
+  periodId: string | null;
+  /** Production estimate (sq. ft. / month) as typed; null for a removal. */
+  productionEstimate: string | null;
+  /** Variable cost / sq. ft. (₹) as typed; null for a removal. */
+  variableRate: string | null;
+}
+
+export interface PowerCostApplyInput extends PowerCostChangeInput {
+  guard: MasterRateSummary;
+}
+
 /** A dated row of the entry-form schedules: the rate in force on each date is the latest not after it. */
 export interface MasterRateSchedulePeriod {
   effectiveOn: string;
+  /** A power row's inputs; null for the other kinds. */
+  fixedAmount: string | null;
   kind: RatedMasterKind;
   ownerId: string;
+  productionEstimate: string | null;
   rate: string;
+  variableRate: string | null;
 }
 
 /** The masters a draft names. Administrators only receive rows. */
@@ -135,6 +189,8 @@ export interface MasterRateScheduleQuery {
   carrierId: string | null;
   consumableIds: string[];
   dressingIds: string[];
+  /** True when the draft's preview also needs the factory-wide power schedule. */
+  power: boolean;
   quarryId: string | null;
   sawingIds: string[];
 }
